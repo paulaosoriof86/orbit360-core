@@ -76,17 +76,26 @@ function focalArtifactIdentity(binding){
 }
 const focalPreviewSchema='GI_I66_FOCAL_HOSTING_PREVIEW_V1';
 const focalPreviewMembers=[F.proof,F.before,F.after,F.readback];
-const isFocalPreview=p=>p?.schema===focalPreviewSchema;
+const protectedPreviewSchema='GI_I66_FOCAL_HOSTING_PREVIEW_V2';
+const isFocalPreview=p=>[focalPreviewSchema,protectedPreviewSchema].includes(p?.schema);
 const membersFor=p=>isFocalPreview(p)?focalPreviewMembers:Object.values(F);
-const focalChannel=pp=>'gi-i66-e'+pp.requestVersion+'-'+pp.requestDigest.slice(0,12);
+const focalChannel=(pp,schema)=>'gi-i66-'+(schema===protectedPreviewSchema?'rc-':'')+'e'+pp.requestVersion+'-'+pp.requestDigest.slice(0,12);
 function validateFocalPreviewPlan(p){
   const focal=require('./gravicentra-i6-6-focal-hosting-composition.cjs');
   const pp=focal.checkPlan(p.packagePlan);
-  equal(Object.keys(p).sort(),['schema','provider','scope','mechanismSha','sourceSha','requestVersion','packagePlan','packageBuildId','packageArtifact','channel'].sort(),'FOCAL_PREVIEW_FIELDS');
+  need(isFocalPreview(p),'FOCAL_PREVIEW_SCHEMA');
+  const protectedOrigin=p.schema===protectedPreviewSchema;
+  if(protectedOrigin&&p.previousPreview!==null){
+    const prior=p.previousPreview;
+    need(prior&&uuid(prior.buildId)&&sha40(prior.mechanismSha)&&sha64(prior.proofDigest),'FOCAL_PRIOR_PROOF');
+    equal(Object.keys(prior).sort(),['buildId','mechanismSha','proofDigest','version'],'FOCAL_PRIOR_FIELDS');
+    need(/^sites\/ays-orbit-360-lab\/versions\/[a-zA-Z0-9_-]+$/.test(prior.version),'FOCAL_PRIOR_VERSION');
+  }
+  equal(Object.keys(p).sort(),['schema','provider','scope','mechanismSha','sourceSha','requestVersion','packagePlan','packageBuildId','packageArtifact','channel',...(protectedOrigin?['previousPreview']:[])].sort(),'FOCAL_PREVIEW_FIELDS');
   equal(p.scope,'HOSTING_PREVIEW_ONLY','FOCAL_SCOPE');equal(p.provider,C.provider,'FOCAL_PROVIDER');
   equal(pp.request.schema,'GI_I66_FOCAL_HOSTING_REQUEST_V1','FOCAL_PACKAGE_REQUEST');
   equal(pp.request.scope,'HOSTING_ONLY','FOCAL_PACKAGE_SCOPE');
-  equal(p.channel,focalChannel(pp),'FOCAL_CHANNEL');need(sha40(p.mechanismSha),'FOCAL_MECHANISM');
+  equal(p.channel,focalChannel(pp,p.schema),'FOCAL_CHANNEL');need(sha40(p.mechanismSha),'FOCAL_MECHANISM');
   equal([p.sourceSha,p.requestVersion],[pp.sourceSha,pp.requestVersion],'FOCAL_SOURCE_GENERATION');
   objectRef(p.packageArtifact);
   focalArtifactIdentity({sourceSha:p.sourceSha,buildRunId:p.packageBuildId,artifactDigest:'sha256:'+p.packageArtifact.sha256,
@@ -94,16 +103,24 @@ function validateFocalPreviewPlan(p){
     focalHosting:{schema:pp.request.schema,generation:pp.requestVersion,requestDigest:pp.requestDigest,compositionTree:pp.compositionTree}});
   return p;
 }
-function makeFocalPreviewPlan(repo,pp,receipt){
+function makeFocalPreviewPlan(repo,pp,receipt,previous){
   const head=git(repo,'rev-parse','HEAD'),focal=require('./gravicentra-i6-6-focal-hosting-composition.cjs');
   equal(focal.plan(repo,head),{...pp,mechanismSha:head},'FOCAL_SIGNED_REQUEST_DRIFT');
   equal([receipt.provider,receipt.status,receipt.scope,receipt.cloudBuild.status],[C.provider,'IMMUTABLE_PACKAGE_RETAINED_READBACK_PASS_NO_DEPLOY',pkg.C.scope,'SUCCESS'],'FOCAL_CERTIFIED_PACKAGE');
   equal([receipt.planSha256,receipt.sourceSha,receipt.mechanismSha,receipt.requestDigest,receipt.compositionTree],
     [digest(pp),pp.sourceSha,pp.mechanismSha,pp.requestDigest,pp.compositionTree],'FOCAL_CERTIFICATE');
   const {uri,generation,sha256,bytes}=receipt.artifact;
-  return validateFocalPreviewPlan({schema:focalPreviewSchema,scope:'HOSTING_PREVIEW_ONLY',provider:C.provider,mechanismSha:head,
+  let previousPreview=null;
+  if(previous){
+    const old=validateFocalPreviewPlan(previous.plan),r=previous.receipt;
+    equal(old.schema,focalPreviewSchema,'FOCAL_PRIOR_SCHEMA');equal(old.packagePlan,pp,'FOCAL_PRIOR_PACKAGE');
+    equal([r.status,r.packageBuildId,r.packageArtifact,r.proof.planDigest,r.proof.executionBuildId],
+      ['PREVIEW_DEPLOYED',receipt.cloudBuild.id,old.packageArtifact,digest(old),r.providerBuild],'FOCAL_PRIOR_RECEIPT');
+    previousPreview={buildId:r.providerBuild,mechanismSha:old.mechanismSha,proofDigest:digest(r.proof),version:r.proof.hostingVersion};
+  }
+  return validateFocalPreviewPlan({schema:protectedPreviewSchema,previousPreview,scope:'HOSTING_PREVIEW_ONLY',provider:C.provider,mechanismSha:head,
     sourceSha:pp.sourceSha,requestVersion:pp.requestVersion,packagePlan:pp,packageBuildId:receipt.cloudBuild.id,
-    packageArtifact:{uri,generation,sha256,bytes},channel:focalChannel(pp)});
+    packageArtifact:{uri,generation,sha256,bytes},channel:focalChannel(pp,protectedPreviewSchema)});
 }
 function validatePlan(p){
   if(isFocalPreview(p))return validateFocalPreviewPlan(p);
@@ -124,7 +141,7 @@ function validatePlan(p){
   return p;
 }
 function prefix(p,id){need(uuid(id)||id==='$BUILD_ID','EXECUTION_UUID');if(isFocalPreview(p))return 'i66/preview/focal-hosting/'+p.packagePlan.requestDigest+'/'+p.packageBuildId+'/'+id+'/';return 'i66/preview/request-'+p.requestVersion+'/'+p.sourceSha+'/'+id+'/';}
-function lockName(p){if(isFocalPreview(p))return 'i66/preview-locks/focal-hosting/'+p.packagePlan.requestDigest+'.json';return 'i66/preview-locks/request-'+p.requestVersion+'-'+p.sourceSha+'-'+p.packageArtifact.sha256+'.json';}
+function lockName(p){if(isFocalPreview(p))return 'i66/preview-locks/focal-hosting/'+p.packagePlan.requestDigest+(p.schema===protectedPreviewSchema?'/'+p.channel:'')+'.json';return 'i66/preview-locks/request-'+p.requestVersion+'-'+p.sourceSha+'-'+p.packageArtifact.sha256+'.json';}
 function configFor(p){
   validatePlan(p);
   return {steps:[{id:C.stepId,name:C.image,entrypoint:'node',args:[C.tool,'worker',JSON.stringify(p)],
@@ -424,6 +441,10 @@ function focalInventory(p,raw){
   }).sort((a,b)=>a.id.localeCompare(b.id));
   equal(new Set(rows.map(r=>r.id)).size,rows.length,'FOCAL_DISTINCT_CHANNELS');
   equal(rows.find(r=>r.id==='live')?.version,p.packagePlan.baseline.hostingVersion,'FOCAL_LIVE_PREIMAGE');
+  if(p.schema===protectedPreviewSchema){
+    const prior=rows.find(r=>r.id===focalChannel(p.packagePlan,focalPreviewSchema));
+    equal(prior?.version||null,p.previousPreview?.version||null,'FOCAL_PRIOR_CHANNEL_PREIMAGE');
+  }
   return {others:rows.filter(r=>r.id!==p.channel),target:rows.find(r=>r.id===p.channel)||null};
 }
 function checkFocalProof(p,b,proof,before,after,read){
@@ -462,11 +483,31 @@ function focalRecoveryAction(p,claim,current,original,priorLog){
   need(!/resource_exhausted|http error:\s*429|channel quota/i.test(priorLog),'FOCAL_PREVIEW_QUOTA_REQUIRES_PROVIDER_CHANGE');
   return 'RESERVE_IDENTICAL_RETRY';
 }
+async function verifyPreviousFocalPreview(p,io,buildUrl){
+  if(!p.previousPreview)return;
+  const {previousPreview:prior,...rest}=p;
+  const old={...rest,schema:focalPreviewSchema,mechanismSha:prior.mechanismSha,channel:focalChannel(p.packagePlan,focalPreviewSchema)};
+  const b=await io.api(buildUrl+prior.buildId);
+  equal(b.id,prior.buildId,'FOCAL_PRIOR_BUILD_ID');validateBuild(old,b);
+  const name=prefix(old,b.id)+F.proof,meta=await io.metadata(name);
+  equal([meta.bucket,meta.name],[C.bucket,name],'FOCAL_PRIOR_PROOF_PATH');pkg.validateObjectTime(b,meta);
+  const proof=JSON.parse(await io.bytes(name,String(meta.generation)));
+  equal(digest(proof),prior.proofDigest,'FOCAL_PRIOR_PROOF_DIGEST');
+  equal([proof.planDigest,proof.executionBuildId,proof.packageBuildId,proof.packageArtifact,proof.hostingVersion,proof.requestDigest],
+    [digest(old),b.id,p.packageBuildId,p.packageArtifact,prior.version,p.packagePlan.requestDigest],'FOCAL_PRIOR_PROOF_BINDING');
+  equal(proof.claim.uri,'gs://'+C.bucket+'/'+lockName(old),'FOCAL_PRIOR_CLAIM_PATH');
+  const claim=JSON.parse((await io.object(proof.claim)).data);
+  equal([claim.planDigest,claim.channel,claim.packageArtifact,claim.buildId],[digest(old),old.channel,p.packageArtifact,proof.claimBuildId],'FOCAL_PRIOR_CLAIM');
+  const logName=b.logsBucket.slice(('gs://'+C.bucket+'/').length).replace(/\/$/,'')+'/log-'+b.id+'.txt';
+  const lm=await io.metadata(logName),log=await io.bytes(logName,String(lm.generation));
+  equal(log.toString().split('\n').filter(l=>l.trimEnd().endsWith('I66_FOCAL_PREVIEW_READBACK '+prior.proofDigest)).length,1,'FOCAL_PRIOR_EXECUTION_LOG');
+}
 async function focalPreviewWorker(p){
   const focal=require('./gravicentra-i6-6-focal-hosting-composition.cjs'),os=require('node:os');
   const identity=await pkg.workerIdentity(),io=await cloudIo(identity.headers),root=process.cwd();
   const buildUrl='https://cloudbuild.googleapis.com/v1/projects/'+C.projectId+'/locations/'+C.region+'/builds/';
   const b=await io.api(buildUrl+identity.buildId);validateBuild(p,b,{finished:false});
+  await verifyPreviousFocalPreview(p,io,buildUrl);
   const work=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-preview-')),repo=path.join(work,'source');
   try{
     execFileSync('git',['clone','--quiet','--single-branch','--branch',C.branch,'--no-checkout',C.repositoryUrl,repo]);
@@ -653,8 +694,9 @@ async function worker(p){
   }
 }
 function main(args=process.argv.slice(2)){
-  if(args[0]==='prepare-focal'&&args.length===4){
-    const p=makeFocalPreviewPlan(process.cwd(),json(args[1]),json(args[2]));
+  if(args[0]==='prepare-focal'&&[4,6].includes(args.length)){
+    const previous=args.length===6?{plan:json(args[4]),receipt:json(args[5])}:null;
+    const p=makeFocalPreviewPlan(process.cwd(),json(args[1]),json(args[2]),previous);
     fs.mkdirSync(args[3],{recursive:false});write(path.join(args[3],'plan.json'),p);
     write(path.join(args[3],'cloudbuild.json'),configFor(p));return p;
   }
@@ -663,5 +705,5 @@ function main(args=process.argv.slice(2)){
   if(args[0]==='verify'&&args.length===4)return verify(json(args[1]),args[2],args[3]);
   throw new Error('I66_CLOUD_PREVIEW_USE_PREPARE_WORKER_OR_VERIFY');
 }
-module.exports={C,F,IMPORTS,makeFocalPreviewPlan,focalInventory,focalRecoveryAction,checkFocalProof,focalPreviewSchema,objectRef,artifactIdentity,focalArtifactIdentity,validatePlan,prefix,lockName,configFor,validateBuild,cloudIo,readPackage,safeUnpack,loadBundle,unpackHistorical,inventoryFromZip,readFiles,validateHistoricalMetadata,validateProof,assertOverwriteReady,reuseBasisRecord,providerReuseBasis,finalPredeployGate,deployExisting,validateExecutionLog,makePlan,worker,verify,main};
+module.exports={C,F,IMPORTS,makeFocalPreviewPlan,focalInventory,focalRecoveryAction,checkFocalProof,focalPreviewSchema,protectedPreviewSchema,isFocalPreview,verifyPreviousFocalPreview,objectRef,artifactIdentity,focalArtifactIdentity,validatePlan,prefix,lockName,configFor,validateBuild,cloudIo,readPackage,safeUnpack,loadBundle,unpackHistorical,inventoryFromZip,readFiles,validateHistoricalMetadata,validateProof,assertOverwriteReady,reuseBasisRecord,providerReuseBasis,finalPredeployGate,deployExisting,validateExecutionLog,makePlan,worker,verify,main};
 if(require.main===module)Promise.resolve().then(()=>main()).catch(e=>{console.error(String(e?.message||'I66_CLOUD_PREVIEW_HOLD'));process.exitCode=1;});

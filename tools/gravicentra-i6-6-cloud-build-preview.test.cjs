@@ -165,3 +165,26 @@ test('an uncertain focal Preview reuses physical bytes or reserves one identical
   const partial=structuredClone(after);delete partial.channels[2].release;
   assert.throws(()=>dry(partial),/PARTIAL_CHANNEL/);
 });
+
+test('focal protected origin selects the real runtime Preview transport and preserves the earlier claim',()=>{
+  const f=scopedPreviewFixture(), old=f.p;
+  const p={...old,schema:owner.protectedPreviewSchema,channel:old.channel.replace('gi-i66-','gi-i66-rc-'),
+    previousPreview:{buildId:f.b.id,mechanismSha:old.mechanismSha,proofDigest:pkg.digest(f.proof),version:f.proof.hostingVersion}};
+  owner.validatePlan(p);
+  assert.notEqual(owner.lockName(p),owner.lockName(old));
+  assert.deepEqual(p.packageArtifact,old.packageArtifact);
+  const runtime=fs.readFileSync(path.join(__dirname,'../orbit360-platform/core/product-runtime-browser-providers-p0.js'),'utf8');
+  function mode(channel){
+    const w={Orbit:{},location:{hostname:C.projectId+'--'+channel+'-abc.web.app'}};
+    require('node:vm').runInNewContext(runtime,{window:w,Orbit:w.Orbit});
+    return [w.Orbit.productRuntimeBrowserProvidersP0.protectedHostMode(),w.Orbit.productRuntimeBrowserProvidersP0.isI66PreviewHost()];
+  }
+  assert.deepEqual(mode(old.channel),['',false]);
+  assert.deepEqual(mode(p.channel),['preview',true]);
+  assert.ok(owner.focalInventory(p,f.after).others.some(r=>r.id===old.channel));
+  assert.throws(()=>owner.focalInventory(p,f.before),/PRIOR_CHANNEL_PREIMAGE/);
+  assert.throws(()=>owner.focalInventory({...p,previousPreview:null},f.after),/PRIOR_CHANNEL_PREIMAGE/);
+  assert.throws(()=>owner.validatePlan({...p,channel:old.channel}),/FOCAL_CHANNEL/);
+  assert.throws(()=>owner.validatePlan({...p,channel:C.channel}),/FOCAL_CHANNEL/);
+  assert.throws(()=>owner.validatePlan({...p,previousPreview:{...p.previousPreview,proofDigest:'bad'}}),/FOCAL_PRIOR_PROOF/);
+});

@@ -951,7 +951,7 @@ function focalRoleProof(report, phase, binding, physicalKey) {
 }
 function focalTarget(plan,proof,previewBuildId,compositionBlob) {
   focalPreview.validatePlan(plan);
-  assert.equal(plan.schema,focalPreview.focalPreviewSchema);
+  assert.ok(focalPreview.isFocalPreview(plan));
   const p=plan.packagePlan,a=plan.packageArtifact;
   assert.deepEqual(p.request.changes,comparisonUnit,'FOCAL_COMPARISON_UNIT');
   assert.deepEqual([proof.schema,proof.executionBuildId,proof.packageBuildId,proof.planDigest,proof.requestDigest,
@@ -1101,7 +1101,8 @@ async function runFocal(args=process.argv.slice(3)){
   assert.equal(git('status','--porcelain'),'','FOCAL_CLEAN_OPERATOR_CHECKOUT');
   assert.equal(git('rev-parse','--abbrev-ref','HEAD'),'HEAD','FOCAL_DETACHED_OPERATOR_CHECKOUT');
   const plan=JSON.parse(fs.readFileSync(planFile,'utf8'));
-  focalPreview.validatePlan(plan);assert.equal(plan.schema,focalPreview.focalPreviewSchema);
+  focalPreview.validatePlan(plan);assert.ok(focalPreview.isFocalPreview(plan));
+  if(mode!=='inspect')assert.equal(plan.schema,focalPreview.protectedPreviewSchema,'FOCAL_AUTHENTICATED_ORIGIN_REQUIRED');
   const pp=plan.packagePlan,n=pp.requestVersion;
   assert.deepEqual(pp.request.changes,comparisonUnit);
   const journalPath=releaseJournalPath(n,pp.request),receiptPath=genName(n,'RECEIPT');
