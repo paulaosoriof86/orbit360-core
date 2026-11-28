@@ -598,7 +598,19 @@ function admitFocalHostingRequest({request, control, transport, receipt, manifes
       approved.set(item.path, item.gitBlobSha);
     }
   }
-  assert.deepEqual(pins.map(row => [row.path, row.after]), [...approved].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  const projections = request.servedOwnerProjections || [];
+  assert.ok(Array.isArray(projections),'FOCAL_PROJECTION_LIST');
+  assert.equal(new Set(projections.map(row=>row.path)).size,projections.length,'FOCAL_PROJECTION_UNIQUE');
+  const byPath = new Map(projections.map(row=>[row.path,row]));
+  for (const row of projections) assert.ok(approved.has(row.path),'FOCAL_PROJECTION_SCOPE');
+  const approvedPins = pins.map(pin=>{
+    const row=byPath.get(pin.path);
+    assert.deepEqual(pin.projection,row,'FOCAL_SIGNED_PROJECTION');
+    if (!row) return [pin.path,pin.after];
+    assert.deepEqual([pin.before,pin.after],[row.servedBefore,row.servedAfter],'FOCAL_PHYSICAL_PROJECTION');
+    return [pin.path,row.sourceAfter];
+  });
+  assert.deepEqual(approvedPins,[...approved].sort(([a],[b])=>a < b ? -1 : a > b ? 1 : 0));
   assert.ok(pins.length > 0 && pins.every(row => row.before !== row.after));
   return true;
 }

@@ -55,3 +55,41 @@ test('package config and claims separate the protected composite request from fo
   assert.notEqual(pkg.artifactPrefix(p,id),pkg.artifactPrefix({sourceSha:p.sourceSha,requestVersion:35},id));
   assert.throws(()=>pkg.configFor({...p,requestDigest:'f'.repeat(64)}));
 });
+
+test('a projected source delta preserves unrelated changes on the served owner',t=>{
+  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+  const {execFileSync}=require('node:child_process');
+  const repo=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-projection-'));
+  t.after(()=>fs.rmSync(repo,{recursive:true,force:true}));
+  execFileSync('git',['init','-q',repo]);
+  const base=Buffer.from('heading\na\nb\nc\nd\nold\n');
+  const served=Buffer.from('physical heading\na\nb\nc\nd\nold\n');
+  const source=Buffer.from('heading\na\nb\nc\nd\nnew\n');
+  const result=Buffer.from('physical heading\na\nb\nc\nd\nnew\n');
+  execFileSync('git',['-C',repo,'hash-object','-w','--stdin'],{input:base});
+  const file='orbit360-platform/modules/example.js';
+  const row={path:file,sourceBefore:pkg.blob(base),sourceAfter:pkg.blob(source),servedBefore:pkg.blob(served),servedAfter:pkg.blob(result)};
+  assert.deepEqual(focal.projectedOwner(repo,file,source,served,row),result);
+  assert.throws(()=>focal.projectedOwner(repo,file,source,served,{...row,servedAfter:row.sourceAfter}),/FOCAL_PROJECTED_OWNER_HASH/);
+  assert.throws(()=>focal.projectedOwner(repo,file,source,base,row),/FOCAL_PROJECTION_SERVED/);
+  assert.throws(()=>focal.projectedOwner(repo,file,base,served,row),/FOCAL_PROJECTION_SOURCE/);
+  const conflict=Buffer.from('heading\na\nb\nc\nd\nother change\n');
+  assert.throws(()=>focal.projectedOwner(repo,file,source,conflict,{...row,servedBefore:pkg.blob(conflict)}));
+});
+
+test('only the signed projection for the admitted manifest owner can supply physical bytes',()=>{
+  const data=fixture(), pin=data.pins[0], sourceAfter=pin.after;
+  pin.after='a'.repeat(40);
+  const row={path:pin.path,sourceBefore:'d'.repeat(40),sourceAfter,servedBefore:pin.before,servedAfter:pin.after};
+  data.request.servedOwnerProjections=[row];
+  pin.projection={...row};
+  assert.ok(admitFocalHostingRequest(data));
+  for(const modify of [
+    d=>{d.pins[0].after='b'.repeat(40);},d=>{d.pins[0].projection.sourceAfter='c'.repeat(40);},
+    d=>{d.request.servedOwnerProjections=[];},d=>{d.request.servedOwnerProjections.push({...row});},
+    d=>{d.request.servedOwnerProjections[0].path='functions/other.js';}
+  ]){
+    const invalid=structuredClone(data);modify(invalid);
+    assert.throws(()=>admitFocalHostingRequest(invalid));
+  }
+});

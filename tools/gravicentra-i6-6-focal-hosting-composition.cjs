@@ -20,6 +20,26 @@ const read = (repo, rev, file) => git(repo, ['cat-file', 'blob', rev + ':' + fil
 const jsonAt = (repo, rev, file) => JSON.parse(read(repo, rev, file));
 const requestUrl = (kind, id) => 'https://cloudbuild.googleapis.com/v1/projects/' + C.projectId + '/locations/' + C.region + '/' + kind + '/' + id;
 
+// An admitted delta can have a different preimage on the served release.
+function projectedOwner(repo, file, source, served, projection) {
+  const id = /^[a-f0-9]{40}$/;
+  assert.deepEqual(Object.keys(projection).sort(), ['path','servedAfter','servedBefore','sourceAfter','sourceBefore']);
+  assert.equal(projection.path, file);
+  for (const field of ['sourceBefore','sourceAfter','servedBefore','servedAfter']) assert.match(projection[field],id);
+  assert.equal(pkg.blob(source),projection.sourceAfter,'FOCAL_PROJECTION_SOURCE');
+  assert.equal(pkg.blob(served),projection.servedBefore,'FOCAL_PROJECTION_SERVED');
+  assert.notEqual(projection.sourceBefore,projection.servedBefore,'FOCAL_REDUNDANT_PROJECTION');
+  const base=git(repo,['cat-file','blob',projection.sourceBefore]);
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-owner-'));
+  try {
+    const files=['served','base','source'].map(name=>path.join(tmp,name));
+    [served,base,source].forEach((data,i)=>fs.writeFileSync(files[i],data,{flag:'wx'}));
+    const output=git(repo,['merge-file','-p','--',...files]);
+    assert.equal(pkg.blob(output),projection.servedAfter,'FOCAL_PROJECTED_OWNER_HASH');
+    return output;
+  } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
+}
+
 function plan(repo, head) {
   assert.match(head, /^[a-f0-9]{40}$/);
   const transport = jsonAt(repo, head, C.transport);
@@ -55,13 +75,24 @@ function plan(repo, head) {
     }
   }
   const files = [...new Set(changes.flatMap(change => change.paths.map(row => row.path)).filter(file => file.startsWith(product)))].sort();
+  const projections = new Map((request.servedOwnerProjections || []).map(row=>[row.path,row]));
+  assert.equal(projections.size,(request.servedOwnerProjections || []).length,'FOCAL_DUPLICATE_PROJECTION');
+  for (const file of projections.keys()) assert.ok(files.includes(file),'FOCAL_UNSELECTED_PROJECTION');
   const pins = files.map(file => {
-    const result = read(repo, source, file);
-    const after = pkg.blob(result);
-    assert.equal(oid(repo, head + ':' + file), after, 'FOCAL_CONCURRENT_OWNER_CHANGE');
+    const sourceBytes = read(repo, source, file);
+    const sourceAfter = pkg.blob(sourceBytes);
+    assert.equal(oid(repo, head + ':' + file), sourceAfter, 'FOCAL_CONCURRENT_OWNER_CHANGE');
     const before=oid(repo,baselineTree+':'+file);
-    assert.equal(before,firstPreimages.get(file),'FOCAL_PREIMAGE_REQUIRES_APPROVED_RECOMPOSITION_'+file);
-    return {path:file, before, after, sha256:pkg.sha(result)};
+    const projection=projections.get(file);
+    if (!projection) {
+      assert.equal(before,firstPreimages.get(file),'FOCAL_PREIMAGE_REQUIRES_APPROVED_RECOMPOSITION_'+file);
+      return {path:file,before,after:sourceAfter,sha256:pkg.sha(sourceBytes)};
+    }
+    assert.equal(projection.sourceBefore,firstPreimages.get(file),'FOCAL_APPROVED_SOURCE_PREIMAGE');
+    const output=projectedOwner(repo,file,sourceBytes,read(repo,baselineTree,file),projection);
+    const after=git(repo,['hash-object','-w','--stdin'],{input:output}).toString().trim();
+    assert.equal(after,projection.servedAfter);
+    return {path:file,before,after,sha256:pkg.sha(output),projection};
   });
   authority.admitFocalHostingRequest({request, control, transport, receipt, manifestChanges:changes, pins});
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-focal-index-'));
@@ -142,7 +173,8 @@ function compose(repo, p, baseline, work) {
     if (selected.has(relative)) {
       const pin = selected.get(relative);
       assert.equal(pkg.blob(original),pin.before,'FOCAL_SERVED_PREIMAGE_' + relative);
-      result = read(repo,p.sourceSha,pin.path);
+      const sourceBytes = read(repo,p.sourceSha,pin.path);
+      result = pin.projection ? projectedOwner(repo,pin.path,sourceBytes,original,pin.projection) : sourceBytes;
       assert.equal(pkg.blob(result),pin.after); assert.equal(pkg.sha(result),pin.sha256);
     } else if (generated.includes(relative)) result = rebind(relative,original,p.baseline,target);
     const digest = pkg.sha(result);
@@ -238,4 +270,4 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }
 
-module.exports = {schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
+module.exports = {projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
