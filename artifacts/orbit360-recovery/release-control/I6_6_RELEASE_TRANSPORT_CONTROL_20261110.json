@@ -11596,8 +11596,7 @@
         "hostingVersion": "sites/ays-orbit-360-lab/versions/a3887d6ea17a9393"
       }
     }
-  }
-,
+  },
   "focalHostingRequest": {
     "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
     "scope": "HOSTING_ONLY",
@@ -11608,8 +11607,7 @@
     "previousReceiptBlob": "11fdb3bee494541513482666d6215f45cbad0567",
     "protectedPreviewRequestVersion": 35,
     "changes": [
-      "I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127",
-      "I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127_CONTENCION"
+      "I6_6_INSURER_EDITOR_STATE_PRESERVATION_20261124"
     ],
     "qa": {
       "buildId": "8bace2f5-9ebe-4dd1-9a5b-36c11fa151d8",
@@ -11621,6 +11619,10 @@
       "generation": "1795598973795028",
       "sha256": "7cb782848a45083047c4899bc30c13bf5be46429607e42597d09342becfc9acc",
       "bytes": 1824240
+    },
+    "supersedes": {
+      "requestDigest": "55e78a70916bbcd4dffa3dd57a4e60f43c3ee4d2fc214471148047559322b1c6",
+      "journalBlob": "999b22017fb3606485734c305242e9a7b3e8619e"
     }
   }
 }
