@@ -125,3 +125,51 @@ test('the insurer editor uses its original signed product and QA preimages',()=>
   assert.throws(()=>resolve({...change,id:'unrelated'}));
   assert.throws(()=>resolve({...change,receipt:'unrelated.json'}));
 });
+
+test('retain the blocked comparison and admit the independent editor over the same physical release', () => {
+  const {request: original, pins} = fixture();
+  const prior = {...original, baselineArchive:{generation:'7',sha256:'a'.repeat(64)}};
+  const requestDigest = pkg.digest(prior);
+  const receipt = {schema:'GI_I66_FOCAL_ATTEMPT_DISPOSITION_V1', phase:'BLOCKED_BEFORE_LIVE',
+    request:prior, requestDigest, liveAdvanced:false, productPaths:pins.map(pin => pin.path)};
+  const blob = pkg.blob(Buffer.from(JSON.stringify(receipt)));
+  const journals = new Map([[requestDigest, {blob, value:receipt}]]);
+  const next = {...prior, changes:['INSURER_EDITOR'], supersedes:{journalBlob:blob, requestDigest}};
+  const editor = ['orbit360-platform/modules/aseguradoras.js'];
+  focal.checkDisposition(prior, new Map(), receipt.productPaths);
+  assert.throws(() => focal.checkDisposition(prior, journals, receipt.productPaths), /FOCAL_ATTEMPT_HELD/);
+  focal.checkDisposition(next, journals, editor);
+  assert.notEqual(pkg.digest(next), requestDigest);
+  assert.equal(pkg.digest(journals.get(requestDigest).value.request), requestDigest);
+  assert.throws(() => focal.checkDisposition(next, journals, receipt.productPaths), /FOCAL_SUCCESSOR_OWNER_OVERLAP/);
+  const changes = [
+    req => { delete req.supersedes; },
+    req => { req.supersedes.journalBlob = 'd'.repeat(40); },
+    req => { req.previousReceiptBlob = 'e'.repeat(40); },
+    req => { req.protectedPreviewRequestVersion++; },
+    req => { req.generation++; },
+    req => { req.baselineArchive.generation = '8'; },
+    req => { req.changes = prior.changes; },
+  ];
+  for (const change of changes) {
+    const other = structuredClone(next);
+    change(other);
+    assert.throws(() => focal.checkDisposition(other, journals, editor));
+  }
+  const incomplete = new Map(journals).set('b'.repeat(64), {blob,value:receipt});
+  assert.throws(() => focal.checkDisposition(next, incomplete, editor), /FOCAL_DISPOSITION_LINEAGE_INCOMPLETE/);
+});
+
+test('an old composite generation is reusable only after its rollback matches the served predecessor', () => {
+  const {priorCompositeRollback} = require('./gravicentra-i66-frontend-promotion-owner.cjs');
+  const previous = {...fixture().receipt.target};
+  const journal = {phase:'ROLLED_BACK',generation:4,rollback:{...previous}};
+  priorCompositeRollback(null,previous,4);
+  priorCompositeRollback(journal,previous,4);
+  for (const phase of ['PROMOTING','VERIFIED','INCIDENT','PREPARED']) {
+    assert.throws(() => priorCompositeRollback({...journal,phase},previous,4), /FOCAL_PENDING_COMPOSITE_PHASE/);
+  }
+  for (const field of ['sourceSha','buildId','artifactDigest','hostingVersion']) {
+    assert.throws(() => priorCompositeRollback(journal,{...previous,[field]:'different'},4), /FOCAL_COMPOSITE_ROLLBACK_DRIFT/);
+  }
+});

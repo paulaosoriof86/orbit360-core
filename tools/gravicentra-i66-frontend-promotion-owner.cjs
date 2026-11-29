@@ -984,6 +984,7 @@ function focalControl(head,plan){
 
 function getFocalSigner(account,digest){
   assert.equal(account.login,'paulaosoriof86');
+  assert.equal(digest,'55e78a70916bbcd4dffa3dd57a4e60f43c3ee4d2fc214471148047559322b1c6','E4_TEMPORARY_SIGNER_SCOPE');
   const key=process.env.GRAVICENTRA_I66_E4_CLOSURE_KEY;
   assert.ok(key&&path.isAbsolute(key),'FOCAL_REGISTERED_CLOSURE_KEY_REQUIRED');
   const stat=fs.lstatSync(key),parent=fs.lstatSync(path.dirname(key));
@@ -1013,12 +1014,18 @@ async function retainFocal(storage,name,bytes){
     return ref;
   }
 }
-function assertFocalPhasePaths(generation,authority,paths,closing){
+function assertFocalPhasePaths(generation,authority,paths,closing,admitting=false){
+  if(admitting){assert.equal(closing,false);assert.deepEqual(paths,[P.transport]);return;}
   const jp=releaseJournalPath(generation,authority),rp=genName(generation,'RECEIPT');
   if(closing){
     assert.deepEqual([...paths].sort(),[jp,P.cp,P.state,P.transport,P.ledger,genName(generation,'FOCAL_PROGRESS')].sort(),'FOCAL_EXACT_CLOSURE_PATHS');
   }else{
-    assert.equal(paths.length,1);assert.ok([jp,rp,genName(generation,'FOCAL_HOSTING_PREVIEW_UI'),genName(generation,'FOCAL_HOSTING_LIVE_UI')].includes(paths[0]),'FOCAL_METADATA_SCOPE');
+    assert.equal(paths.length,1);
+    if(paths[0].includes('_FOCAL_HOLD_')){
+      assert.equal(paths[0],focalComposition.dispositionPath(generation,authority.requestDigest),'FOCAL_DISPOSITION_SCOPE');
+    }else{
+      assert.ok([jp,rp,genName(generation,'FOCAL_HOSTING_PREVIEW_UI'),genName(generation,'FOCAL_HOSTING_LIVE_UI')].includes(paths[0]),'FOCAL_METADATA_SCOPE');
+    }
   }
 }
 // Retain the signed Git object itself before sending the ref update. When a
@@ -1040,9 +1047,9 @@ function retainedFocalCommit(uri,dir,gitBytes,create){
   assert.equal(bytes.length,Number(m.size));
   return gitBytes(['hash-object','-w','-t','commit','--stdin'],{input:bytes}).toString().trim();
 }
-async function writeFocalCas({head,message,entries,request,storage,temp,account,closing=false}){
+async function writeFocalCas({head,message,entries,request,storage,temp,account,closing=false,admitting=false}){
   const paths=Object.keys(entries).sort(),authority=request.target.focalHosting,n=request.generation;
-  assertFocalPhasePaths(n,authority,paths,closing);
+  assertFocalPhasePaths(n,authority,paths,closing,admitting);
   const gitBytes=(args,options={})=>execFileSync('git',args,{stdio:['pipe','pipe','pipe'],maxBuffer:64*1024*1024,...options});
   const dir=fs.mkdtempSync(path.join(temp,'transition-')),env={...process.env,GIT_INDEX_FILE:path.join(dir,'index')};
   const entriesWithPins=[];
@@ -1060,7 +1067,9 @@ async function writeFocalCas({head,message,entries,request,storage,temp,account,
     requestDigest:authority.requestDigest,packageBuildId:request.target.buildRunId,entries:entriesWithPins};
   assert.notEqual(tree,packet.expectedBaseTree,'FOCAL_NO_CHANGES');
   const verify=sha=>{focalSigning.verifyCommit({packet},exactFocalCommit(sha));assert.equal(focalRef(),sha);return sha;};
-  const prefix='i66/source-checkpoints/focal-hosting-package/'+authority.requestDigest+'/promotion/'+head+'/'+tree+'/';
+  const preRelease=admitting||paths.includes(focalComposition.dispositionPath(n,authority.requestDigest));
+  const purpose=preRelease?'disposition':'promotion';
+  const prefix='i66/source-checkpoints/focal-hosting-package/'+authority.requestDigest+'/'+purpose+'/'+head+'/'+tree+'/';
   const data=Buffer.from(serial(packet)),ref=await retainFocal(storage,prefix+'transition.json',data);
   const before=focalRef();if(before!==head)return verify(before);
   if(closing){
@@ -1080,7 +1089,16 @@ async function writeFocalCas({head,message,entries,request,storage,temp,account,
   // A reservation belongs to one POST only. On an uncertain ACK the original
   // expected tree and all its preimages survive in private storage.
   try{await storage.retain(prefix+'attempt1.json',Buffer.from(serial(ref)),'application/json');}
-  catch{const observed=focalRef();if(observed!==head)return verify(observed);throw Error('FOCAL_CAS_EXISTING_CLAIM_ACK_PENDING');}
+  catch(error){
+    const observed=focalRef();
+    if(observed!==head)return verify(observed);
+    if(!preRelease||!/412|PRECONDITION|HTTP_4(?:09|12)/i.test(error.message))throw error;
+    const first=await storage.metadata(prefix+'attempt1.json');
+    assert.deepEqual(JSON.parse(await storage.bytes(first.name,String(first.generation))),ref);
+    // One new transport claim, same exact packet/expectedHead. Even a late
+    // response to the first POST cannot apply the transition twice.
+    await storage.retain(prefix+'attempt2.json',Buffer.from(serial(ref)),'application/json');
+  }
   if(focalRef()!==head)return verify(focalRef());
   let response;
   try{response=await focalSigning.operatorCliIo().createCommit(mutation);}catch{/* Inspect the ref before taking any further action. */}
@@ -1089,11 +1107,45 @@ async function writeFocalCas({head,message,entries,request,storage,temp,account,
   return verify(after);
 }
 
+function priorCompositeRollback(journal, previous, generation) {
+  if (journal === null) return;
+  assert.deepEqual([journal.phase,journal.generation], ['ROLLED_BACK',generation], 'FOCAL_PENDING_COMPOSITE_PHASE');
+  for (const key of ['sourceSha','buildId','artifactDigest','hostingVersion']) {
+    assert.equal(journal.rollback[key], previous[key], 'FOCAL_COMPOSITE_ROLLBACK_DRIFT');
+  }
+}
+
+async function checkUnclaimedPromotion(storage, requestDigest) {
+  const prefix='i66/source-checkpoints/focal-hosting-package/'+requestDigest+'/promotion/';
+  const pending=await storage.api('https://storage.googleapis.com/storage/v1/b/'+focalPackage.C.bucket+
+    '/o?maxResults=1&prefix='+encodeURIComponent(prefix));
+  assert.ok(!pending.nextPageToken && !pending.items?.length,'FOCAL_LIVE_CAS_RECONCILIATION_REQUIRED');
+}
+
+async function verifyDiagnosticArtifact(storage, build, ref, location) {
+  const manifestFile=location+'artifacts-'+build.id+'.json';
+  const [uri,generation]=build.results.artifactManifest.split('#');
+  assert.equal(uri,manifestFile,'FOCAL_DIAGNOSTIC_MANIFEST_URI');
+  const meta=await storage.metadata(uri.slice(('gs://'+focalPackage.C.bucket+'/').length),generation);
+  focalPackage.validateObjectTime(build,meta);
+  if(generation)assert.equal(String(meta.generation),generation);
+  const raw=await storage.bytes(meta.name,String(meta.generation));
+  const rows=focalPackage.parseArtifactManifest(raw);
+  const artifacts=Array.isArray(rows)?rows:rows.artifacts||[rows];
+  assert.equal(artifacts.length,1);
+  assert.equal(artifacts[0].location,ref.uri+'#'+ref.generation,'FOCAL_DIAGNOSTIC_GENERATION');
+  const {data,meta:out}=await storage.object(ref);
+  focalPackage.validateObjectTime(build,out);
+  const md5=crypto.createHash('md5').update(data).digest();
+  assert.ok([md5.toString('hex'),md5.toString('base64')].includes(focalPackage.nativeArtifactMd5(artifacts[0])),'FOCAL_DIAGNOSTIC_PROVIDER_HASH');
+  return JSON.parse(data);
+}
+
 async function runFocal(args=process.argv.slice(3)){
   const [planFile,previewId,mode='promote',reportFile]=args;
   assert.ok(planFile&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(previewId),'FOCAL_PREVIEW_BUILD_REQUIRED');
-  assert.ok(['promote','attest-preview','attest-live','inspect'].includes(mode));
-  assert.equal(args.length,mode.startsWith('attest-')?4:mode==='promote'&&args.length===2?2:3);
+  assert.ok(['promote','attest-preview','attest-live','inspect','hold-before-live','admit-independent'].includes(mode));
+  assert.equal(args.length,(mode.startsWith('attest-')||mode==='hold-before-live'||mode==='admit-independent')?4:mode==='promote'&&args.length===2?2:3);
   const account=focalGh(['user']);assert.equal(account.login,'paulaosoriof86');
   const cloud=(args)=>execFileSync('gcloud',args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:40*1024*1024}).trim();
   assert.equal(cloud(['config','get-value','project']),focalPackage.C.projectId,'FOCAL_GOOGLE_PROJECT');
@@ -1123,6 +1175,46 @@ async function runFocal(args=process.argv.slice(3)){
     return head;
   }
   const boot=fresh();exactFocalCommit(boot);exactFocalCommit(plan.mechanismSha);
+  const dispositionFile=focalComposition.dispositionPath(n,pp.requestDigest);
+  const held=optional(boot,dispositionFile);
+  if(held){
+    assert.ok(['hold-before-live','admit-independent'].includes(mode),'FOCAL_ATTEMPT_HELD_BEFORE_LIVE');
+    const recorded=git('log','-1','--format=%H',boot,'--',dispositionFile);
+    exactFocalCommit(recorded);
+    assert.deepEqual([held.request,held.requestDigest,held.previewBuild,held.packageArtifact],
+      [pp.request,pp.requestDigest,previewId,plan.packageArtifact],'FOCAL_HOLD_ACK_IDENTITY');
+    if(mode==='hold-before-live'){
+      assert.deepEqual(held.diagnostic,JSON.parse(fs.readFileSync(reportFile)));
+      return held;
+    }
+    const next=JSON.parse(fs.readFileSync(reportFile));
+    assert.deepEqual(next.supersedes,{requestDigest:pp.requestDigest,journalBlob:blobAt(boot,dispositionFile)});
+    const active=jsonAt(boot,P.transport).focalHostingRequest;
+    if(focalPackage.digest(active)===focalPackage.digest(next)){
+      exactFocalCommit(git('log','-1','--format=%H',boot,'--',P.transport));
+      return focalComposition.plan(process.cwd(),boot);
+    }
+    const {transport,plan:prepared}=focalComposition.independentSuccessor(process.cwd(),boot,next);
+    const directory=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-successor-'));
+    try{
+      const auth={getRequestHeaders:async()=>({Authorization:'Bearer '+cloud(['auth','print-access-token','--project='+focalPackage.C.projectId])})};
+      const storage=await focalPreview.cloudIo(await auth.getRequestHeaders());
+      const current=await hosting(auth).currentRelease('live');
+      assert.deepEqual([current.name,current.version.name],[held.physicalRelease,held.predecessor.hostingVersion]);
+      await checkUnclaimedPromotion(storage,pp.requestDigest);
+      priorCompositeRollback(optional(boot,genName(n,'JOURNAL')),held.predecessor,n);
+      assert.equal(fresh(),boot,'FOCAL_ADMISSION_HEAD_DRIFT');
+      for(const file of [journalPath,previewUi,liveUi,receiptPath])assert.equal(existsAt(boot,file),false,'FOCAL_PENDING_PHASE');
+      const request={generation:n,target:{buildRunId:held.packageBuild,focalHosting:{...pp.request,requestDigest:pp.requestDigest}}};
+      await writeFocalCas({head:boot,message:'release(i66): admit independent focal attempt over unchanged LIVE [skip actions]',
+        entries:{[P.transport]:transport},request,storage,temp:directory,account,admitting:true});
+      const after=fresh();
+      assert.deepEqual(jsonAt(after,P.transport),transport);
+      assert.deepEqual(focalComposition.plan(process.cwd(),after),{...prepared,mechanismSha:after});
+      return {...prepared,mechanismSha:after};
+    }finally{fs.rmSync(directory,{recursive:true,force:true});}
+  }
+  assert.notEqual(mode,'admit-independent','FOCAL_SIGNED_HOLD_REQUIRED');
   const existing=optional(boot,journalPath);
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-operator-'));
   try{
@@ -1183,6 +1275,57 @@ async function runFocal(args=process.argv.slice(3)){
     const requestBase={schema:'GI_I66_FRONTEND_PROMOTION_V1',gate:'I6.6',scope:'FRONTEND_ONLY',scopeId:'COTIZADOR_COMPARATIVO_DESTINATARIO',
       generation:n,guardBlob:control.guardBlob,previousReceiptBlob:pp.request.previousReceiptBlob,target,previous};
     const cas=(head,message,entries,closing=false)=>writeFocalCas({head,message,entries,request:requestBase,account,storage,temp,closing});
+    if(mode==='hold-before-live'){
+      const diagnostic=JSON.parse(fs.readFileSync(reportFile));
+      const diagnosticBuild=await storage.api('https://cloudbuild.googleapis.com/v1/projects/'+focalPackage.C.projectId+
+        '/locations/'+focalPackage.C.region+'/builds/'+encodeURIComponent(diagnostic.buildId));
+      assert.equal(diagnosticBuild.id,diagnostic.buildId);
+      assert.equal(diagnosticBuild.status,'SUCCESS');
+      assert.equal(diagnosticBuild.serviceAccount.split('/').pop(),focalPackage.C.serviceAccount);
+      const location=diagnosticBuild.artifacts.objects.location.replace('$BUILD_ID',diagnostic.buildId).replace(/\/$/,'')+'/';
+      assert.ok(location.startsWith('gs://'+focalPackage.C.bucket+'/'+prefix+'operator-preview/diagnostics/'));
+      assert.deepEqual(diagnosticBuild.artifacts.objects.paths,['owner-readback.json']);
+      assert.equal(diagnostic.ref.uri,location+'owner-readback.json');
+      const evidence=await verifyDiagnosticArtifact(storage,diagnosticBuild,diagnostic.ref,location);
+      assert.deepEqual([evidence.buildId,evidence.artifactSha256,evidence.reviewValid,evidence.businessWrites,evidence.providerCalls],
+        [target.buildId,plan.packageArtifact.sha256,true,0,0]);
+      for(const name of ['persistQuote','createComparison','prepareCommunication']){
+        assert.equal(evidence.results[name],'PRODUCT_WRITE_COLLECTION_NOT_AUTHORIZED');
+      }
+      const uiHash=evidence.authenticatedUiEvidenceSha256;
+      assert.match(uiHash,/^[0-9a-f]{64}$/,'FOCAL_AUTHENTICATED_DEFECT_EVIDENCE');
+      const observationName=prefix+'operator-preview/observations/direccion/'+uiHash+'.json';
+      const uiMetadata=await storage.metadata(observationName);
+      const observation={uri:'gs://'+focalPackage.C.bucket+'/'+observationName,generation:String(uiMetadata.generation),
+        sha256:uiHash,bytes:Number(uiMetadata.size)};
+      await storage.object(observation);
+      const physical=await provider.currentRelease('live');
+      assert.equal(physical.version.name,previous.hostingVersion);
+      assert.equal(await provider.current(plan.channel),target.hostingVersion);
+      const rb=await provider.live(previous);
+      require('./gravicentra-i66-frontend-promotion-transaction.cjs').verifyBytes(previous,rb);
+      // These objects are scoped to LIVE promotion. The certified Preview
+      // claim belongs to its original execution and is retained in the receipt.
+      await checkUnclaimedPromotion(storage,pp.requestDigest);
+      const head=fresh();
+      const legacyJournal=genName(n,'JOURNAL');
+      const composite=optional(head,legacyJournal);
+      priorCompositeRollback(composite,previous,n);
+      focalControl(head,plan);
+      for(const file of [journalPath,previewUi,liveUi,receiptPath,dispositionFile]){
+        assert.equal(existsAt(head,file),false,'FOCAL_PREEXISTING_PHASE_REQUIRES_RECONCILIATION');
+      }
+      assert.equal((await provider.currentRelease('live')).name,physical.name,'FOCAL_LIVE_SUCCESSOR');
+      const value={schema:'GI_I66_FOCAL_ATTEMPT_DISPOSITION_V1',phase:'BLOCKED_BEFORE_LIVE',liveAdvanced:false,
+        request:pp.request,requestDigest:pp.requestDigest,compositionTree:pp.compositionTree,generation:n,productPaths:pp.pins.map(pin=>pin.path),
+        packageBuild:plan.packageBuildId,packageArtifact:plan.packageArtifact,previewBuild:previewId,
+        previewHosting:target.hostingVersion,previewClaim:proof.claim,physicalRelease:physical.name,
+        predecessor:previous,readback:rb,diagnostic,observation,baseHead:head,
+        priorComposite:composite?{path:legacyJournal,blob:blobAt(head,legacyJournal),key:composite.key,phase:composite.phase}:null};
+      await cas(head,'release(i66): retain blocked focal attempt before LIVE [skip actions]',{[dispositionFile]:value});
+      const after=fresh();assert.deepEqual(jsonAt(after,dispositionFile),value);
+      return value;
+    }
     if(mode.startsWith('attest-')){
       const phase=mode.slice(7),physicalKey=phase==='live'?existing?.key:null;
       if(phase==='live')assert.equal(existing?.phase,'VERIFIED','FOCAL_LIVE_UI_REQUIRES_PHYSICAL_VERIFIED');
@@ -1301,6 +1444,6 @@ if(require.main===module){
     receipt:result.receipt||result.receiptBlob||null})),()=>{});
   execution.catch(e=>{console.error('I66_FRONTEND_PROMOTION_HOLD '+String(e.message).split('\n')[0].slice(0,150)+(transportCode(e)?' TRANSPORT_CODE='+transportCode(e):''));process.exitCode=1;});
 }
-module.exports={focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
+module.exports={priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
   validateFinancialAuthority,resolveFinancialQa,validateFinancialReport,validateFinancialPhasePair,compositeFinancialBinding,
   validateCompositeFinancialParent,dispatchReleaseAction,transportCode,runReleaseChild,commitWithReadback};

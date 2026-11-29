@@ -63,9 +63,66 @@ function sourceReceiptPins(change, seal, source, readBlob, readJson) {
   return [{path:product.path,beforeBlob:product.beforeGitBlobSha,gitBlobSha:product.gitBlobSha}];
 }
 
+// A reservation has its own identity even when two attempts target the same
+// next published generation. A disposition never advances the live sequence.
+function dispositionPath(generation, requestDigest) {
+  assert.match(requestDigest, /^[a-f0-9]{64}$/);
+  return require('./gravicentra-i66-frontend-control.cjs').genName(generation, 'FOCAL_HOLD_' + requestDigest);
+}
+
+function dispositionsAt(repo, head, generation) {
+  const sample = dispositionPath(generation, '0'.repeat(64));
+  const dir = path.posix.dirname(sample);
+  const prefix = path.posix.basename(sample).split('0'.repeat(64))[0];
+  const names = git(repo, ['ls-tree', '--name-only', head + ':' + dir]).toString().trimEnd().split('\n');
+  return new Map(names.filter(name => name.startsWith(prefix)).map(name => {
+    const digest = name.slice(prefix.length, -5);
+    const file = dispositionPath(generation, digest);
+    assert.equal(file, dir + '/' + name, 'FOCAL_DISPOSITION_FILENAME');
+    return [digest, {blob:oid(repo, head + ':' + file), value:jsonAt(repo, head, file)}];
+  }));
+}
+
+function checkDisposition(request, journals, productFiles) {
+  const seen = new Set();
+  assert.ok(!journals.has(pkg.digest(request)), 'FOCAL_ATTEMPT_HELD_BEFORE_LIVE');
+  for (let ref = request.supersedes; ref; ) {
+    assert.deepEqual(Object.keys(ref).sort(), ['journalBlob', 'requestDigest']);
+    assert.ok(!seen.has(ref.requestDigest), 'FOCAL_DISPOSITION_CYCLE');
+    seen.add(ref.requestDigest);
+    const prior = journals.get(ref.requestDigest);
+    assert.match(ref.journalBlob, /^[a-f0-9]{40}$/);
+    assert.ok(prior && prior.blob === ref.journalBlob, 'FOCAL_HELD_PREDECESSOR_REQUIRED');
+    const held = prior.value;
+    assert.deepEqual([held.schema, held.phase, held.requestDigest, pkg.digest(held.request), held.liveAdvanced],
+      ['GI_I66_FOCAL_ATTEMPT_DISPOSITION_V1', 'BLOCKED_BEFORE_LIVE', ref.requestDigest, ref.requestDigest, false]);
+    for (const key of ['generation','previousReceiptPath','previousReceiptBlob','protectedPreviewRequestVersion']) {
+      assert.equal(request[key], held.request[key], 'FOCAL_SUCCESSION_' + key);
+    }
+    assert.deepEqual(request.baselineArchive, held.request.baselineArchive, 'FOCAL_SUCCESSION_PHYSICAL_ARCHIVE');
+    assert.ok(request.changes.every(id => !held.request.changes.includes(id)), 'FOCAL_SUCCESSOR_MUST_BE_INDEPENDENT');
+    assert.ok(productFiles.every(file => !held.productPaths.includes(file)), 'FOCAL_SUCCESSOR_OWNER_OVERLAP');
+    ref = held.request.supersedes;
+  }
+  assert.equal(seen.size, journals.size, 'FOCAL_DISPOSITION_LINEAGE_INCOMPLETE');
+}
+
 function plan(repo, head) {
-  assert.match(head, /^[a-f0-9]{40}$/);
+  return planFromTransport(repo, head, jsonAt(repo, head, C.transport));
+}
+
+function independentSuccessor(repo, head, next) {
   const transport = jsonAt(repo, head, C.transport);
+  const reserved = transport.focalHostingRequest;
+  assert.ok(reserved && next.supersedes, 'FOCAL_PRIOR_RESERVATION_REQUIRED');
+  assert.equal(next.supersedes.requestDigest, pkg.digest(reserved), 'FOCAL_PRIOR_RESERVATION_DRIFT');
+  const successorTransport = {...transport, focalHostingRequest:next};
+  const prepared = planFromTransport(repo, head, successorTransport);
+  return {transport:successorTransport, plan:prepared};
+}
+
+function planFromTransport(repo, head, transport) {
+  assert.match(head, /^[a-f0-9]{40}$/);
   const request = transport.focalHostingRequest;
   assert.ok(request, 'FOCAL_SIGNED_REQUEST_REQUIRED');
   const source = request.sourceSha;
@@ -100,6 +157,7 @@ function plan(repo, head) {
     }
   }
   const files = [...new Set(changes.flatMap(change => change.paths.map(row => row.path)).filter(file => file.startsWith(product)))].sort();
+  checkDisposition(request, dispositionsAt(repo, head, request.generation), files);
   const projections = new Map((request.servedOwnerProjections || []).map(row=>[row.path,row]));
   assert.equal(projections.size,(request.servedOwnerProjections || []).length,'FOCAL_DUPLICATE_PROJECTION');
   for (const file of projections.keys()) assert.ok(files.includes(file),'FOCAL_UNSELECTED_PROJECTION');
@@ -295,4 +353,4 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }
 
-module.exports = {sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
+module.exports = {independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
