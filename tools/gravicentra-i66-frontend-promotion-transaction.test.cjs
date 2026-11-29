@@ -390,3 +390,35 @@ test('uncertain focal closure keeps its verified journal for readback before any
   await assert.rejects(promote(io,req),{code:'FOCAL_CLOSURE_ACK_PENDING'});
   assert.equal(state.j.phase,'VERIFIED');assert.equal(state.clones,1);assert.equal(state.current,req.target.hostingVersion);
 });
+
+test('insurer editor accepts only its own scoped role evidence and both server reloads',()=>{
+  const scope=focalOwner.focalUnitScope(['I6_6_INSURER_EDITOR_STATE_PRESERVATION_20261124']);
+  assert.throws(()=>focalOwner.focalUnitScope(['UNRELATED']),/UNSUPPORTED_PRODUCT/);
+  const binding={previewUrl:'https://ays-orbit-360-lab--qa-fixture.web.app',buildId:'fixture',
+    sourceSha:'1'.repeat(40),compositionTree:'2'.repeat(40),artifactDigest:'sha256:'+'3'.repeat(64),
+    hostingVersion:'sites/ays-orbit-360-lab/versions/qa',focalHosting:{requestDigest:'4'.repeat(64)}};
+  const roles=['direccion','operativo'].map((role,i)=>{
+    const actorSha256=String(i+5).repeat(64);
+    const observation={role,actorSha256,country:'GT',tenant:'alianzas-soluciones',authenticated:true,
+      origin:binding.previewUrl,buildId:binding.buildId,recordSha256:actorSha256,
+      legacyLogoAllowsOtherFieldEdit:true,uneditedContactMetadataPreserved:true,clearedCredentialStaysPending:true,
+      removedPortalCredentialExcluded:true,serverReadbackMatches:true,editorPermissionConfirmed:true};
+    return {role,actorSha256,fixtureId:'i66qa_asg_'+role,mutationReceiptSha256:String(i+7).repeat(64),
+      beforeReload:observation,afterReload:{...observation},fixtureKind:'synthetic',externalCommunications:0,
+      businessWrites:0,cleanupReadback:true,deniedRoleWrite:true,deniedCountryWrite:true,realCredentialsUsed:false};
+  });
+  const report={schema:'GI_I66_FOCAL_INSURER_EDITOR_ROLE_READBACK_V1',phase:'preview',result:'PASS',
+    requestDigest:binding.focalHosting.requestDigest,compositionTree:binding.compositionTree,
+    artifactDigest:binding.artifactDigest,hostingVersion:binding.hostingVersion,sourceSha:binding.sourceSha,
+    buildId:binding.buildId,origin:binding.previewUrl,physicalPhaseKey:null,externalCommunications:0,
+    businessWrites:0,backendChanges:0,roles};
+  const verify=r=>focalOwner.focalRoleProof(r,'preview',binding,null,scope);
+  assert.equal(verify(report),report);
+  for(const change of [r=>r.schema='GI_I66_FOCAL_COMPARISON_ROLE_READBACK_V1',
+    r=>r.roles[1].afterReload.clearedCredentialStaysPending=false,r=>r.roles[1].afterReload.recordSha256='a'.repeat(64),
+    r=>r.roles[1].deniedRoleWrite=false,r=>r.roles[1].deniedCountryWrite=false,r=>r.roles[1].cleanupReadback=false,
+    r=>r.roles[1].realCredentialsUsed=true,r=>r.roles[1].fixtureId=r.roles[0].fixtureId,
+    r=>r.roles[1].mutationReceiptSha256=r.roles[0].mutationReceiptSha256]){
+    const changed=structuredClone(report);change(changed);assert.throws(()=>verify(changed));
+  }
+});

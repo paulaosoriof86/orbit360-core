@@ -922,11 +922,23 @@ const focalComposition = require('./gravicentra-i6-6-focal-hosting-composition.c
 const focalSigning = require('./gravicentra-i6-6-cloud-build-signed-cas.cjs');
 const comparisonUnit = ['I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127','I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127_CONTENCION'];
 
-function focalRoleProof(report, phase, binding, physicalKey) {
+const insurerEditorUnit = ['I6_6_INSURER_EDITOR_STATE_PRESERVATION_20261124'];
+const comparisonScope = 'COTIZADOR_COMPARATIVO_DESTINATARIO';
+const insurerEditorScope = 'INSURER_EDITOR_STATE_PRESERVATION';
+
+function focalUnitScope(changes) {
+  if (changes?.length === 1 && changes[0] === insurerEditorUnit[0]) return insurerEditorScope;
+  assert.deepEqual(changes, comparisonUnit, 'FOCAL_UNSUPPORTED_PRODUCT_SCOPE');
+  return comparisonScope;
+}
+
+function focalRoleProof(report, phase, binding, physicalKey, scope=comparisonScope) {
+  assert.ok(scope===comparisonScope || scope===insurerEditorScope,'FOCAL_ROLE_SCOPE');
+  const insurer=scope===insurerEditorScope;
   assert.ok(phase==='preview'||phase==='live');
   if(phase==='live')assert.match(physicalKey,/^[a-f0-9]{64}$/);
   else assert.equal(physicalKey,null);
-  assert.deepEqual([report.schema,report.phase,report.result],['GI_I66_FOCAL_COMPARISON_ROLE_READBACK_V1',phase,'PASS']);
+  assert.deepEqual([report.schema,report.phase,report.result],[insurer?'GI_I66_FOCAL_INSURER_EDITOR_ROLE_READBACK_V1':'GI_I66_FOCAL_COMPARISON_ROLE_READBACK_V1',phase,'PASS']);
   const origin=phase==='preview'?binding.previewUrl:'https://app.aysseguros.com';
   assert.deepEqual([report.requestDigest,report.compositionTree,report.artifactDigest,report.hostingVersion,
     report.sourceSha,report.buildId,report.origin,report.physicalPhaseKey],
@@ -941,11 +953,26 @@ function focalRoleProof(report, phase, binding, physicalKey) {
       const s=row[stage];
       assert.deepEqual([s.role,s.actorSha256,s.buildId,s.origin,s.authenticated,s.tenant,s.country],
         [row.role,row.actorSha256,binding.buildId,origin,true,'alianzas-soluciones','GT'],'FOCAL_AUTHENTICATED_ROLE_READBACK');
-      for(const check of ['implicitRecipientBlocked','invalidProposalBlocked','mixedCurrenciesBlocked',
-        'exactCentavos','changedApprovalBlocked','emailComposerRevalidated','canonicalComparisonValid','independentDraftAvailable'])
+      const checks=insurer
+        ? ['legacyLogoAllowsOtherFieldEdit','uneditedContactMetadataPreserved','clearedCredentialStaysPending',
+          'removedPortalCredentialExcluded','serverReadbackMatches','editorPermissionConfirmed']
+        : ['implicitRecipientBlocked','invalidProposalBlocked','mixedCurrenciesBlocked',
+          'exactCentavos','changedApprovalBlocked','emailComposerRevalidated','canonicalComparisonValid','independentDraftAvailable'];
+      for(const check of checks)
         assert.equal(s[check],true,'FOCAL_BEHAVIOR_'+check);
     }
+    if(insurer){
+      assert.match(row.fixtureId,/^i66qa_asg_[a-z0-9_]{4,100}$/);
+      assert.match(row.mutationReceiptSha256,/^[a-f0-9]{64}$/);
+      assert.match(row.beforeReload.recordSha256,/^[a-f0-9]{64}$/);
+      assert.deepEqual([row.afterReload.recordSha256,row.cleanupReadback,row.deniedRoleWrite,row.deniedCountryWrite,
+        row.realCredentialsUsed],[row.beforeReload.recordSha256,true,true,true,false],'FOCAL_INSURER_PERSISTENCE_AND_ACCESS');
+    }
     assert.deepEqual([row.fixtureKind,row.externalCommunications,row.businessWrites],['synthetic',0,0]);
+  }
+  if(insurer){
+    for(const field of ['fixtureId','mutationReceiptSha256'])
+      assert.equal(new Set(report.roles.map(row=>row[field])).size,2,'FOCAL_INSURER_DISTINCT_ROLE_EVIDENCE');
   }
   return report;
 }
@@ -953,7 +980,7 @@ function focalTarget(plan,proof,previewBuildId,compositionBlob) {
   focalPreview.validatePlan(plan);
   assert.ok(focalPreview.isFocalPreview(plan));
   const p=plan.packagePlan,a=plan.packageArtifact;
-  assert.deepEqual(p.request.changes,comparisonUnit,'FOCAL_COMPARISON_UNIT');
+  focalUnitScope(p.request.changes);
   assert.deepEqual([proof.schema,proof.executionBuildId,proof.packageBuildId,proof.planDigest,proof.requestDigest,
     proof.compositionTree,proof.packageArtifact,proof.scope],
     ['GI_I66_FOCAL_HOSTING_PREVIEW_PROOF_V1',previewBuildId,plan.packageBuildId,focalPackage.digest(plan),
@@ -1156,7 +1183,7 @@ async function runFocal(args=process.argv.slice(3)){
   focalPreview.validatePlan(plan);assert.ok(focalPreview.isFocalPreview(plan));
   if(mode!=='inspect')assert.equal(plan.schema,focalPreview.protectedPreviewSchema,'FOCAL_AUTHENTICATED_ORIGIN_REQUIRED');
   const pp=plan.packagePlan,n=pp.requestVersion;
-  assert.deepEqual(pp.request.changes,comparisonUnit);
+  const scope=focalUnitScope(pp.request.changes);
   const journalPath=releaseJournalPath(n,pp.request),receiptPath=genName(n,'RECEIPT');
   const previewUi=genName(n,'FOCAL_HOSTING_PREVIEW_UI'),liveUi=genName(n,'FOCAL_HOSTING_LIVE_UI');
   const programHead=git('rev-parse','HEAD');
@@ -1257,7 +1284,7 @@ async function runFocal(args=process.argv.slice(3)){
       const ref=stored.evidence;
       assert.ok(ref.uri==='gs://'+focalPackage.C.bucket+'/'+prefix+phase+'/'+ref.sha256+'.json','FOCAL_ROLE_EVIDENCE_PATH');
       const raw=(await storage.object(ref)).data;
-      focalRoleProof(JSON.parse(raw),phase,target,physicalKey);
+      focalRoleProof(JSON.parse(raw),phase,target,physicalKey,scope);
       assert.deepEqual(stored,{schema:'GI_I66_SIGNED_FOCAL_ROLE_EVIDENCE_V1',phase,requestDigest:pp.requestDigest,
         sourceSha:target.sourceSha,buildId:target.buildId,artifactDigest:target.artifactDigest,hostingVersion:target.hostingVersion,
         physicalPhaseKey:physicalKey,evidence:ref,result:'PASS'});
@@ -1272,10 +1299,11 @@ async function runFocal(args=process.argv.slice(3)){
     }
     if(existing?.phase==='COMMITTED'){await verifyCommitted(existing);return existing;}
     const control=focalControl(boot,plan);
-    const requestBase={schema:'GI_I66_FRONTEND_PROMOTION_V1',gate:'I6.6',scope:'FRONTEND_ONLY',scopeId:'COTIZADOR_COMPARATIVO_DESTINATARIO',
+    const requestBase={schema:'GI_I66_FRONTEND_PROMOTION_V1',gate:'I6.6',scope:'FRONTEND_ONLY',scopeId:scope,
       generation:n,guardBlob:control.guardBlob,previousReceiptBlob:pp.request.previousReceiptBlob,target,previous};
     const cas=(head,message,entries,closing=false)=>writeFocalCas({head,message,entries,request:requestBase,account,storage,temp,closing});
     if(mode==='hold-before-live'){
+      assert.equal(scope,comparisonScope,'FOCAL_DIAGNOSTIC_MUST_MATCH_PRODUCT');
       const diagnostic=JSON.parse(fs.readFileSync(reportFile));
       const diagnosticBuild=await storage.api('https://cloudbuild.googleapis.com/v1/projects/'+focalPackage.C.projectId+
         '/locations/'+focalPackage.C.region+'/builds/'+encodeURIComponent(diagnostic.buildId));
@@ -1331,7 +1359,7 @@ async function runFocal(args=process.argv.slice(3)){
       if(phase==='live')assert.equal(existing?.phase,'VERIFIED','FOCAL_LIVE_UI_REQUIRES_PHYSICAL_VERIFIED');
       else assert.equal(await provider.current('live'),previous.hostingVersion);
       const bytes=fs.readFileSync(reportFile),report=JSON.parse(bytes);
-      focalRoleProof(report,phase,target,physicalKey);
+      focalRoleProof(report,phase,target,physicalKey,scope);
       const state=phase==='preview'?await provider.preview(target):await provider.live(target);
       assert.equal(state.hostingVersion,target.hostingVersion);
       const ref=await retainFocal(storage,prefix+phase+'/'+focalPackage.sha(bytes)+'.json',bytes);
@@ -1358,7 +1386,7 @@ async function runFocal(args=process.argv.slice(3)){
       const value=JSON.parse(bytes),ref=value.evidence;
       assert.equal(ref.uri,'gs://'+focalPackage.C.bucket+'/'+prefix+phase+'/'+ref.sha256+'.json');
       const raw=(await storage.object(ref)).data;
-      focalRoleProof(JSON.parse(raw),phase,target,physicalKey);
+      focalRoleProof(JSON.parse(raw),phase,target,physicalKey,scope);
       assert.deepEqual(value,{schema:'GI_I66_SIGNED_FOCAL_ROLE_EVIDENCE_V1',phase,requestDigest:pp.requestDigest,
         sourceSha:target.sourceSha,buildId:target.buildId,artifactDigest:target.artifactDigest,hostingVersion:target.hostingVersion,
         physicalPhaseKey:physicalKey,evidence:ref,result:'PASS'});
@@ -1444,6 +1472,6 @@ if(require.main===module){
     receipt:result.receipt||result.receiptBlob||null})),()=>{});
   execution.catch(e=>{console.error('I66_FRONTEND_PROMOTION_HOLD '+String(e.message).split('\n')[0].slice(0,150)+(transportCode(e)?' TRANSPORT_CODE='+transportCode(e):''));process.exitCode=1;});
 }
-module.exports={priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
+module.exports={focalUnitScope,priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
   validateFinancialAuthority,resolveFinancialQa,validateFinancialReport,validateFinancialPhasePair,compositeFinancialBinding,
   validateCompositeFinancialParent,dispatchReleaseAction,transportCode,runReleaseChild,commitWithReadback};
