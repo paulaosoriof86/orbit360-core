@@ -125,14 +125,7 @@ const DIRECT_FORMS_INSURER_FINDINGS=Object.freeze([
   'UNCHANGED_LEGACY_LOGO_BLOCKS_OTHER_FIELD','CONTACT_UNEDITED_SOURCE_METADATA_REMOVED',
   'EXPLICITLY_CLEARED_PASSWORD_REMAINS_PENDING','DELETED_PORTAL_PENDING_CREDENTIAL_STILL_IMPORTED'
 ]);
-function validateInsurerEditorSource(revision,request,currentSource,{readBlob,readJson}){
-  assert.ok(request.cancellationRecovery&&request.financialRecovery,'I66_INSURER_EDITOR_REQUIRES_REVIEWED_COMPOSITION');
-  const ref=revision.insurerEditorRecovery;
-  assert.deepEqual(Object.keys(ref||{}).sort(),['receiptBlob','receiptPath'],'I66_INSURER_EDITOR_CLOSED_SUPPLEMENT_REQUIRED');
-  assert.equal(ref.receiptPath,DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH,'I66_INSURER_EDITOR_EXACT_RECEIPT_PATH');
-  assert.match(ref.receiptBlob||'',/^[a-f0-9]{40}$/,'I66_INSURER_EDITOR_EXACT_RECEIPT_PIN');
-  for(const r of [request.sourceQaHead,'HEAD'])assert.equal(readBlob(r,ref.receiptPath),ref.receiptBlob,'I66_INSURER_EDITOR_CAUSAL_RECEIPT_SOURCE_DRIFT');
-  const receipt=readJson(request.sourceQaHead,ref.receiptPath);
+function validateInsurerEditorReceipt(receipt,sourceQaHead,currentSource,readBlob){
   assert.deepEqual(Object.keys(receipt||{}).sort(),['boundaries','causalFindingIds','evidence','id','notes','preimages','productPaths','runtimeAcceptance','schema','sourceOnly','status','testPaths','tests'].sort(),'I66_INSURER_EDITOR_CLOSED_CAUSAL_RECEIPT');
   assert.equal(receipt.schema,'GI_I66_INSURER_EDITOR_STATE_PRESERVATION_CAUSAL_SOURCE_V1');
   assert.equal(receipt.id,'I6_6_INSURER_EDITOR_STATE_PRESERVATION_20261124');
@@ -147,9 +140,8 @@ function validateInsurerEditorSource(revision,request,currentSource,{readBlob,re
     for(const k of ['gitBlobSha','beforeGitBlobSha'])assert.match(row[k]||'',/^[a-f0-9]{40}$/);assert.match(row.sha256||'',/^[a-f0-9]{64}$/);
     assert.ok(Number.isSafeInteger(row.bytes)&&row.bytes>0);assert.notEqual(row.gitBlobSha,row.beforeGitBlobSha,'I66_INSURER_EDITOR_CAUSAL_CHANGE_REQUIRED');
     for(const r of [currentSource,DIRECT_FORMS_QA_REVISION_SOURCE_BASE])assert.equal(readBlob(r,row.path),row.beforeGitBlobSha,'I66_INSURER_EDITOR_CAUSAL_PREIMAGE_DRIFT');
-    for(const r of [request.sourceQaHead,'HEAD'])assert.equal(readBlob(r,row.path),row.gitBlobSha,'I66_INSURER_EDITOR_FINAL_SOURCE_DRIFT');
+    for(const r of [sourceQaHead,'HEAD'])assert.equal(readBlob(r,row.path),row.gitBlobSha,'I66_INSURER_EDITOR_FINAL_SOURCE_DRIFT');
   }
-  assert.equal(request.directFormsRecovery.productPathBlobs[DIRECT_FORMS_INSURER_EDITOR_PATH],receipt.productPaths[0].gitBlobSha,'I66_INSURER_EDITOR_REQUEST_POSTIMAGE_DRIFT');
   const t=receipt.tests;
   assert.deepEqual(Object.keys(t||{}).sort(),['baselineCases','baselineFailed','baselinePassed','cancelled','candidateCases','candidateFailed','candidatePassed','existingStaticGuardsPassed','networkRequests','realCredentialsUsed','realWrites','skipped'].sort(),'I66_INSURER_EDITOR_CLOSED_TEST_PROOF');
   for(const k of ['candidateCases','candidatePassed','baselineCases','baselinePassed','baselineFailed','existingStaticGuardsPassed'])assert.ok(Number.isSafeInteger(t[k])&&t[k]>0,'I66_INSURER_EDITOR_ACTUAL_CAUSAL_TEST_REQUIRED');
@@ -166,6 +158,18 @@ function validateInsurerEditorSource(revision,request,currentSource,{readBlob,re
   }
   assert.deepEqual(receipt.boundaries,{productOwners:1,backendOwnersAdded:0,functionTargetsAdded:0,fiveExistingReleaseTargetsPreserved:true,authOrRoleChanges:0,realFinancialWrites:0,sameArtifactPreviewLiveStillRequired:true,incidentAttributedToReportedActor:false,realExposureCountKnown:false},'I66_INSURER_EDITOR_BOUNDARY_DRIFT');
   assert.ok(Array.isArray(receipt.notes)&&receipt.notes.every(x=>typeof x==='string'),'I66_INSURER_EDITOR_NOTES_SCHEMA');
+}
+
+function validateInsurerEditorSource(revision,request,currentSource,{readBlob,readJson}){
+  assert.ok(request.cancellationRecovery&&request.financialRecovery,'I66_INSURER_EDITOR_REQUIRES_REVIEWED_COMPOSITION');
+  const ref=revision.insurerEditorRecovery;
+  assert.deepEqual(Object.keys(ref||{}).sort(),['receiptBlob','receiptPath'],'I66_INSURER_EDITOR_CLOSED_SUPPLEMENT_REQUIRED');
+  assert.equal(ref.receiptPath,DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH,'I66_INSURER_EDITOR_EXACT_RECEIPT_PATH');
+  assert.match(ref.receiptBlob||'',/^[a-f0-9]{40}$/,'I66_INSURER_EDITOR_EXACT_RECEIPT_PIN');
+  for(const r of [request.sourceQaHead,'HEAD'])assert.equal(readBlob(r,ref.receiptPath),ref.receiptBlob,'I66_INSURER_EDITOR_CAUSAL_RECEIPT_SOURCE_DRIFT');
+  const receipt=readJson(request.sourceQaHead,ref.receiptPath);
+  validateInsurerEditorReceipt(receipt,request.sourceQaHead,currentSource,readBlob);
+  assert.equal(request.directFormsRecovery.productPathBlobs[DIRECT_FORMS_INSURER_EDITOR_PATH],receipt.productPaths[0].gitBlobSha,'I66_INSURER_EDITOR_REQUEST_POSTIMAGE_DRIFT');
   return [DIRECT_FORMS_INSURER_EDITOR_PATH];
 }
 
@@ -734,7 +738,7 @@ async function admitPreview(transport,api,readMarker,providerOptions={}) {
   return true;
 }
 module.exports={admitFocalHostingRequest,historicalPaymentUnit,validateFunctionalUnitSuccessor,COMPOSED_PUBLISHED_SOURCE,DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_PATH,DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_BLOB,DIRECT_FORMS_ASSIGNED_ROLES_PROFILE,DIRECT_FORMS_ASSIGNED_ROLES_CHANGED_QA,DIRECT_FORMS_ASSIGNED_ROLES_PREDECESSOR,
-  DIRECT_FORMS_INSURER_EDITOR_PATH,DIRECT_FORMS_INSURER_EDITOR_TEST_PATH,DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH,DIRECT_FORMS_INSURER_FINDINGS,validateAssignedRolesInsurerRevision,validateInsurerEditorSource,
+  DIRECT_FORMS_INSURER_EDITOR_PATH,DIRECT_FORMS_INSURER_EDITOR_TEST_PATH,DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH,DIRECT_FORMS_INSURER_FINDINGS,validateAssignedRolesInsurerRevision,validateInsurerEditorSource,validateInsurerEditorReceipt,
   FINANCIAL_SUCCESSOR_RECEIPT_PATH,FINANCIAL_SUCCESSOR_PREDECESSOR,validateFinancialQaBinding,CANCELLATION_SUCCESSOR_RECEIPT_PATH,CANCELLATION_SUCCESSOR_PREDECESSOR,validateCancellationQaBinding,
   admitPreview,previewRequestTransition,validateStartupRecovery,STARTUP_PATHS,STARTUP_RECEIPT_PATH,STARTUP_TEST_PATH,
   validateCancellationRecovery,exactPathUnion,CANCELLATION_RECEIPT_PATH,CANCELLATION_TEST_PATH,CANCELLATION_QA_PROFILE,CANCELLATION_SOURCE_QA_PATH,CANCELLATION_PATHS,CANCELLATION_QA_PATHS,CANCELLATION_AUTHORITY,

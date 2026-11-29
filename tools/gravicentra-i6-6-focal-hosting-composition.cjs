@@ -40,6 +40,29 @@ function projectedOwner(repo, file, source, served, projection) {
   } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
 }
 
+function sourceReceiptPins(change, seal, source, readBlob, readJson) {
+  if (change.receipt !== authority.DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH) {
+    assert.equal(seal.changeId,change.id);
+    return seal.pins;
+  }
+  const revisionPath=authority.DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_PATH;
+  assert.equal(readBlob(source,revisionPath),authority.DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_BLOB,'FOCAL_INSURER_SOURCE_AUTHORITY');
+  const ref=readJson(source,revisionPath).insurerEditorRecovery;
+  assert.equal(ref.receiptPath,change.receipt);
+  for (const revision of [source,'HEAD']) {
+    assert.equal(readBlob(revision,change.receipt),ref.receiptBlob,'FOCAL_INSURER_RECEIPT_DRIFT');
+  }
+  assert.equal(change.id,seal.id);
+  const preimageSource=seal.preimages.physicalE3SourceSha;
+  authority.validateInsurerEditorReceipt(seal,source,preimageSource,readBlob);
+  const product=seal.productPaths[0],test=seal.testPaths[0];
+  assert.deepEqual(change.paths.map(row=>[row.path,row.gitBlobSha,row.replaces?.priorGitBlobSha]),
+    [[product.path,product.gitBlobSha,product.beforeGitBlobSha]],'FOCAL_INSURER_APPROVED_PRODUCT');
+  assert.deepEqual(change.tests.map(row=>[row.path,row.gitBlobSha,row.replaces?.priorGitBlobSha]),
+    [[test.path,test.gitBlobSha,test.beforeGitBlobSha]],'FOCAL_INSURER_APPROVED_TEST');
+  return [{path:product.path,beforeBlob:product.beforeGitBlobSha,gitBlobSha:product.gitBlobSha}];
+}
+
 function plan(repo, head) {
   assert.match(head, /^[a-f0-9]{40}$/);
   const transport = jsonAt(repo, head, C.transport);
@@ -65,10 +88,12 @@ function plan(repo, head) {
   const firstPreimages = new Map();
   for (const change of changes) {
     const seal = jsonAt(repo, source, change.receipt);
-    assert.equal(seal.changeId,change.id);
+    const receiptPins=sourceReceiptPins(change,seal,source,
+      (revision,file)=>oid(repo,(revision==='HEAD'?head:revision)+':'+file),
+      (revision,file)=>jsonAt(repo,revision,file));
     for (const row of change.paths.filter(pin=>pin.path.startsWith(product))) {
       if (firstPreimages.has(row.path)) continue;
-      const pin = seal.pins?.find(item=>item.path===row.path);
+      const pin = receiptPins?.find(item=>item.path===row.path);
       assert.ok(pin && /^[0-9a-f]{40}$/.test(pin.beforeBlob),'FOCAL_SOURCE_PREIMAGE_RECEIPT');
       assert.equal(pin.gitBlobSha || pin.afterBlob,row.gitBlobSha,'FOCAL_FIRST_APPROVED_BLOB');
       firstPreimages.set(row.path,pin.beforeBlob);
@@ -270,4 +295,4 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }
 
-module.exports = {projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
+module.exports = {sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};

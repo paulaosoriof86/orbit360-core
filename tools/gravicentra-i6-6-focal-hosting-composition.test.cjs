@@ -93,3 +93,35 @@ test('only the signed projection for the admitted manifest owner can supply phys
     assert.throws(()=>admitFocalHostingRequest(invalid));
   }
 });
+
+test('the insurer editor uses its original signed product and QA preimages',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const auth=require('./gravicentra-i6-6-frontend-preview-authority.cjs');
+  const read=file=>JSON.parse(fs.readFileSync(path.join(__dirname,'..',file)));
+  const seal=read(auth.DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH);
+  const rev=auth.DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_PATH;
+  const approval=read(rev),source='f'.repeat(40);
+  const changes=read(pkg.C.manifest).changes;
+  const change=changes.find(row=>row.id===seal.id);
+  const readBlob=(at,file)=>{
+    if(file===rev) return auth.DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_BLOB;
+    if(file===change.receipt) return approval.insurerEditorRecovery.receiptBlob;
+    const pin=[...seal.productPaths,...seal.testPaths].find(p=>p.path===file);
+    assert.ok(pin);
+    if([source,'HEAD'].includes(at)) return pin.gitBlobSha;
+    assert.ok([seal.preimages.physicalE3SourceSha,seal.preimages.priorSource28Sha].includes(at));
+    return pin.beforeGitBlobSha;
+  };
+  const resolve=(entry=change,rd=readBlob)=>focal.sourceReceiptPins(entry,seal,source,rd,()=>approval);
+  const result=resolve(),p=seal.productPaths[0];
+  assert.deepEqual(result,[{path:p.path,beforeBlob:p.beforeGitBlobSha,gitBlobSha:p.gitBlobSha}]);
+  for(const field of ['paths','tests']){
+    const stale=structuredClone(change);stale[field][0].replaces.priorGitBlobSha='0'.repeat(40);
+    assert.throws(()=>resolve(stale),/FOCAL_INSURER_APPROVED/);
+  }
+  for(const target of [change.receipt,rev,p.path,seal.testPaths[0].path]){
+    assert.throws(()=>resolve(change,(at,file)=>file===target?'0'.repeat(40):readBlob(at,file)));
+  }
+  assert.throws(()=>resolve({...change,id:'unrelated'}));
+  assert.throws(()=>resolve({...change,receipt:'unrelated.json'}));
+});
