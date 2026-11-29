@@ -5,6 +5,31 @@ const owner=require('./gravicentra-i6-6-cloud-build-preview.cjs'),pkg=require('.
 const {C,F,IMPORTS}=owner,copy=x=>structuredClone(x);
 const packageId='12345678-1234-4234-8234-123456789035',executionId='22345678-1234-4234-8234-123456789035';
 const start='2026-11-25T12:00:00.000Z',end='2026-11-25T12:05:00.000Z';
+test('operator GCS read uses the private bucket, exact generation and binary output',async()=>{
+  const data=Buffer.from([0,255,13,10]),file='i66/packages/unit/exact.tar.gz',gen='1795898767396418';
+  const run=(program,args,options)=>{
+    assert.equal(program,'gcloud');
+    assert.deepEqual(args,['storage','cat','gs://'+C.bucket+'/'+file+'#'+gen,'--project='+C.projectId]);
+    assert.equal(options.encoding,undefined);
+    return data;
+  };
+  const io=await owner.cloudIo({},(name,generation)=>owner.operatorArtifactBytes(name,generation,run));
+  assert.deepEqual(await io.bytes(file,gen),data);
+  for(const name of ['gs://other/a','i66/a#1','i66/a*','i66/../a','i66//a','i66/./a']){
+    assert.throws(()=>owner.operatorArtifactBytes(name,gen,()=>assert.fail()),/PINNED_OPERATOR_OBJECT/);
+  }
+  for(const v of ['','latest','-1','1#2',1]){
+    assert.throws(()=>owner.operatorArtifactBytes(file,v,()=>assert.fail()),/PINNED_OPERATOR_GENERATION/);
+  }
+});
+test('operator GCS read fails on a missing generation without reading the latest object',async()=>{
+  let calls=0;
+  const io=await owner.cloudIo({},(name,gen)=>owner.operatorArtifactBytes(name,gen,()=>{
+    calls++;throw new Error('missing generation');
+  }));
+  await assert.rejects(async()=>io.bytes('i66/package.tar.gz','123'),/missing generation/);
+  assert.equal(calls,1);
+});
 // All UUIDs/generations/times in this file are synthetic unit-test data. They
 // cannot be used as provider execution receipts or operational authorization.
 function packagePlan(){

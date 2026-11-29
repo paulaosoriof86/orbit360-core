@@ -183,13 +183,21 @@ function validateBuild(p,b,{finished=true,claimRecovery=false}={}){
   }
   return b;
 }
-async function cloudIo(headers){
+function operatorArtifactBytes(name, gen, run=execFileSync) {
+  need(generation(gen), 'PINNED_OPERATOR_GENERATION');
+  need(typeof name==='string' && name.startsWith('i66/') &&
+    name.split('/').every(part=>/^[A-Za-z0-9_.-]+$/.test(part) && part!=='.' && part!=='..'),
+    'PINNED_OPERATOR_OBJECT');
+  return run('gcloud',['storage','cat','gs://'+C.bucket+'/'+name+'#'+gen,'--project='+C.projectId],
+    {stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024,timeout:120000});
+}
+async function cloudIo(headers, readArtifactBytes){
   async function response(url,options={}){const r=await fetch(url,{...options,headers:{...headers,...options.headers},redirect:'error',signal:AbortSignal.timeout(60000)});need(r.ok,'PROVIDER_HTTP_'+r.status);return r;}
   // Reuse the bounded, diagnosed GET policy already proven in the package
   // executor. Uploads below remain single-attempt CAS POSTs.
   const api=async url=>pkg.requestJson(url,{headers},{operation:'PROVIDER_JSON',timeoutMs:60000});
   const metadata=async(name,gen)=>api('https://storage.googleapis.com/storage/v1/b/'+C.bucket+'/o/'+encodeURIComponent(name)+(gen?'?generation='+encodeURIComponent(gen):''));
-  const bytes=async(name,gen)=>Buffer.from(await(await response('https://storage.googleapis.com/download/storage/v1/b/'+C.bucket+'/o/'+encodeURIComponent(name)+'?alt=media&generation='+encodeURIComponent(gen))).arrayBuffer());
+  const bytes=readArtifactBytes || (async(name,gen)=>Buffer.from(await(await response('https://storage.googleapis.com/download/storage/v1/b/'+C.bucket+'/o/'+encodeURIComponent(name)+'?alt=media&generation='+encodeURIComponent(gen))).arrayBuffer()));
   return {api,metadata,bytes,async object(ref){objectRef(ref);const name=ref.uri.slice(('gs://'+C.bucket+'/').length),meta=await metadata(name,ref.generation);
     equal([meta.bucket,meta.name,String(meta.generation),Number(meta.size)],[C.bucket,name,ref.generation,ref.bytes],'GCS_OBJECT_METADATA');
     need(!meta.acl?.some(x=>['allUsers','allAuthenticatedUsers'].includes(x.entity)),'PRIVATE_OBJECT');
@@ -705,5 +713,5 @@ function main(args=process.argv.slice(2)){
   if(args[0]==='verify'&&args.length===4)return verify(json(args[1]),args[2],args[3]);
   throw new Error('I66_CLOUD_PREVIEW_USE_PREPARE_WORKER_OR_VERIFY');
 }
-module.exports={C,F,IMPORTS,makeFocalPreviewPlan,focalInventory,focalRecoveryAction,checkFocalProof,focalPreviewSchema,protectedPreviewSchema,isFocalPreview,verifyPreviousFocalPreview,objectRef,artifactIdentity,focalArtifactIdentity,validatePlan,prefix,lockName,configFor,validateBuild,cloudIo,readPackage,safeUnpack,loadBundle,unpackHistorical,inventoryFromZip,readFiles,validateHistoricalMetadata,validateProof,assertOverwriteReady,reuseBasisRecord,providerReuseBasis,finalPredeployGate,deployExisting,validateExecutionLog,makePlan,worker,verify,main};
+module.exports={C,F,IMPORTS,makeFocalPreviewPlan,focalInventory,focalRecoveryAction,checkFocalProof,focalPreviewSchema,protectedPreviewSchema,isFocalPreview,verifyPreviousFocalPreview,objectRef,artifactIdentity,focalArtifactIdentity,validatePlan,prefix,lockName,configFor,validateBuild,cloudIo,operatorArtifactBytes,readPackage,safeUnpack,loadBundle,unpackHistorical,inventoryFromZip,readFiles,validateHistoricalMetadata,validateProof,assertOverwriteReady,reuseBasisRecord,providerReuseBasis,finalPredeployGate,deployExisting,validateExecutionLog,makePlan,worker,verify,main};
 if(require.main===module)Promise.resolve().then(()=>main()).catch(e=>{console.error(String(e?.message||'I66_CLOUD_PREVIEW_HOLD'));process.exitCode=1;});

@@ -1198,7 +1198,7 @@ async function runFocal(args=process.argv.slice(3)){
     const directory=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-successor-'));
     try{
       const auth={getRequestHeaders:async()=>({Authorization:'Bearer '+cloud(['auth','print-access-token','--project='+focalPackage.C.projectId])})};
-      const storage=await focalPreview.cloudIo(await auth.getRequestHeaders());
+      const storage=await focalPreview.cloudIo(await auth.getRequestHeaders(),focalPreview.operatorArtifactBytes);
       const current=await hosting(auth).currentRelease('live');
       assert.deepEqual([current.name,current.version.name],[held.physicalRelease,held.predecessor.hostingVersion]);
       await checkUnclaimedPromotion(storage,pp.requestDigest);
@@ -1219,7 +1219,7 @@ async function runFocal(args=process.argv.slice(3)){
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-operator-'));
   try{
     const auth={getRequestHeaders:async()=>({Authorization:'Bearer '+cloud(['auth','print-access-token','--project='+focalPackage.C.projectId])})};
-    const storage=await focalPreview.cloudIo(await auth.getRequestHeaders());
+    const storage=await focalPreview.cloudIo(await auth.getRequestHeaders(),focalPreview.operatorArtifactBytes);
     const verifyDir=path.join(temp,'preview');
     let proof;
     if(existing){
