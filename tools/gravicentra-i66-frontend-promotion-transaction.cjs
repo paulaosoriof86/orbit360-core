@@ -102,7 +102,15 @@ async function promote(io,request) {
     if(actual?.key!==key)throw error;
     // The exact commit has been handed to the Git server. A possibly late
     // signed ACK must be reconciled before compensating a VERIFIED release.
-    if(request.target.focalHosting && actual.phase==='VERIFIED' && error.code==='FOCAL_CLOSURE_ACK_PENDING')throw error;
+    if(request.target.focalHosting && actual.phase==='VERIFIED' && require('./gravicentra-i66-focal-signer-grant.cjs').receiptAckPending(error)){
+      // Reconcile the exact physical target before any compensation. A missing
+      // transport ACK is not a failed functional proof or a new promotion.
+      await io.assertOwnership(actual);
+      if(await io.currentVersion()===request.target.hostingVersion){
+        verifyBytes(request.target,await io.verifyLive(request.target));
+        throw error;
+      }
+    }
     let state='INCIDENT',rollback;
     try{
       const physical=await io.currentVersion();

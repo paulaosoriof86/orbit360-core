@@ -547,31 +547,47 @@ function pushRegisteredTree({fs,git,gh,account,email,key,tree,head,message,temp,
   return verified(sha);
 }
 
-// This exceptional signer may only close the previously verified E4 journal.
-function pushFocalClosure(options){
-  const {git,head,tree,account,branch,remote,message}=options;
-  assert.equal(account.login,'paulaosoriof86');
+// Native GitHub-authenticated CAS. The caller has already verified the external
+// Cloud Build admission, immutable transition, and retained commit object.
+// No signing key, force push or unbound tree is accepted.
+function pushNativeTree({fs,git,head,tree,account,message,temp,ref,branch,remote,verified,retainedCommit:sha}){
   assert.equal(branch,'recovery/fase-a-clean-20260831');
   assert.equal(remote,'https://github.com/paulaosoriof86/orbit360-core.git');
-  assert.equal(message,'release(i66): COMMITTED exact focal Hosting generation 4');
-  const file=genName(4,'FOCAL_HOSTING_JOURNAL');
+  assert.match(sha,/^[0-9a-f]{40}$/);assert.match(head,/^[0-9a-f]{40}$/);
+  assert.equal(git(['rev-list','--parents','-1',sha]).toString().trim(),sha+' '+head);
+  assert.equal(git(['rev-parse',sha+'^{tree}']).toString().trim(),tree);
+  assert.equal(git(['log','-1','--format=%B',sha]).toString().trimEnd(),message);
+  fs.writeFileSync(path.join(temp,'pre-push'),'#!/bin/sh\nset -eu\nread -r local_ref local_sha remote_ref remote_sha\ntest "$local_sha" = "'+sha+'" && test "$remote_ref" = "refs/heads/'+branch+'" && test "$remote_sha" = "'+head+'" || exit 1\nif read -r extra; then exit 1; fi\n',{mode:0o700});
+  const fresh=ref();if(fresh!==head)return verified(fresh);
+  try{git(['-c','core.hooksPath='+temp,'-c','credential.helper=','-c','credential.helper=!gh auth git-credential','push','--porcelain',remote,sha+':refs/heads/'+branch]);}
+  catch(error){
+    if(ref()!==sha){const pending=Error('FOCAL_CAS_ACK_PENDING');pending.code='FOCAL_CAS_ACK_PENDING';throw pending;}
+  }
+  return verified(sha);
+}
+
+// The authenticated writer may only close the currently admitted, verified journal.
+function pushFocalClosure(options){
+  const {git,head,tree,account,branch,remote,message,request}=options;
+  assert.equal(branch,'recovery/fase-a-clean-20260831');
+  assert.equal(remote,'https://github.com/paulaosoriof86/orbit360-core.git');
+  const n=request.generation;
+  assert.ok(Number.isSafeInteger(n)&&n>0);
+  assert.equal(message,'release(i66): COMMITTED exact focal Hosting generation '+n);
+  const file=genName(n,'FOCAL_HOSTING_JOURNAL');
   const previous=JSON.parse(git(['cat-file','blob',head+':'+file]));
   const next=JSON.parse(git(['cat-file','blob',tree+':'+file]));
-  assert.equal(previous.phase,'VERIFIED');
-  assert.equal(previous.generation,4);
-  assert.deepEqual(previous.request.target.focalHosting,{
-    schema:'GI_I66_FOCAL_HOSTING_REQUEST_V1',generation:4,
-    requestDigest:'55e78a70916bbcd4dffa3dd57a4e60f43c3ee4d2fc214471148047559322b1c6',
-    compositionTree:'072013af1a8ae12569611a8828179db9b4a63ed3'});
-  assert.deepEqual(next,{...previous,phase:'COMMITTED',receipt:next.receipt,liveUi:next.liveUi});
+  const transport=JSON.parse(git(['cat-file','blob',head+':'+P.transport]));
+  require('./gravicentra-i66-focal-signer-grant.cjs').verifyClosureJournal({
+    request,previous,next,transport,digest:require('./gravicentra-i6-6-cloud-build-package.cjs').digest});
   const changes=closeFiles(f=>JSON.parse(git(['cat-file','blob',head+':'+f])),previous,next);
   const files=Object.keys(changes).sort();
-  assert.deepEqual(files,[P.cp,P.state,P.transport,P.ledger,genName(4,'FOCAL_PROGRESS'),file].sort());
+  assert.deepEqual(files,[P.cp,P.state,P.transport,P.ledger,genName(n,'FOCAL_PROGRESS'),file].sort());
   assert.deepEqual(git(['diff-tree','-r','--name-only',head,tree]).toString().trim().split('\n').sort(),files);
   for(const f of files)assert.equal(git(['rev-parse',tree+':'+f]).toString().trim(),blob(serial(changes[f])));
   const read={readFileSync:(f,enc)=>git(['cat-file','blob',tree+':'+f]).toString(enc||'utf8')};
   physicalGuard(changes[P.cp],changes[P.state],changes[P.transport],read);
-  return pushRegisteredTree(options);
+  return pushNativeTree(options);
 }
 
 function commitProviderOutcome(change) {
@@ -1058,6 +1074,10 @@ function physicalGuard(control,state,transport,io){
   const receipt=JSON.parse(read(head.receiptPath)),journal=JSON.parse(read(releaseJournalPath(head.generation,head.focalHosting)));
   assert.equal(journal.phase,'COMMITTED');assert.equal(journal.receipt.blob,head.receiptGitBlobSha);
   assert.equal(journal.receipt.commit,head.receiptCommit);assert.equal(journal.receipt.verified,true);
+  if(journal.receipt.verificationMethod!==undefined){
+    assert.equal(journal.receipt.verificationMethod,'NATIVE_AUTHENTICATED_CAS_V1');
+    assert.equal(receipt.verificationMethod,journal.receipt.verificationMethod);
+  }
   assert.deepEqual(receipt.target,journal.request.target);assert.deepEqual(receipt.previous,journal.request.previous);
   assert.equal(receipt.preview.artifactDigest,receipt.target.artifactDigest);assert.equal(receipt.ui.result,'PASS');
   require('./gravicentra-i66-frontend-promotion-transaction.cjs').verifyBytes(receipt.target,receipt.physical);
@@ -1509,7 +1529,7 @@ async function verifyReadonlyObserver(resolution,{env=process.env,api,readMarker
     sourceQaVerified,remoteControlHead:remoteHead,target:resolution.target,readOnly:true,
     productWrites:0,syntheticWrites:0,releaseTransitions:0,hostedMarkersVerified:origins};
 }
-module.exports={pushFocalClosure,releaseJournalPath,providerOutcomeBytes,DIRECT_LIVE_PUBLICATION,directLivePublication,prepareFunctionalStage,prepareProviderOutcome,commitProviderOutcome,P,genName,serial,blob,physicalGuard,closeFiles,executionSnapshot,executionProgressProjection,synchronizeExecutionProgress,archiveExecutionObservers,assertExecutionProgress,assertRetiredReleaseContinuation,
+module.exports={pushNativeTree,pushFocalClosure,releaseJournalPath,providerOutcomeBytes,DIRECT_LIVE_PUBLICATION,directLivePublication,prepareFunctionalStage,prepareProviderOutcome,commitProviderOutcome,P,genName,serial,blob,physicalGuard,closeFiles,executionSnapshot,executionProgressProjection,synchronizeExecutionProgress,archiveExecutionObservers,assertExecutionProgress,assertRetiredReleaseContinuation,
   resolveNativeExecutionProgress,assertNativeExecutionProgress,terminalAttemptRecords,assertTerminalAttemptProgress,
   prepareTerminalAttemptReconciliation,assertTerminalAttemptChangeSetPreimages,prepareTerminalCli,
   ownerPlanContinuationProjection,synchronizeOwnerPlanContinuation,assertOwnerPlanContinuation,assertActiveFinancialAndPlanProjections,assertActiveReleaseProgress,

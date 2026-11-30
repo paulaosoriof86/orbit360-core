@@ -16,16 +16,18 @@ function run(cmd,args){
   if(r.status!==0) throw new Error('GRAVICENTRA_PREFLIGHT_COMMAND_FAILED:'+cmd+' '+args.join(' ')+':'+String(r.status));
 }
 
-// Preserve a universal governance trigger. A path-filter here silently skipped
-// Inicio/Equipo changes while allowing older release proof to look current.
-const workflowTrigger=fs.readFileSync('.github/workflows/gravicentra-release-lock-sync.yml','utf8').split(/^permissions:/m)[0];
-const canonicalPush='  push:\n    branches:\n      - recovery/fase-a-clean-20260831\n';
-if(!workflowTrigger.includes(canonicalPush)||/^    paths(?:-ignore)?:/m.test(workflowTrigger))
-  throw new Error('GRAVICENTRA_CANONICAL_GUARD_PUSH_PATH_FILTER_FORBIDDEN');
-
 const node=process.execPath;
 const controlPath='artifacts/orbit360-recovery/release-control/CONTROL_PLANE.json';
 const control=JSON.parse(fs.readFileSync(controlPath,'utf8'));
+const cd01Active=control.projectSources?.activeVersion===8&&control.projectSources?.activePackage==='GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V8';
+// Preserve the historical workflow contract before CD01. For active V8,
+// native/local guards are mandatory; a GitHub Actions trigger is not authority.
+if(!cd01Active){
+  const workflowTrigger=fs.readFileSync('.github/workflows/gravicentra-release-lock-sync.yml','utf8').split(/^permissions:/m)[0];
+  const canonicalPush='  push:\n    branches:\n      - recovery/fase-a-clean-20260831\n';
+  if(!workflowTrigger.includes(canonicalPush)||/^    paths(?:-ignore)?:/m.test(workflowTrigger))
+    throw new Error('GRAVICENTRA_CANONICAL_GUARD_PUSH_PATH_FILTER_FORBIDDEN');
+}
 const postI5=control.status==='PRODUCTION_ACCEPTED'||control.environmentState?.productionAccepted===true;
 const i6Status=String(control.gateState?.gates?.I6?.status||'');
 const i6Active=control.i6Execution?.authorized===true||(!['','HOLD_PENDING_EXPLICIT_AUTHORIZATION'].includes(i6Status));
@@ -501,6 +503,11 @@ run(node,[activeGuard,'--mode=governance']);
 run(node,['tools/gravicentra-i4a-proof-registry-guard-v1.mjs']);
 run(node,['tools/gravicentra-mechanism-invariant-v2.mjs']);
 run(node,[evergreenGuard]);
+if(cd01Active&&control.projectSources.nativeDeliveryPolicy){
+  run(node,['--check','tools/gravicentra-i66-frontend-promotion-owner.cjs']);
+  run(node,['--check','tools/gravicentra-i66-frontend-control.cjs']);
+  run(node,['--test','tools/gravicentra-i66-native-focal-authority.test.cjs']);
+}
 run(node,['tools/gravicentra-i4a-preview-remediation-invariant-v1.mjs']);
 if(mode==='i6'){
   if(!i6Active) throw new Error('GRAVICENTRA_I6_MODE_BEFORE_I6_ACTIVE');

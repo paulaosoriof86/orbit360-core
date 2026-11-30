@@ -5978,28 +5978,28 @@
     "latestBlobSha": "81511551540dbe0c1dbc54d9c4f8e00537550716"
   },
   "projectSources": {
-    "activePackage": "GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V7",
-    "activeVersion": 7,
-    "canonicalRoot": "artifacts/orbit360-recovery/project-sources-v2/v7",
-    "manifestPath": "artifacts/orbit360-recovery/project-sources-v2/v7/12_MANIFIESTO_FUENTES_EVERGREEN_V7.json",
-    "manifestBlobSha": "b598fdd65a88a6fc20d0b9ea34caccfdf21dc9f5",
+    "activePackage": "GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V8",
+    "activeVersion": 8,
+    "canonicalRoot": "artifacts/orbit360-recovery/project-sources-v2/v8",
+    "manifestPath": "artifacts/orbit360-recovery/project-sources-v2/v8/14_MANIFIESTO_FUENTES_EVERGREEN_V8.json",
+    "manifestBlobSha": "8ab91d5d87303e44d0175ab097260f415bce880c",
     "deltaAddendumPath": "artifacts/orbit360-recovery/project-sources-v2/v5/07_ADDENDUM_ACTUALIZACION_INCREMENTAL_DELTA_EVERGREEN_V5_2026-09-16.md",
     "deltaAddendumBlobSha": "637556b30de4dc346ef55e284c83175fabb921b8",
-    "staticSourceUpdateRequired": false,
-    "reason": null,
+    "staticSourceUpdateRequired": true,
+    "reason": "Evergreen V8 package approved under PORT-DEC-GI-20261129-CD01; retain nine sources and add V8; exact Project collection readback pending, not a publication gate.",
     "operationalStateChangesDoNotRequireReplacement": true,
     "notificationRequiredWhenFlagTrue": true,
-    "compositionModel": "IMMUTABLE_RETAINED_V6_PLUS_V7_PAYMENT_DATE_ADDENDUM",
-    "retainedPreviousSources": 8,
+    "compositionModel": "IMMUTABLE_RETAINED_V7_PLUS_V8_CONTINUOUS_DELIVERY_ADDENDUM",
+    "retainedPreviousSources": 9,
     "addedSources": 1,
     "lastTransition": {
-      "fromPackage": "GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V6",
-      "toPackage": "GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V7",
-      "cause": "Materialize the permanent 2026-09-26 payment/cobro/date semantics while preserving the still-required V6 canonical composition/findings source.",
-      "userAction": "KEEP_EXISTING_CANONICAL_SOURCES; ADD_V6_IF_MISSING; ADD_V7; REMOVE_ONLY_VERIFIED_EXACT_DUPLICATES"
+      "fromPackage": "GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V7",
+      "toPackage": "GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V8",
+      "cause": "PORT-DEC-GI-20261129-CD01 risk-proportional continuous delivery; preserve historical gate acceptance.",
+      "userAction": "KEEP_NINE_V7_SOURCES; ADD_V8; NO_REMOVALS"
     },
-    "normativeAddendumPath": "artifacts/orbit360-recovery/project-sources-v2/v7/11_ADDENDUM_PAGOS_COBROS_CONCILIACION_FECHAS_INFERENCIA_EVERGREEN_V7_2026-09-26.md",
-    "normativeAddendumBlobSha": "b51eb0f37f48a4fcab0336b8b300c559b0f76714",
+    "normativeAddendumPath": "artifacts/orbit360-recovery/project-sources-v2/v8/13_ADDENDUM_ENTREGA_CONTINUA_CANONICA_EVERGREEN_V8_2026-11-29.md",
+    "normativeAddendumBlobSha": "26a7cd604869bb58f069214711fd0bf5b8446c6e",
     "pendingNormativeChange": {
       "status": "NEEDS_INSURER_COUNTRY_MULTICOUNTRY_EXCEPTION_RECONCILIATION",
       "date": "2026-10-21",
@@ -6013,8 +6013,10 @@
       "requiresEvergreenSuccessorOnlyAfterAdjudication": true
     },
     "projectSynchronization": {
-      "status": "REPO_V7_PROJECT_SOURCE_READBACK_9_OF_9_PASS_20261105",
-      "requiredAdds": [],
+      "status": "V8_PROJECT_SOURCE_READBACK_PENDING",
+      "requiredAdds": [
+        "13_ADDENDUM_ENTREGA_CONTINUA_CANONICA_EVERGREEN_V8_2026-11-29.md"
+      ],
       "duplicateCleanupAfterReadback": true,
       "staticSourceUpdateRequiredMayClearOnlyAfterProjectReadback": true,
       "productSourceChanged": false,
@@ -6085,6 +6087,12 @@
         "noOperationalDataWrite": true,
         "controlScope": "PROJECT_SOURCES_STATIC_SYNC_ONLY"
       }
+    },
+    "nativeDeliveryPolicy": {
+      "path": "artifacts/orbit360-recovery/release-control/I6_6_CD01_NATIVE_AUTHENTICATED_CAS_POLICY.json",
+      "gitBlobSha": "1b82dc4c80b91ac661d0685792c6535117090d73",
+      "status": "SOURCE_AUTHORIZED_NATIVE_RUNTIME_ADMISSION_REQUIRED",
+      "verificationMethod": "NATIVE_AUTHENTICATED_CAS_V1"
     }
   },
   "deprecatedMutableAuthorities": {

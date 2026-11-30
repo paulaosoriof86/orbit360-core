@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
-const {execFileSync,spawn}=require('node:child_process');
+const {execFileSync,spawn,spawnSync}=require('node:child_process');
 const {P,genName,releaseJournalPath,serial,blob,closeFiles,physicalGuard,closeCompositeFiles,compositeReceipt}=require('./gravicentra-i66-frontend-control.cjs');
 const {promote,acceptComposite}=require('./gravicentra-i66-frontend-promotion-transaction.cjs');
 const {hosting}=require('./gravicentra-i66-frontend-hosting-io.cjs');
@@ -919,7 +919,8 @@ async function recordCompositeRollback(){
 const focalPreview = require('./gravicentra-i6-6-cloud-build-preview.cjs');
 const focalPackage = require('./gravicentra-i6-6-cloud-build-package.cjs');
 const focalComposition = require('./gravicentra-i6-6-focal-hosting-composition.cjs');
-const focalSigning = require('./gravicentra-i6-6-cloud-build-signed-cas.cjs');
+const focalNative = require('./gravicentra-i66-native-focal-authority.cjs');
+const focalGrant = require('./gravicentra-i66-focal-signer-grant.cjs');
 const comparisonUnit = ['I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127','I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127_CONTENCION'];
 
 const insurerEditorUnit = ['I6_6_INSURER_EDITOR_STATE_PRESERVATION_20261124'];
@@ -1009,27 +1010,62 @@ function focalControl(head,plan){
     focalRequestDigest:admitted.requestDigest,focalCompositionTree:admitted.compositionTree};
 }
 
-function getFocalSigner(account,digest){
-  assert.equal(account.login,'paulaosoriof86');
-  assert.equal(digest,'55e78a70916bbcd4dffa3dd57a4e60f43c3ee4d2fc214471148047559322b1c6','E4_TEMPORARY_SIGNER_SCOPE');
-  const key=process.env.GRAVICENTRA_I66_E4_CLOSURE_KEY;
-  assert.ok(key&&path.isAbsolute(key),'FOCAL_REGISTERED_CLOSURE_KEY_REQUIRED');
-  const stat=fs.lstatSync(key),parent=fs.lstatSync(path.dirname(key));
-  assert.ok(fs.realpathSync(key)===key&&key.startsWith('/dev/shm/')&&stat.isFile()&&!stat.isSymbolicLink()&&
-    stat.uid===process.getuid()&&(stat.mode&0o077)===0&&parent.uid===stat.uid&&(parent.mode&0o077)===0,
-    'FOCAL_SIGNER_TEMPORARY_PROTECTION');
-  const pub=fs.readFileSync(key+'.pub','utf8').trim().split(/\s+/).slice(0,2).join(' ');
-  const keys=focalGh(['users/'+account.login+'/ssh_signing_keys']);
-  const label='Gravicentra I6.6 E4 '+digest.slice(0,12)+' - firma temporal';
-  assert.ok(keys.some(k=>(!k.title||k.title===label)&&k.key.trim().split(/\s+/).slice(0,2).join(' ')===pub),'FOCAL_REGISTERED_SIGNING_ONLY_KEY');
-  return key;
-}
 function focalGh(args){return JSON.parse(execFileSync('gh',['api',...args],{encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:40*1024*1024}));}
 const focalRef=()=>focalGh(['repos/'+repository+'/git/ref/heads/'+branch]).object.sha;
-function exactFocalCommit(hash){
+function nativeCloud(args){
+  return execFileSync('gcloud',args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:40*1024*1024}).trim();
+}
+function nativeBuild(admission,id){
+  assert.match(id,/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+  return JSON.parse(nativeCloud(['builds','describe',id,'--region='+admission.policy.region,'--project='+focalPackage.C.projectId,'--format=json']));
+}
+function nativeObject(name){
+  const uri='gs://'+focalPackage.C.bucket+'/'+name;
+  const opts={stdio:['ignore','pipe','pipe'],timeout:60000,maxBuffer:64*1024*1024};
+  let m;
+  try{m=JSON.parse(execFileSync('gcloud',['storage','objects','describe',uri,'--raw','--format=json'],opts));}
+  catch(error){
+    if(/404|not found|No URLs matched/i.test(String(error.stderr)))return null;
+    throw error;
+  }
+  assert.equal('gs://'+m.bucket+'/'+m.name,uri);
+  assert.match(String(m.generation),/^[1-9]\d*$/);
+  assert.ok(Number(m.size)>0&&Number(m.size)<=32*1024*1024);
+  const bytes=execFileSync('gcloud',['storage','cat',uri+'#'+m.generation],opts);
+  assert.equal(bytes.length,Number(m.size));
+  return bytes;
+}
+function verifyNativeTransition(admission,commit,prefix){
+  const packetBytes=nativeObject(prefix+'transition.json'),raw=nativeObject(prefix+'native.git'),receiptBytes=nativeObject(prefix+'native-cas.json');
+  assert.ok(packetBytes&&raw&&receiptBytes,'CD01_NATIVE_RETAINED_TRANSITION_REQUIRED');
+  const packet=JSON.parse(packetBytes),receipt=JSON.parse(receiptBytes);
+  assert.equal(focalNative.packetPrefix(admission,packet,prefix.includes('/disposition/')?'disposition':'promotion'),prefix);
+  const oid=execFileSync('git',['hash-object','-t','commit','--stdin'],{input:raw,encoding:'utf8'}).trim();
+  return focalNative.verifyRetainedTransition({admission,packet,commit,retainedOid:oid,receipt,build:nativeBuild(admission,receipt.buildId)});
+}
+function exactFocalCommit(hash,admission){
   const c=focalGh(['repos/'+repository+'/commits/'+hash]);
-  assert.equal(c.sha,hash);assert.equal(c.commit.verification.verified,true,'FOCAL_VERIFIED_SIGNATURE_REQUIRED');
-  return c;
+  assert.equal(c.sha,hash);
+  assert.equal(c.commit.tree.sha,git('rev-parse',hash+'^{tree}'),'CD01_REMOTE_LOCAL_TREE');
+  if(hash===admission.policy.mechanismHead){
+    assert.equal(c.commit.tree.sha,admission.policy.mechanismTree);
+    return c;
+  }
+  // Preserve the historical proof exactly; native metadata uses a retained CAS
+  // transition instead. A GitHub author name alone is never authorization.
+  if(c.commit.verification.verified===true){
+    const ancestry=spawnSync('git',['merge-base','--is-ancestor',hash,admission.policy.authorityHead]);
+    if(ancestry.status===0)return c;
+  }
+  assert.equal(c.parents.length,1,'CD01_NATIVE_SINGLE_PARENT');
+  for(const purpose of ['promotion','disposition']){
+    const packet={requestDigest:admission.policy.requestDigest,packageBuildId:admission.policy.packageBuildId,expectedHead:c.parents[0].sha,expectedTree:c.commit.tree.sha};
+    const prefix=focalNative.packetPrefix(admission,packet,purpose);
+    if(nativeObject(prefix+'native-cas.json')){
+      assert.equal(verifyNativeTransition(admission,c,prefix),hash);return c;
+    }
+  }
+  throw Error('CD01_NATIVE_COMMIT_PROVENANCE_REQUIRED');
 }
 async function retainFocal(storage,name,bytes){
   try{return await storage.retain(name,bytes,'application/json');}
@@ -1055,7 +1091,7 @@ function assertFocalPhasePaths(generation,authority,paths,closing,admitting=fals
     }
   }
 }
-// Retain the signed Git object itself before sending the ref update. When a
+// Retain the exact Git object before sending the authenticated ref update. When a
 // response is lost another operator session can recover the same commit OID.
 function retainedFocalCommit(uri,dir,gitBytes,create){
   const common={stdio:['ignore','pipe','pipe'],timeout:60000};
@@ -1063,7 +1099,7 @@ function retainedFocalCommit(uri,dir,gitBytes,create){
   let m;
   try{m=meta();}catch(error){
     if(!/404|not found|No URLs matched/i.test(String(error.stderr)))throw error;
-    const sha=create(),file=path.join(dir,'signed.git');
+    const sha=create(),file=path.join(dir,'retained.git');
     fs.writeFileSync(file,gitBytes(['cat-file','commit',sha]),{flag:'wx',mode:0o600});
     try{execFileSync('gcloud',['storage','cp','--if-generation-match=0',file,uri],common);}catch{/* Exact immutable readback below decides. */}
     m=meta();
@@ -1074,9 +1110,15 @@ function retainedFocalCommit(uri,dir,gitBytes,create){
   assert.equal(bytes.length,Number(m.size));
   return gitBytes(['hash-object','-w','-t','commit','--stdin'],{input:bytes}).toString().trim();
 }
-async function writeFocalCas({head,message,entries,request,storage,temp,account,closing=false,admitting=false}){
+async function writeFocalCas({head,message,entries,request,storage,temp,account,admission,closing=false,admitting=false}){
   const paths=Object.keys(entries).sort(),authority=request.target.focalHosting,n=request.generation;
   assertFocalPhasePaths(n,authority,paths,closing,admitting);
+  assert.equal(focalGh(['user']).id,account.id,'CD01_NATIVE_ACTOR_DRIFT');
+  assert.equal(focalGh(['repos/'+repository]).permissions?.push,true,'CD01_NATIVE_WRITE_REVOKED');
+  if(admitting){
+    assert.ok(Date.now()<Date.parse(admission.policy.expiresAt),'CD01_NATIVE_ADMISSION_EXPIRED');
+    assert.equal(focalPackage.digest(entries[P.transport].focalHostingRequest),admission.policy.approvedSuccessorDigest,'CD01_NATIVE_SUCCESSOR_NOT_AUTHORIZED');
+  }else focalNative.assertRequest(admission,request,admission.policy.previewBuildId);
   const gitBytes=(args,options={})=>execFileSync('git',args,{stdio:['pipe','pipe','pipe'],maxBuffer:64*1024*1024,...options});
   const dir=fs.mkdtempSync(path.join(temp,'transition-')),env={...process.env,GIT_INDEX_FILE:path.join(dir,'index')};
   const entriesWithPins=[];
@@ -1093,45 +1135,40 @@ async function writeFocalCas({head,message,entries,request,storage,temp,account,
   const packet={expectedHead:head,expectedBaseTree:git('rev-parse',head+'^{tree}'),expectedTree:tree,headline:message,
     requestDigest:authority.requestDigest,packageBuildId:request.target.buildRunId,entries:entriesWithPins};
   assert.notEqual(tree,packet.expectedBaseTree,'FOCAL_NO_CHANGES');
-  const verify=sha=>{focalSigning.verifyCommit({packet},exactFocalCommit(sha));assert.equal(focalRef(),sha);return sha;};
   const preRelease=admitting||paths.includes(focalComposition.dispositionPath(n,authority.requestDigest));
   const purpose=preRelease?'disposition':'promotion';
-  const prefix='i66/source-checkpoints/focal-hosting-package/'+authority.requestDigest+'/'+purpose+'/'+head+'/'+tree+'/';
-  const data=Buffer.from(serial(packet)),ref=await retainFocal(storage,prefix+'transition.json',data);
+  const prefix=focalNative.packetPrefix(admission,packet,purpose);
+  const data=Buffer.from(serial(packet));
+  await retainFocal(storage,prefix+'transition.json',data);
+  const verify=sha=>{
+    const commit=focalGh(['repos/'+repository+'/commits/'+sha]);
+    assert.equal(verifyNativeTransition(admission,commit,prefix),sha);
+    assert.equal(focalRef(),sha);
+    return sha;
+  };
   const before=focalRef();if(before!==head)return verify(before);
-  if(closing){
-    assert.equal(n,4,'E4_TEMPORARY_SIGNER_SCOPE');
-    const key=getFocalSigner(account,authority.requestDigest),email=account.id+'+'+account.login+'@users.noreply.github.com';
-    let submitted=false;
-    try{
-      return require('./gravicentra-i66-frontend-control.cjs').pushFocalClosure({fs,git:gitBytes,gh:focalGh,account,email,key,tree,
-        head,message,temp:dir,ref:focalRef,branch,remote:'https://github.com/'+repository+'.git',verified:verify,
-        onPush:()=>{submitted=true;},getSignedCommit:create=>retainedFocalCommit('gs://'+focalPackage.C.bucket+'/'+prefix+'closure.git',dir,gitBytes,create)});
-    }catch(error){
-      if(submitted)error.code='FOCAL_CLOSURE_ACK_PENDING';
-      throw error;
-    }
-  }
-  const mutation=focalSigning.operatorMutation({packet});
-  // A reservation belongs to one POST only. On an uncertain ACK the original
-  // expected tree and all its preimages survive in private storage.
-  try{await storage.retain(prefix+'attempt1.json',Buffer.from(serial(ref)),'application/json');}
+  const email=account.id+'+'+account.login+'@users.noreply.github.com';
+  const oid=retainedFocalCommit('gs://'+focalPackage.C.bucket+'/'+prefix+'native.git',dir,gitBytes,()=>
+    gitBytes(['-c','user.name='+account.login,'-c','user.email='+email,'-c','commit.gpgsign=false','commit-tree',tree,'-p',head,'-m',message]).toString().trim());
+  const receipt={schema:'GI_CD01_NATIVE_CAS_RECEIPT_V1',method:focalNative.METHOD,requestDigest:authority.requestDigest,
+    commitOid:oid,expectedHead:head,expectedTree:tree,packetSha256:focalNative.sha(JSON.stringify(focalNative.stable(packet))),
+    executor:admission.principal,writerId:admission.accountId,buildId:admission.buildId,mechanismHead:admission.policy.mechanismHead};
+  const name=prefix+'native-cas.json';
+  // If the previous executor retained the receipt but its response was lost,
+  // verify that same commit instead of replacing the immutable claim.
+  try{await storage.retain(name,Buffer.from(serial(receipt)),'application/json');}
   catch(error){
-    const observed=focalRef();
-    if(observed!==head)return verify(observed);
-    if(!preRelease||!/412|PRECONDITION|HTTP_4(?:09|12)/i.test(error.message))throw error;
-    const first=await storage.metadata(prefix+'attempt1.json');
-    assert.deepEqual(JSON.parse(await storage.bytes(first.name,String(first.generation))),ref);
-    // One new transport claim, same exact packet/expectedHead. Even a late
-    // response to the first POST cannot apply the transition twice.
-    await storage.retain(prefix+'attempt2.json',Buffer.from(serial(ref)),'application/json');
+    if(!/412|PRECONDITION|HTTP_4(?:09|12)/i.test(error.message))throw error;
+    assert.ok(nativeObject(name),'CD01_NATIVE_RECEIPT_READBACK_REQUIRED');
   }
-  if(focalRef()!==head)return verify(focalRef());
-  let response;
-  try{response=await focalSigning.operatorCliIo().createCommit(mutation);}catch{/* Inspect the ref before taking any further action. */}
-  const after=focalRef();assert.notEqual(after,head,'FOCAL_CAS_ACK_PENDING');
-  const ack=response?.data?.createCommitOnBranch?.commit?.oid;if(ack)assert.equal(after,ack);
-  return verify(after);
+  const local={sha:oid,parents:[{sha:head}],commit:{tree:{sha:tree},message}};
+  assert.equal(gitBytes(['rev-list','--parents','-1',oid]).toString().trim(),oid+' '+head);
+  assert.equal(gitBytes(['rev-parse',oid+'^{tree}']).toString().trim(),tree);
+  assert.equal(gitBytes(['log','-1','--format=%B',oid]).toString().trimEnd(),message);
+  assert.equal(verifyNativeTransition(admission,local,prefix),oid);
+  const pushOptions={fs,git:gitBytes,account,tree,request,head,message,temp:dir,ref:focalRef,branch,remote:'https://github.com/'+repository+'.git',verified:verify,retainedCommit:oid};
+  const control=require('./gravicentra-i66-frontend-control.cjs');
+  return closing?control.pushFocalClosure(pushOptions):control.pushNativeTree(pushOptions);
 }
 
 function priorCompositeRollback(journal, previous, generation) {
@@ -1173,22 +1210,25 @@ async function runFocal(args=process.argv.slice(3)){
   assert.ok(planFile&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(previewId),'FOCAL_PREVIEW_BUILD_REQUIRED');
   assert.ok(['promote','attest-preview','attest-live','inspect','hold-before-live','admit-independent'].includes(mode));
   assert.equal(args.length,(mode.startsWith('attest-')||mode==='hold-before-live'||mode==='admit-independent')?4:mode==='promote'&&args.length===2?2:3);
-  const account=focalGh(['user']);assert.equal(account.login,'paulaosoriof86');
-  const cloud=(args)=>execFileSync('gcloud',args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:40*1024*1024}).trim();
+  const account=focalGh(['user']);
+  const cloud=nativeCloud;
   assert.equal(cloud(['config','get-value','project']),focalPackage.C.projectId,'FOCAL_GOOGLE_PROJECT');
-  assert.equal(cloud(['auth','list','--filter=status:ACTIVE','--format=value(account)']),'aysseguros2009@gmail.com','FOCAL_GOOGLE_ACTOR');
   assert.equal(git('status','--porcelain'),'','FOCAL_CLEAN_OPERATOR_CHECKOUT');
   assert.equal(git('rev-parse','--abbrev-ref','HEAD'),'HEAD','FOCAL_DETACHED_OPERATOR_CHECKOUT');
   const plan=JSON.parse(fs.readFileSync(planFile,'utf8'));
   focalPreview.validatePlan(plan);assert.ok(focalPreview.isFocalPreview(plan));
   if(mode!=='inspect')assert.equal(plan.schema,focalPreview.protectedPreviewSchema,'FOCAL_AUTHENTICATED_ORIGIN_REQUIRED');
   const pp=plan.packagePlan,n=pp.requestVersion;
+  const admission=focalNative.loadAdmission({gh:focalGh,git,cloud,plan,requestDigest:pp.requestDigest});
+  assert.equal(previewId,admission.policy.previewBuildId,'CD01_NATIVE_PREVIEW_BUILD');
   const scope=focalUnitScope(pp.request.changes);
+  assert.equal(scope,admission.policy.scopeId,'CD01_NATIVE_SCOPE');
   const journalPath=releaseJournalPath(n,pp.request),receiptPath=genName(n,'RECEIPT');
   const previewUi=genName(n,'FOCAL_HOSTING_PREVIEW_UI'),liveUi=genName(n,'FOCAL_HOSTING_LIVE_UI');
   const programHead=git('rev-parse','HEAD');
   const codePins=[P.guard,'tools/gravicentra-i66-frontend-promotion-owner.cjs','tools/gravicentra-i66-frontend-promotion-transaction.cjs',
     'tools/gravicentra-i66-frontend-control.cjs','tools/gravicentra-i66-frontend-hosting-io.cjs','tools/gravicentra-i6-6-cloud-build-signed-cas.cjs',
+    'tools/gravicentra-i66-focal-signer-grant.cjs','tools/gravicentra-i66-native-focal-authority.cjs',
     'tools/gravicentra-i6-6-cloud-build-package.cjs','tools/gravicentra-i6-6-cloud-build-preview.cjs','tools/gravicentra-i6-6-focal-hosting-composition.cjs',
     'tools/gravicentra-i6-6-frontend-preview-authority.cjs'];
   function fresh(){
@@ -1201,13 +1241,13 @@ async function runFocal(args=process.argv.slice(3)){
     }
     return head;
   }
-  const boot=fresh();exactFocalCommit(boot);exactFocalCommit(plan.mechanismSha);
+  const boot=fresh();exactFocalCommit(boot,admission);exactFocalCommit(plan.mechanismSha,admission);
   const dispositionFile=focalComposition.dispositionPath(n,pp.requestDigest);
   const held=optional(boot,dispositionFile);
   if(held){
     assert.ok(['hold-before-live','admit-independent'].includes(mode),'FOCAL_ATTEMPT_HELD_BEFORE_LIVE');
     const recorded=git('log','-1','--format=%H',boot,'--',dispositionFile);
-    exactFocalCommit(recorded);
+    exactFocalCommit(recorded,admission);
     assert.deepEqual([held.request,held.requestDigest,held.previewBuild,held.packageArtifact],
       [pp.request,pp.requestDigest,previewId,plan.packageArtifact],'FOCAL_HOLD_ACK_IDENTITY');
     if(mode==='hold-before-live'){
@@ -1218,7 +1258,7 @@ async function runFocal(args=process.argv.slice(3)){
     assert.deepEqual(next.supersedes,{requestDigest:pp.requestDigest,journalBlob:blobAt(boot,dispositionFile)});
     const active=jsonAt(boot,P.transport).focalHostingRequest;
     if(focalPackage.digest(active)===focalPackage.digest(next)){
-      exactFocalCommit(git('log','-1','--format=%H',boot,'--',P.transport));
+      exactFocalCommit(git('log','-1','--format=%H',boot,'--',P.transport),admission);
       return focalComposition.plan(process.cwd(),boot);
     }
     const {transport,plan:prepared}=focalComposition.independentSuccessor(process.cwd(),boot,next);
@@ -1234,7 +1274,7 @@ async function runFocal(args=process.argv.slice(3)){
       for(const file of [journalPath,previewUi,liveUi,receiptPath])assert.equal(existsAt(boot,file),false,'FOCAL_PENDING_PHASE');
       const request={generation:n,target:{buildRunId:held.packageBuild,focalHosting:{...pp.request,requestDigest:pp.requestDigest}}};
       await writeFocalCas({head:boot,message:'release(i66): admit independent focal attempt over unchanged LIVE [skip actions]',
-        entries:{[P.transport]:transport},request,storage,temp:directory,account,admitting:true});
+        entries:{[P.transport]:transport},request,storage,temp:directory,account,admission,admitting:true});
       const after=fresh();
       assert.deepEqual(jsonAt(after,P.transport),transport);
       assert.deepEqual(focalComposition.plan(process.cwd(),after),{...prepared,mechanismSha:after});
@@ -1278,7 +1318,7 @@ async function runFocal(args=process.argv.slice(3)){
     const readAt=head=>({readFileSync:(file,encoding)=>execFileSync('git',['cat-file','blob',head+':'+file],{encoding,maxBuffer:40*1024*1024})});
     async function verifiedUi(head,phase,physicalKey){
       const file=phase==='preview'?previewUi:liveUi,stored=jsonAt(head,file);
-      const commit=git('log','-1','--format=%H',head,'--',file),signedUi=exactFocalCommit(commit);
+      const commit=git('log','-1','--format=%H',head,'--',file),signedUi=exactFocalCommit(commit,admission);
       assert.equal(signedUi.author?.login,account.login,'FOCAL_ATTESTING_OPERATOR');
       assert.equal(stored.schema,'GI_I66_SIGNED_FOCAL_ROLE_EVIDENCE_V1');
       const ref=stored.evidence;
@@ -1294,14 +1334,14 @@ async function runFocal(args=process.argv.slice(3)){
       const head=fresh();assert.deepEqual(optional(head,journalPath),j);
       assert.equal(j.request.target.focalHosting.requestDigest,pp.requestDigest);
       physicalGuard(jsonAt(head,P.cp),jsonAt(head,P.state),jsonAt(head,P.transport),readAt(head));
-      exactFocalCommit(j.receipt.commit);await verifiedUi(head,'preview',null);await verifiedUi(head,'live',j.key);
+      exactFocalCommit(j.receipt.commit,admission);await verifiedUi(head,'preview',null);await verifiedUi(head,'live',j.key);
       assert.deepEqual(await provider.live(target),j.physical);
     }
     if(existing?.phase==='COMMITTED'){await verifyCommitted(existing);return existing;}
     const control=focalControl(boot,plan);
     const requestBase={schema:'GI_I66_FRONTEND_PROMOTION_V1',gate:'I6.6',scope:'FRONTEND_ONLY',scopeId:scope,
       generation:n,guardBlob:control.guardBlob,previousReceiptBlob:pp.request.previousReceiptBlob,target,previous};
-    const cas=(head,message,entries,closing=false)=>writeFocalCas({head,message,entries,request:requestBase,account,storage,temp,closing});
+    const cas=(head,message,entries,closing=false,authorizedRequest=requestBase)=>writeFocalCas({head,message,entries,request:authorizedRequest,account,storage,temp,admission,closing});
     if(mode==='hold-before-live'){
       assert.equal(scope,comparisonScope,'FOCAL_DIAGNOSTIC_MUST_MATCH_PRODUCT');
       const diagnostic=JSON.parse(fs.readFileSync(reportFile));
@@ -1403,15 +1443,14 @@ async function runFocal(args=process.argv.slice(3)){
     const uiApproval=await adoptUi('preview',null);
     assert.ok(uiApproval,'FOCAL_AUTHENTICATED_PREVIEW_ROLE_EVIDENCE_PENDING');
     const request={...requestBase,approvalBlob:uiApproval.receiptBlob};
-    getFocalSigner(account,pp.requestDigest);
-    assert.equal(n,4,'E4_TEMPORARY_SIGNER_SCOPE');
+    focalNative.assertRequest(admission,request,previewId);
     const cli=process.env.FIREBASE_CLI_BIN;
     assert.ok(cli&&fs.existsSync(cli),'FOCAL_PINNED_HOSTING_CLI_REQUIRED');
     assert.equal(execFileSync(process.execPath,[cli,'--version'],{encoding:'utf8'}).trim(),'14.10.1');
     const nativePreview=existing?.nativePreview||{buildId:previewId,receipt:await retainFocal(storage,prefix+'certified-preview.json',fs.readFileSync(path.join(verifyDir,'receipt.json')))};
     if(existing)assert.deepEqual(existing.request,request,'FOCAL_JOURNAL_REQUEST_DRIFT');
     async function ownership(j){
-      const h=fresh();focalControl(h,plan);assert.deepEqual(optional(h,journalPath),j,'FOCAL_JOURNAL_OWNER_CHANGED');return h;
+      const h=fresh();exactFocalCommit(h,admission);focalControl(h,plan);assert.deepEqual(optional(h,journalPath),j,'FOCAL_JOURNAL_OWNER_CHANGED');return h;
     }
     async function writePhase(old,next){
       const h=await ownership(old);
@@ -1426,7 +1465,13 @@ async function runFocal(args=process.argv.slice(3)){
       liveUiProof:async j=>{
         for(let i=0;i<60;i++){
           await ownership(j);
-          const ui=await adoptUi('live',j.key);if(ui)return ui;
+          try{const ui=await adoptUi('live',j.key);if(ui)return ui;}
+          catch(error){
+            if(focalGrant.receiptAckPending(error)||transportCode(error)){
+              const pending=Error('FOCAL_ROLE_RECEIPT_ACK_PENDING');pending.code='FOCAL_ROLE_RECEIPT_ACK_PENDING';throw pending;
+            }
+            throw error;
+          }
           await sleep(10000);
         }
         throw Error('FOCAL_LIVE_UI_RECEIPT_TIMEOUT');
@@ -1435,14 +1480,14 @@ async function runFocal(args=process.argv.slice(3)){
         const h=await ownership(j),release=await provider.currentRelease('live');
         assert.equal(release.version.name,target.hostingVersion);
         assert.match(release.name,/^sites\/ays-orbit-360-lab\/(?:channels\/live\/)?releases\/[a-zA-Z0-9_-]+$/);
-        const value={schema:'GI_I66_SIGNED_FRONTEND_RECEIPT_V1',generation:n,scopeId:request.scopeId,
+        const value={schema:'GI_I66_SIGNED_FRONTEND_RECEIPT_V1',verificationMethod:focalNative.METHOD,generation:n,scopeId:request.scopeId,
           authorization:request.approvalBlob,target,previous,preview:j.preview,physical:j.physical,ui,runId:release.name,
           hostingRelease:release.name,previewBuild:previewId,packageBuild:target.buildRunId};
         const prior=optional(h,receiptPath);if(prior)assert.deepEqual(prior,value,'FOCAL_SIGNED_RECEIPT_COLLISION');
-        else await cas(h,'release(i66): sign focal Hosting receipt generation '+n,{[receiptPath]:value});
+        else await cas(h,'release(i66): verify native focal Hosting receipt generation '+n,{[receiptPath]:value});
         const head=fresh(),commit=git('log','-1','--format=%H',head,'--',receiptPath);
-        exactFocalCommit(commit);assert.equal(blobAt(head,receiptPath),blob(serial(value)));
-        return {blob:blobAt(head,receiptPath),commit,verified:true,runId:release.name};
+        exactFocalCommit(commit,admission);assert.equal(blobAt(head,receiptPath),blob(serial(value)));
+        return {blob:blobAt(head,receiptPath),commit,verified:true,verificationMethod:focalNative.METHOD,runId:release.name};
       },
       commitAll:async(j,next)=>{
         const h=await ownership(j),changes=closeFiles(file=>jsonAt(h,file),j,next);
@@ -1451,7 +1496,7 @@ async function runFocal(args=process.argv.slice(3)){
         await verifyProspectiveChanges(h,changes);
         assert.equal(await provider.current('live'),target.hostingVersion);
         assert.equal(await ownership(j),h);
-        await cas(h,'release(i66): COMMITTED exact focal Hosting generation '+n,changes,true);
+        await cas(h,'release(i66): COMMITTED exact focal Hosting generation '+n,changes,true,request);
         await verifyCommitted(next);return next;
       },verifyCommitted};
     return await promote(io,request);

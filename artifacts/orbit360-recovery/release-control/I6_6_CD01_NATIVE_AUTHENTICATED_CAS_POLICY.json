@@ -1,0 +1,71 @@
+{
+  "schema": "GI_CD01_NATIVE_AUTHENTICATED_CAS_POLICY_V1",
+  "decisionId": "PORT-DEC-GI-20261129-CD01",
+  "authority": "DIRECTION_EXPLICIT_NATIVE_AUTHENTICATION_DELTA",
+  "status": "SOURCE_AUTHORIZED_NATIVE_RUNTIME_ADMISSION_REQUIRED",
+  "precedence": "V8 section 4: equivalent native authenticated CAS replaces mandatory individual GitHub cryptographic signatures for the active focal native path; historical signed receipts remain immutable.",
+  "repository": "paulaosoriof86/orbit360-core",
+  "branch": "recovery/fase-a-clean-20260831",
+  "provider": "CLOUD_BUILD",
+  "project": "ays-orbit-360-lab",
+  "probe": {
+    "triggerId": "cecfc017-3cfd-4f0c-9e92-0526d23a4bb4",
+    "buildId": "a67a4ccb-5512-4df8-851f-7d5bfaea639c",
+    "checkId": "141619730095",
+    "result": "SUCCESS",
+    "scope": "DIAGNOSTIC_ONLY",
+    "privilegedPublicationAuthorizedByProbe": false
+  },
+  "requirements": {
+    "repositoryRequestAloneAuthorizesProduction": false,
+    "individualGithubCommitSignatureRequiredForNativeFocal": false,
+    "protectedAdmissionOutsideCandidateRequired": true,
+    "independentlyPinnedTrustedLauncherRequired": true,
+    "actualCloudBuildIdentityAndInlineConfigurationReadbackRequired": true,
+    "dedicatedScopedServiceAccountRequired": true,
+    "probeComputeAccountAuthorizedToPublish": false,
+    "githubAuthenticatedWriterAndExactParentTreeRequired": true,
+    "immutableRetainedTransitionRequired": true,
+    "noForceRefUpdate": true,
+    "authorizationArtifactPredecessorAndScopeBindingRequired": true,
+    "expiryRevocationAndClaimPreservationRequired": true,
+    "roleCountryReloadAndCleanupProofRequired": true,
+    "rollbackRequired": true,
+    "makePubSubWorkActionsRequired": false
+  },
+  "currentFocal": {
+    "requestDigest": "a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880",
+    "authorityHead": "53b431cb018b19e1d8e21829183a5bf0ba4b6cac",
+    "transportBlob": "a9a826eba3ac81410a862ca0937fb12ee234f26b",
+    "packageBuildId": "6bc7eaf7-d93c-4d89-a57e-40c651d1c196",
+    "previewBuildId": "12ab0ca9-fe32-47ea-b047-c87e5337ccee",
+    "retainedPackageGeneration": "1795982546619032",
+    "previousLive": "332999a55b189108",
+    "previewHosting": "af417d7dfa2e9358",
+    "runtimeProof": "PENDING"
+  },
+  "codePins": {
+    "tools/gravicentra-i66-frontend-promotion-owner.cjs": "3d209ae31f2a227605d7f0cef49e1a881bd6332c",
+    "tools/gravicentra-i66-frontend-control.cjs": "d9f3729141f6389362acb97dff1dc00dd4317d22",
+    "tools/gravicentra-i66-frontend-promotion-transaction.cjs": "843133452cd5fbc71a04e037269b906b138cbcec",
+    "tools/gravicentra-i66-focal-signer-grant.cjs": "fe79379b94da8e0742d928c246a79d39d4248581",
+    "tools/gravicentra-i66-native-focal-authority.cjs": "bf226f58b21c3a7b35df97f10893203db53f9865",
+    "tools/gravicentra-i66-native-focal-authority.test.cjs": "97aef1bb011d7ceb08d81011d31ea035ae33048c"
+  },
+  "tests": {
+    "nativeAdmissionIsolated": 28,
+    "nativeCasMocked": 4,
+    "priorPreparedTransactionTestsRetained": 4,
+    "fullProviderCertification": false
+  },
+  "boundaries": {
+    "productSourceChanged": false,
+    "hostingChanged": false,
+    "backendChanged": false,
+    "businessDataWrites": false,
+    "iamChanged": false,
+    "triggerChanged": false,
+    "claimsConsumed": false
+  },
+  "next": "Install independently pinned native launcher and authorized scoped identity; recover retained plan and exact artifact bytes, authenticate focal roles, execute existing publisher and verify LIVE. Do not rebuild or redeploy Preview absent causal invalidation."
+}

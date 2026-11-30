@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 
 const CONTROL='artifacts/orbit360-recovery/release-control/CONTROL_PLANE.json';
@@ -58,6 +59,53 @@ if(inferredVersion===4){
   need(m.synchronizationContract?.manifestPinsEveryStaticSourceByGitBlobSha===true,'EVERGREEN_V4_SHA_PINNING_REQUIRED');
   need(m.synchronizationContract?.retainedFilesAreNotCopiedOrRewritten===true,'EVERGREEN_V4_RETAINED_IMMUTABILITY_REQUIRED');
   need(m.synchronizationContract?.guardMustFailClosedOnBlobDriftOrPackageMismatch===true,'EVERGREEN_V4_FAIL_CLOSED_REQUIRED');
+}
+
+// Insertion in the existing Evergreen invariant; no provider/authorization writes.
+// V8 §8: retain V7 exact bytes, add one source, and do not confuse chat upload
+// with the readback of the Project's source collection. Pending flag is NOT a release gate.
+if(inferredVersion===8){
+  const v7Path='artifacts/orbit360-recovery/project-sources-v2/v7/12_MANIFIESTO_FUENTES_EVERGREEN_V7.json';
+  const v8Root='artifacts/orbit360-recovery/project-sources-v2/v8/';
+  const v8Path=v8Root+'13_ADDENDUM_ENTREGA_CONTINUA_CANONICA_EVERGREEN_V8_2026-11-29.md';
+  const manifestPath=v8Root+'14_MANIFIESTO_FUENTES_EVERGREEN_V8.json';
+  const v7Pin='b598fdd65a88a6fc20d0b9ea34caccfdf21dc9f5';
+  const v8Pin='26a7cd604869bb58f069214711fd0bf5b8446c6e';
+  need(m.schemaVersion==='gravicentra-project-sources-evergreen-v8'&&m.packageId==='GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V8'&&m.decisionId==='PORT-DEC-GI-20261129-CD01','EVERGREEN_V8_AUTHORITY_INVALID');
+  need(m.repository==='paulaosoriof86/orbit360-core'&&m.branch==='recovery/fase-a-clean-20260831','EVERGREEN_V8_REPO_DRIFT');
+  need(ps.manifestPath===manifestPath&&git('hash-object',manifestPath)===ps.manifestBlobSha,'EVERGREEN_V8_MANIFEST_BLOB_DRIFT');
+  need(m.previousManifest?.path===v7Path&&m.previousManifest?.gitBlobSha===v7Pin&&git('hash-object',v7Path)===v7Pin,'EVERGREEN_V8_PREDECESSOR_DRIFT');
+  const predecessor=json(v7Path);
+  need(predecessor.version===7&&predecessor.canonicalFiles.length===9&&m.canonicalFiles.length===10,'EVERGREEN_V8_SOURCE_COUNT_INVALID');
+  const retained=m.canonicalFiles.filter(f=>f.disposition==='RETAIN_UNCHANGED');
+  const addition=m.canonicalFiles.filter(f=>f.disposition==='ADD_AS_V8_SOURCE');
+  const pairs=rows=>rows.map(f=>f.path+'\0'+f.gitBlobSha).sort();
+  need(retained.length===9&&JSON.stringify(pairs(retained))===JSON.stringify(pairs(predecessor.canonicalFiles)),'EVERGREEN_V8_RETENTION_DRIFT');
+  need(addition.length===1&&addition[0].path===v8Path&&addition[0].gitBlobSha===v8Pin,'EVERGREEN_V8_ADDENDUM_DRIFT');
+  need(addition[0].sha256==='c66b9a34208651907c13cebdbac4196c2b763bd86323e985cda5cee9e4eba7bb'&&createHash('sha256').update(fs.readFileSync(v8Path)).digest('hex')===addition[0].sha256,'EVERGREEN_V8_ADDENDUM_SHA256_DRIFT');
+  need(ps.normativeAddendumPath===v8Path&&ps.normativeAddendumBlobSha===v8Pin,'EVERGREEN_V8_CONTROL_ADDENDUM_DRIFT');
+  need(m.compositionModel==='IMMUTABLE_RETAINED_V7_PLUS_V8_CONTINUOUS_DELIVERY_ADDENDUM'&&ps.compositionModel===m.compositionModel,'EVERGREEN_V8_COMPOSITION_DRIFT');
+  need(m.compositionAuthority==='artifacts/orbit360-recovery/release-control/I6_CANONICAL_ACCUMULATIVE_COMPOSITION_LOCK_20260924.json'&&m.findingsAuthority==='artifacts/orbit360-recovery/release-control/I6_FINDINGS_LEDGER_20260924.json','EVERGREEN_V8_CONTROL_AUTHORITY_DRIFT');
+  need(m.projectSourceUserAction?.resultingCanonicalPackageSourceCount===10&&Array.isArray(m.projectSourceUserAction?.remove)&&m.projectSourceUserAction.remove.length===0&&m.projectSourceUserAction.preserveAdditionalProjectSourcesOutsidePackage===true,'EVERGREEN_V8_PROJECT_REMOVAL_DENIED');
+  need(JSON.stringify([...(m.projectSourceUserAction.keep||[])].sort())===JSON.stringify(retained.map(f=>f.path.split('/').pop()).sort())&&JSON.stringify(m.projectSourceUserAction.add)===JSON.stringify([v8Path.split('/').pop()]),'EVERGREEN_V8_PROJECT_SOURCE_ACTION_DRIFT');
+  const sync=m.synchronizationContract||{};
+  need(sync.singleMutableOperationalAuthority===CONTROL.split('/').pop()&&sync.canonicalCompositionAuthority===m.compositionAuthority.split('/').pop()&&sync.findingsLedgerRequired===true&&sync.manifestPinsEveryStaticSourceByGitBlobSha===true&&sync.retainedFilesAreNotCopiedOrRewritten===true&&sync.guardMustFailClosedOnBlobDriftOrPackageMismatch===true&&sync.conversationCannotOverridePackage===true&&sync.projectFlagMayClearOnlyAfterProjectSourceReadback===true,'EVERGREEN_V8_SYNC_CONTRACT_INVALID');
+  need(m.precedence?.formalGateClosureNotChangedByPublicationPolicy===true&&m.precedence?.v3ToV7OtherwiseRemainInForce===true&&m.precedence?.historyPreserved===true,'EVERGREEN_V8_PRECEDENCE_INVALID');
+  if(ps.staticSourceUpdateRequired===false){
+    const receipt=ps.projectSynchronization?.projectReadbackV8;
+    const expected=m.canonicalFiles.map(f=>f.path.split('/').pop()+'\0'+f.gitBlobSha).sort();
+    need(receipt?.status==='PASS'&&receipt.sourceCount===10&&receipt.exactGitBlobMatches===10&&receipt.manifestBlobSha===ps.manifestBlobSha&&receipt.projectSourceSnapshot==='ATTACHED_PROJECT_SOURCES_CURRENT_WORKSPACE'&&Array.isArray(receipt.files)&&receipt.files.length===10&&JSON.stringify(receipt.files.map(f=>f.name+'\0'+f.blobSha).sort())===JSON.stringify(expected),'EVERGREEN_V8_PROJECT_READBACK_REQUIRED');
+  }
+}
+
+if(inferredVersion===8&&ps.nativeDeliveryPolicy){
+  const d=ps.nativeDeliveryPolicy;
+  need(d.verificationMethod==='NATIVE_AUTHENTICATED_CAS_V1','CD01_NATIVE_METHOD');
+  need(d.path==='artifacts/orbit360-recovery/release-control/I6_6_CD01_NATIVE_AUTHENTICATED_CAS_POLICY.json'&&git('hash-object',d.path)===d.gitBlobSha,'CD01_NATIVE_POLICY_PIN');
+  const policy=json(d.path);
+  need(policy.schema==='GI_CD01_NATIVE_AUTHENTICATED_CAS_POLICY_V1'&&policy.decisionId==='PORT-DEC-GI-20261129-CD01','CD01_NATIVE_POLICY_SCHEMA');
+  need(policy.requirements.repositoryRequestAloneAuthorizesProduction===false&&policy.requirements.independentlyPinnedTrustedLauncherRequired===true&&policy.requirements.probeComputeAccountAuthorizedToPublish===false&&policy.requirements.immutableRetainedTransitionRequired===true&&policy.requirements.roleCountryReloadAndCleanupProofRequired===true,'CD01_NATIVE_SECURITY_BOUNDARY');
+  for(const [file,oid] of Object.entries(policy.codePins))need(git('hash-object',file)===oid,'CD01_NATIVE_OWNER_PIN:'+file);
 }
 
 need(s.schemaVersion==='gravicentra-capability-status-ledger-v1','CAPABILITY_STATUS_SCHEMA_INVALID');

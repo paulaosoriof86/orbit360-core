@@ -27,6 +27,8 @@ lectura no autoriza reconstruir ni sobrescribir el Control Plane desde el chat.
 
 ## Publicar el trabajo autorizado
 
+**PORT-DEC-GI-20261129-CD01 / Evergreen V8:** la entrega continua usa una sola candidata incremental y un único publicador. Cloud Build es el ejecutor prioritario; Work y GitHub Actions no son dependencias de ejecución, certificación ni desbloqueo. Los guards históricos y sus PASS se conservan como evidencia; ejecutar los guards aplicables localmente o en el proveedor nativo autorizado. Certificar según el riesgo de cada unidad, promover los mismos bytes y comprobar LIVE, sin esperar frentes independientes. Un activador de push es admisible como transporte, pero ningún commit puede modificar su propio verificador privilegiado ni autoautorizar una promoción. La Oficina avanza en preparación funcional aislada hasta frontera segura.
+
 La decisión de Dirección de publicar cada correctivo causal verificado de
 inmediato ya está registrada en el repositorio. Verifica su alcance en la
 autoridad vigente y consúmela: no solicites otra aprobación empresarial idéntica
@@ -48,6 +50,8 @@ Cuando el ejecutor autorizado cambie de proveedor, deriva el bloqueo actual de
 la evidencia del mismo request, source y artifact. Preserva el fallo histórico
 del proveedor anterior. Un paquete o Hosting Preview correcto no equivale a QA
 funcional, LIVE ni cierre de todo el gate.
+
+La simplificación CD01 de Dirección sustituye la firma individual obligatoria del recorrido focal nativo por autenticación del ejecutor, autorización de alcance externa al candidato, CAS exacto y recibos retenidos. El puntero `projectSources.nativeDeliveryPolicy` del Control Plane identifica el delta. El probe existente no concede permiso de despliegue; el launcher privilegiado debe estar fijado fuera del checkout y sus credenciales nunca se exponen al candidato. Los recibos históricos conservan sus firmas y bytes. No declarar la capacidad productiva habilitada hasta prueba real.
 
 ## Trabajo paralelo sin interferencia
 

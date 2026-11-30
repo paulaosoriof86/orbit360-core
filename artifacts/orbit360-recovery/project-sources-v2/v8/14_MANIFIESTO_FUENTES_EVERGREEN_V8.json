@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "gravicentra-project-sources-evergreen-v8",
+  "packageId": "GRAVICENTRA_PROJECT_SOURCES_EVERGREEN_V8",
+  "version": 8,
+  "status": "STATIC_NORMATIVE_EVERGREEN",
+  "decisionId": "PORT-DEC-GI-20261129-CD01",
+  "productBrand": "Gravicentra Insurance",
+  "repository": "paulaosoriof86/orbit360-core",
+  "branch": "recovery/fase-a-clean-20260831",
+  "operationalAuthority": "artifacts/orbit360-recovery/release-control/CONTROL_PLANE.json",
+  "lineageAuthority": "artifacts/orbit360-recovery/release-control/CAPABILITY_LINEAGE_LOCK.json",
+  "capabilityStatusAuthority": "artifacts/orbit360-recovery/release-control/CAPABILITY_STATUS_LEDGER.json",
+  "compositionAuthority": "artifacts/orbit360-recovery/release-control/I6_CANONICAL_ACCUMULATIVE_COMPOSITION_LOCK_20260924.json",
+  "findingsAuthority": "artifacts/orbit360-recovery/release-control/I6_FINDINGS_LEDGER_20260924.json",
+  "compositionModel": "IMMUTABLE_RETAINED_V7_PLUS_V8_CONTINUOUS_DELIVERY_ADDENDUM",
+  "previousManifest": {
+    "path": "artifacts/orbit360-recovery/project-sources-v2/v7/12_MANIFIESTO_FUENTES_EVERGREEN_V7.json",
+    "gitBlobSha": "b598fdd65a88a6fc20d0b9ea34caccfdf21dc9f5"
+  },
+  "containsCurrentGate": false,
+  "containsCurrentHead": false,
+  "containsCurrentRunId": false,
+  "containsCurrentBuildId": false,
+  "containsCurrentPreviewUrl": false,
+  "containsMutablePassPendingState": false,
+  "canonicalFiles": [
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v3/00_DOCUMENTO_MAESTRO_EVERGREEN_V3.md",
+      "gitBlobSha": "02104f71e91f5b87b770c06076c0be73904a4e0e",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v3/01_ADDENDUM_GOBIERNO_SINCRONIZACION_Y_NOTIFICACION_V3.md",
+      "gitBlobSha": "52e8120c696a22520aa2a5629b1727bb185d4444",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v3/02_MATRIZ_CRITERIOS_FASE_A_EVERGREEN_V3.md",
+      "gitBlobSha": "ef7a98f0b0a7ac5c88a382dcb7593a5b81cea6fc",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v3/03_MANIFIESTO_CAPACIDADES_FASE_A_EVERGREEN_V3.json",
+      "gitBlobSha": "245636b29bd1e1dd6e28b79b01390a9983f3b0a8",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v3/04_LEEME_REANUDACION_Y_AUTORIDAD_V3.md",
+      "gitBlobSha": "805cffe8ccc3cf21cfca7cde0c471c3dfbed8e0d",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v4/06_ADDENDUM_FASE_A_POSTSALIDA_I6_EVERGREEN_V4.md",
+      "gitBlobSha": "4bcb87748e3fa425a5870238572c56e399bc01ac",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v5/07_ADDENDUM_ACTUALIZACION_INCREMENTAL_DELTA_EVERGREEN_V5_2026-09-16.md",
+      "gitBlobSha": "637556b30de4dc346ef55e284c83175fabb921b8",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v6/09_ADDENDUM_COMPOSICION_CANONICA_Y_LEDGER_HALLAZGOS_EVERGREEN_V6_2026-09-24.md",
+      "gitBlobSha": "40b57682f89fc134bc95c5806b71a34bc4119882",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v7/11_ADDENDUM_PAGOS_COBROS_CONCILIACION_FECHAS_INFERENCIA_EVERGREEN_V7_2026-09-26.md",
+      "gitBlobSha": "b51eb0f37f48a4fcab0336b8b300c559b0f76714",
+      "disposition": "RETAIN_UNCHANGED"
+    },
+    {
+      "path": "artifacts/orbit360-recovery/project-sources-v2/v8/13_ADDENDUM_ENTREGA_CONTINUA_CANONICA_EVERGREEN_V8_2026-11-29.md",
+      "gitBlobSha": "26a7cd604869bb58f069214711fd0bf5b8446c6e",
+      "sha256": "c66b9a34208651907c13cebdbac4196c2b763bd86323e985cda5cee9e4eba7bb",
+      "disposition": "ADD_AS_V8_SOURCE"
+    }
+  ],
+  "projectSourceUserAction": {
+    "strategy": "RETAIN_NINE_V7_SOURCES_ADD_ONE_V8_SOURCE",
+    "remove": [],
+    "keep": [
+      "00_DOCUMENTO_MAESTRO_EVERGREEN_V3.md",
+      "01_ADDENDUM_GOBIERNO_SINCRONIZACION_Y_NOTIFICACION_V3.md",
+      "02_MATRIZ_CRITERIOS_FASE_A_EVERGREEN_V3.md",
+      "03_MANIFIESTO_CAPACIDADES_FASE_A_EVERGREEN_V3.json",
+      "04_LEEME_REANUDACION_Y_AUTORIDAD_V3.md",
+      "06_ADDENDUM_FASE_A_POSTSALIDA_I6_EVERGREEN_V4.md",
+      "07_ADDENDUM_ACTUALIZACION_INCREMENTAL_DELTA_EVERGREEN_V5_2026-09-16.md",
+      "09_ADDENDUM_COMPOSICION_CANONICA_Y_LEDGER_HALLAZGOS_EVERGREEN_V6_2026-09-24.md",
+      "11_ADDENDUM_PAGOS_COBROS_CONCILIACION_FECHAS_INFERENCIA_EVERGREEN_V7_2026-09-26.md"
+    ],
+    "add": [
+      "13_ADDENDUM_ENTREGA_CONTINUA_CANONICA_EVERGREEN_V8_2026-11-29.md"
+    ],
+    "resultingCanonicalPackageSourceCount": 10,
+    "preserveAdditionalProjectSourcesOutsidePackage": true,
+    "duplicateCleanupPolicy": "Remove exact duplicate uploads only after readback confirms retained original; no normative file removal authorized."
+  },
+  "precedence": {
+    "v8Scope": "Continuous incremental postproduction delivery and risk-proportional QA; one canonical incremental candidate and one publisher; no Work or GitHub Actions. Scope-specific overrides listed in V8 §2.",
+    "v3ToV7OtherwiseRemainInForce": true,
+    "historyPreserved": true,
+    "formalGateClosureNotChangedByPublicationPolicy": true
+  },
+  "replacementPolicy": {
+    "operationalStateChangeRequiresReplacement": false,
+    "normativePermanentChangeRequiresHigherVersion": true,
+    "controlPlaneFlag": "projectSources.staticSourceUpdateRequired"
+  },
+  "synchronizationContract": {
+    "singleMutableOperationalAuthority": "CONTROL_PLANE.json",
+    "canonicalCompositionAuthority": "I6_CANONICAL_ACCUMULATIVE_COMPOSITION_LOCK_20260924.json",
+    "findingsLedgerRequired": true,
+    "manifestPinsEveryStaticSourceByGitBlobSha": true,
+    "retainedFilesAreNotCopiedOrRewritten": true,
+    "guardMustFailClosedOnBlobDriftOrPackageMismatch": true,
+    "conversationCannotOverridePackage": true,
+    "projectFlagMayClearOnlyAfterProjectSourceReadback": true
+  },
+  "frozenExecutionPlan": "artifacts/orbit360-recovery/release-control/PLAN_TRABAJO_CONGELADO_V2.md",
+  "frozenPlanInterpretationAddendum": "artifacts/orbit360-recovery/release-control/PLAN_TRABAJO_CONGELADO_V2_ADDENDUM_EVERGREEN_20260909.md",
+  "adoptionNote": "Manifest preparado para incorporación por la autoridad de Gravicentra. Comprobar V7 y cualquier sucesor vigente antes de admitir; no implica que ya exista V8 en el repositorio, Project o runtime."
+}
