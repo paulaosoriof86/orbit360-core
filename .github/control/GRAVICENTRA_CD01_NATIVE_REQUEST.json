@@ -5,8 +5,8 @@
   "operation": "DIAGNOSTIC_ONLY",
   "repository": "paulaosoriof86/orbit360-core",
   "branch": "recovery/fase-a-clean-20260831",
-  "expectedParentSha": "53b431cb018b19e1d8e21829183a5bf0ba4b6cac",
-  "expectedParentTree": "9bd703abf0d5671f70d56b69846df7e2668dd7fb",
+  "expectedParentSha": "46d01c060e1a42599ba8ef04dcf63de3dbae332c",
+  "expectedParentTree": "bdfdfcb3abc6bbbe61974e38f9d6ef166cd1de8a",
   "project": "ays-orbit-360-lab",
   "triggerId": "cecfc017-3cfd-4f0c-9e92-0526d23a4bb4",
   "scope": {
@@ -27,5 +27,11 @@
   "expectedLiveHosting": "332999a55b189108",
   "expectedPreviewHosting": "af417d7dfa2e9358",
   "releaseAuthorityHead": "53b431cb018b19e1d8e21829183a5bf0ba4b6cac",
-  "authorizationBoundary": "READ_ONLY_TRANSPORT_PROBE_NOT_RELEASE_AUTHORITY"
+  "authorizationBoundary": "READ_ONLY_TRANSPORT_PROBE_NOT_RELEASE_AUTHORITY",
+  "retry": {
+    "attempt": 2,
+    "previousCheckId": "141616799670",
+    "previousOutcome": "NEUTRAL_FILE_FILTER_NO_BUILD",
+    "reason": "TRIGGER_FILTER_UPDATED"
+  }
 }
