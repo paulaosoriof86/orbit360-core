@@ -4557,6 +4557,31 @@
           }
         }
       ]
+    },
+    {
+      "id": "I6_6_RENEWAL_RENDER_20261229",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_RENEWAL_RENDER_COMPOSITION_20261229.json",
+      "sourceStatus": "SOURCE_ONLY_PENDING_NATIVE_QA",
+      "scope": "Renewals rendering only. Reuse the same 45-day rows, avoid unused search index inputs and duplicate date calculations.",
+      "dataWrites": 0,
+      "paths": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "gitBlobSha": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "replaces": {
+            "path": "orbit360-platform/modules/renovaciones.js",
+            "priorGitBlobSha": "863ed115292c4f81cc9e9668162675493e044676",
+            "priorChangeId": "I6_6_RENEWAL_KANBAN_ISSUED_DIRECT_AND_DRIVE_FEEDBACK_R11_20261113"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gi-renewals-composition-20261229.test.cjs",
+          "gitBlobSha": "1a3437beb27e5b253e8659183a488c1d5cb18f7f"
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {
