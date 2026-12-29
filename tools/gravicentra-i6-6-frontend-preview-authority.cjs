@@ -526,6 +526,150 @@ function previewRequestTransition(request, previousRequest) {
   return true;
 }
 
+// The pending request35 must reach its existing COMMITTED five-target release
+// before this bounded product successor can be admitted. Its published receipts
+// remain immutable evidence of that epoch; the linked receipt below owns only
+// the reported Ops/direct-entry changes and their exact source tests.
+const OPS_DIRECT_SOURCE_BASE='02ab462c1b999456859af68dab3fcabbcfd777c2';
+const OPS_DIRECT_ACCEPTED_SOURCE='16e3a70baf4e31ef8453173990f32a398c65e59b';
+const OPS_DIRECT_RECEIPT_PATH=dir+'I6_6_OPS_DIRECT_CAUSAL_SUCCESSOR_SOURCE_20261125.json';
+const OPS_DIRECT_PRODUCT_PATHS=Object.freeze([
+  'functions/product-ops-leads-domain.js',
+  'orbit360-platform/core/ciclo.js',
+  'orbit360-platform/core/issuance-workflow-v1201.js',
+  'orbit360-platform/data/store-firestore-product-operational-p0.js',
+  'orbit360-platform/modules/issuance-endosos-v1201-bridge.js',
+  'orbit360-platform/modules/issuance-endosos-v1201-refinements.js',
+  'orbit360-platform/modules/ops-workflows-v1201-bridge.js',
+  'orbit360-platform/modules/policy-receipts-v1199-detail-guard.js',
+  'orbit360-platform/modules/siniestros.js'
+]);
+const OPS_DIRECT_TEST_PATHS=Object.freeze([
+  'tools/gravicentra-i6-6-issued-endorsement-direct-entry.test.cjs',
+  'tools/gravicentra-i6-6-ops-direct-successor-admission.test.cjs',
+  'tools/gravicentra-i6-6-ops-resolution-signed-proof.test.cjs',
+  'tools/gravicentra-i6-6-ops-resolution-ui.test.cjs',
+  'tools/gravicentra-i6-6-ops-resolution.test.cjs',
+  'tools/gravicentra-i6-6-renewal-direct-form-entry.test.cjs'
+]);
+const OPS_DIRECT_DRIVER_PATHS=Object.freeze([
+  'tools/gravicentra-i6-6-carlos-paula-live-synthetic-ops-leads-uat.cjs',
+  'tools/gravicentra-i6-6-carlos-real-signed-synthetic-preview-uat.cjs'
+]);
+const OPS_DIRECT_MECHANISM_QA_PATHS=Object.freeze([
+  '.github/workflows/gravicentra-i66-privileged-role-parity-source-qa.yml',
+  'tools/gravicentra-i6-6-composite-preview-admission.test.cjs',
+  'tools/gravicentra-i6-6-frontend-preview-authority.cjs',
+  'tools/gravicentra-i6-6-preview-channel-reuse-guard.cjs'
+]);
+const OPS_DIRECT_QA_PATHS=Object.freeze(exactPathUnion(
+  OPS_DIRECT_MECHANISM_QA_PATHS,
+  OPS_DIRECT_TEST_PATHS,OPS_DIRECT_DRIVER_PATHS));
+const OPS_DIRECT_INHERITED_FIELDS=Object.freeze([
+  'mode','backendPaths','backendPreviewRequired','backendLiveDeployAllowed','fiveFunctionExactPreviewRequired',
+  'scopeContractBlob','balanceCorrection','realDataWritesAllowed','realCustomerWritesAllowed',
+  'liveDeployAuthorized','releaseAfterPreviewAllowed','startupRecovery','directFormsRecovery','directFormsQa',
+  'directFormsQaProfile','financialRecovery','financialRecoveryQa','cancellationRecovery','cancellationRecoveryQa'
+]);
+const OPS_DIRECT_HISTORY_PATHS=Object.freeze(exactPathUnion([
+  STARTUP_RECEIPT_PATH,DIRECT_FORMS_RECEIPT_PATH,DIRECT_FORMS_QA_REVISION_RECEIPT_PATH,
+  DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_PATH,DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH,
+  FINANCIAL_RECEIPT_PATH,FINANCIAL_SUCCESSOR_RECEIPT_PATH,FINANCIAL_AUTHORITY_PATH,
+  CANCELLATION_RECEIPT_PATH,CANCELLATION_SUCCESSOR_RECEIPT_PATH,
+  makeScope.CONTRACT_PATH,makeScope.BALANCE_RECEIPT_PATH
+]));
+function validateOpsDirectSuccessor(request,current,previousRequest,transport,{readBlob,readJson,readBytes,changedPinnedPaths}){
+  if(!Object.hasOwn(request,'opsDirectRecovery'))return null;
+  assert.equal(request.mode,makeScope.REQUEST_MODE,'I66_OPS_DIRECT_EXISTING_COMPOSITION_REQUIRED');
+  assert.equal(current.sourceSha,OPS_DIRECT_ACCEPTED_SOURCE,'I66_OPS_DIRECT_COMMITTED_REQUEST35_REQUIRED');
+  assert.equal(current.scope,'COMPOSITE','I66_OPS_DIRECT_COMMITTED_COMPOSITE_REQUIRED');
+  assert.equal(current.backendFunctionsChanged,5,'I66_OPS_DIRECT_FIVE_ACCEPTED_TARGETS_REQUIRED');
+  const predecessor=readJson(OPS_DIRECT_ACCEPTED_SOURCE,transportPath).frontendPreviewRequest;
+  assert.equal(predecessor.version,35,'I66_OPS_DIRECT_EXACT_PREDECESSOR_REQUEST');
+  assert.deepEqual(transport.lastConsumedFrontendPreviewRequest,predecessor,'I66_OPS_DIRECT_REQUEST35_NOT_CONSUMED');
+  assert.equal(transport.lastConsumedOperationalCandidate?.sourceSha,current.sourceSha,'I66_OPS_DIRECT_ACCEPTED_CANDIDATE_DRIFT');
+  assert.equal(transport.lastConsumedOperationalCandidate?.artifactDigest,current.artifactDigest,'I66_OPS_DIRECT_ACCEPTED_ARTIFACT_DRIFT');
+  const extension=request.opsDirectRecovery;
+  assert.deepEqual(Object.keys(extension||{}).sort(),['productPathBlobs','receiptBlob','receiptPath','schema'],'I66_OPS_DIRECT_CLOSED_EXTENSION_REQUIRED');
+  assert.equal(extension.schema,'GI_I66_OPS_DIRECT_CAUSAL_SUCCESSOR_V1');
+  assert.equal(extension.receiptPath,OPS_DIRECT_RECEIPT_PATH,'I66_OPS_DIRECT_EXACT_RECEIPT_REQUIRED');
+  assert.match(extension.receiptBlob||'',/^[a-f0-9]{40}$/,'I66_OPS_DIRECT_RECEIPT_PIN_REQUIRED');
+  assert.deepEqual(Object.keys(extension.productPathBlobs||{}).sort(),OPS_DIRECT_PRODUCT_PATHS,'I66_OPS_DIRECT_EXACT_PRODUCT_SCOPE_REQUIRED');
+  if(previousRequest?.version===35)assert.deepEqual(previousRequest,predecessor,'I66_OPS_DIRECT_PREDECESSOR_REQUEST_DRIFT');
+  else {
+    assert.ok(Number.isSafeInteger(previousRequest?.version)&&previousRequest.version>35,'I66_OPS_DIRECT_PREDECESSOR_VERSION_REQUIRED');
+    assert.deepEqual(previousRequest.opsDirectRecovery,extension,'I66_OPS_DIRECT_RETRY_EXTENSION_CHANGED');
+    assert.deepEqual(previousRequest.backendPathBlobs,request.backendPathBlobs,'I66_OPS_DIRECT_RETRY_BACKEND_CHANGED');
+    for(const field of OPS_DIRECT_INHERITED_FIELDS)
+      assert.deepEqual(previousRequest[field],predecessor[field],'I66_OPS_DIRECT_RETRY_INHERITED_'+field);
+  }
+  for(const field of OPS_DIRECT_INHERITED_FIELDS)
+    assert.deepEqual(request[field],predecessor[field],'I66_OPS_DIRECT_INHERITED_'+field);
+  for(const ref of [request.sourceQaHead,'HEAD'])
+    assert.equal(readBlob(ref,OPS_DIRECT_RECEIPT_PATH),extension.receiptBlob,'I66_OPS_DIRECT_RECEIPT_SOURCE_DRIFT');
+  const receipt=readJson(request.sourceQaHead,OPS_DIRECT_RECEIPT_PATH);
+  assert.deepEqual(Object.keys(receipt||{}).sort(),['authority','boundaries','gate','historicalReceipts','id','localVerification',
+    'predecessor','productPaths','qaPaths','runtimeRequirements','schema','status'].sort(),'I66_OPS_DIRECT_CLOSED_RECEIPT_REQUIRED');
+  assert.equal(receipt.schema,'GI_I66_OPS_DIRECT_CAUSAL_SUCCESSOR_SOURCE_V1');
+  assert.equal(receipt.id,'I6_6_OPS_DIRECT_CAUSAL_SUCCESSOR_20261125');
+  assert.equal(receipt.gate,'I6.6');
+  assert.equal(receipt.status,'SOURCE_CAUSAL_TESTS_PASS_PREVIEW_LIVE_PENDING');
+  assert.deepEqual(receipt.predecessor,{sourceBaseHead:OPS_DIRECT_SOURCE_BASE,acceptedSourceSha:OPS_DIRECT_ACCEPTED_SOURCE,
+    requestVersion:35,acceptanceRequired:'EXISTING_COMMITTED_COMPOSITE_PHYSICAL_GUARD'},'I66_OPS_DIRECT_PREDECESSOR_DRIFT');
+  assert.deepEqual(receipt.authority,{kind:'CURRENT_DIRECTION_USER_MESSAGE',date:'2026-11-25',
+    scope:'COMPLETE_EXISTING_OPS_AND_DIRECT_POLICY_WORKFLOWS_WITH_CANONICAL_OWNERS'},'I66_OPS_DIRECT_AUTHORITY_SCOPE_DRIFT');
+  assert.deepEqual(receipt.boundaries,{productOwners:9,backendTargets:5,existingWritersOnly:true,newRoles:false,
+    sourceOnly:true,realDataWrites:0,externalMessagesSent:0,runtimeAcceptance:false,sameArtifactPreviewLiveRequired:true},
+    'I66_OPS_DIRECT_BOUNDARY_DRIFT');
+  assert.deepEqual(receipt.runtimeRequirements,{directFormsProfile:DIRECT_FORMS_ASSIGNED_ROLES_PROFILE,
+    previewDirectFormsChecks:63,liveDirectFormsChecks:113,financialStagesEachPhase:48,
+    existingManagementOpenResolveReloadReplayRequired:true,signedPreview:'PENDING',signedLive:'PENDING'},
+    'I66_OPS_DIRECT_RUNTIME_GATES_REQUIRED');
+  assert.deepEqual(receipt.productPaths?.map(row=>row.path),OPS_DIRECT_PRODUCT_PATHS,'I66_OPS_DIRECT_PRODUCT_ROWS_DRIFT');
+  assert.deepEqual(receipt.qaPaths?.map(row=>row.path),OPS_DIRECT_QA_PATHS,'I66_OPS_DIRECT_QA_ROWS_DRIFT');
+  assert.equal(typeof readBytes,'function','I66_OPS_DIRECT_BYTE_PROOF_REQUIRED');
+  for(const row of [...receipt.productPaths,...receipt.qaPaths]){
+    assert.deepEqual(Object.keys(row).sort(),['beforeGitBlobSha','gitBlobSha','path','sha256'],'I66_OPS_DIRECT_CLOSED_SOURCE_ROW');
+    assert.match(row.gitBlobSha||'',/^[a-f0-9]{40}$/);assert.match(row.sha256||'',/^[a-f0-9]{64}$/);
+    if(row.beforeGitBlobSha!==null)assert.match(row.beforeGitBlobSha||'',/^[a-f0-9]{40}$/);
+    if(OPS_DIRECT_PRODUCT_PATHS.includes(row.path))assert.notEqual(row.beforeGitBlobSha,null,'I66_OPS_DIRECT_EXISTING_OWNER_REQUIRED');
+    assert.notEqual(row.gitBlobSha,row.beforeGitBlobSha,'I66_OPS_DIRECT_CAUSAL_SOURCE_CHANGE_REQUIRED');
+    for(const ref of [OPS_DIRECT_SOURCE_BASE,OPS_DIRECT_ACCEPTED_SOURCE])
+      assert.equal(readBlob(ref,row.path),row.beforeGitBlobSha,'I66_OPS_DIRECT_PREIMAGE_DRIFT');
+    for(const ref of [request.sourceQaHead,'HEAD']){
+      assert.equal(readBlob(ref,row.path),row.gitBlobSha,'I66_OPS_DIRECT_POSTIMAGE_DRIFT');
+      const bytes=readBytes(ref,row.path);
+      assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),row.sha256,'I66_OPS_DIRECT_BYTE_DIGEST_DRIFT');
+    }
+    if(OPS_DIRECT_PRODUCT_PATHS.includes(row.path))assert.equal(extension.productPathBlobs[row.path],row.gitBlobSha,'I66_OPS_DIRECT_REQUEST_POSTIMAGE_DRIFT');
+  }
+  const opsPath='functions/product-ops-leads-domain.js';
+  assert.deepEqual(request.backendPathBlobs,{...predecessor.backendPathBlobs,[opsPath]:extension.productPathBlobs[opsPath]},
+    'I66_OPS_DIRECT_ONLY_EXISTING_OPS_BACKEND_MAY_CHANGE');
+  assert.deepEqual(receipt.historicalReceipts?.map(row=>row.path),OPS_DIRECT_HISTORY_PATHS,'I66_OPS_DIRECT_EXACT_HISTORY_REQUIRED');
+  for(const row of receipt.historicalReceipts){
+    assert.deepEqual(Object.keys(row).sort(),['gitBlobSha','path']);assert.match(row.gitBlobSha||'',/^[a-f0-9]{40}$/);
+    for(const ref of [OPS_DIRECT_ACCEPTED_SOURCE,OPS_DIRECT_SOURCE_BASE,request.sourceQaHead,'HEAD'])
+      assert.equal(readBlob(ref,row.path),row.gitBlobSha,'I66_OPS_DIRECT_PUBLISHED_HISTORY_CHANGED');
+  }
+  assert.equal(typeof changedPinnedPaths,'function','I66_OPS_DIRECT_PINNED_DIFF_REQUIRED');
+  assert.deepEqual(changedPinnedPaths(OPS_DIRECT_ACCEPTED_SOURCE,request.sourceQaHead),
+    exactPathUnion(OPS_DIRECT_PRODUCT_PATHS,OPS_DIRECT_DRIVER_PATHS,OPS_DIRECT_MECHANISM_QA_PATHS),
+    'I66_OPS_DIRECT_UNRELATED_RELEASE_OR_QA_CHANGE');
+  const proof=receipt.localVerification;
+  assert.deepEqual(Object.keys(proof||{}).sort(),['direct','ops','opsReconcile','signedDriverQa'],'I66_OPS_DIRECT_ALL_CAUSAL_PROOFS_REQUIRED');
+  for(const result of Object.values(proof)){
+    assert.deepEqual(Object.keys(result||{}).sort(),['baselineFailed','baselinePassed','baselineReportSha256',
+      'candidateFailed','candidatePassed','candidateReportSha256','skipped'],'I66_OPS_DIRECT_CLOSED_TEST_PROOF');
+    assert.ok(Number.isSafeInteger(result.baselineFailed)&&result.baselineFailed>0,'I66_OPS_DIRECT_REPRODUCED_FAILURE_REQUIRED');
+    assert.ok(Number.isSafeInteger(result.baselinePassed)&&result.baselinePassed>=0);
+    assert.ok(Number.isSafeInteger(result.candidatePassed)&&result.candidatePassed>0,'I66_OPS_DIRECT_SOURCE_TEST_PASS_REQUIRED');
+    assert.equal(result.candidateFailed,0);assert.equal(result.skipped,0);
+    for(const key of ['baselineReportSha256','candidateReportSha256'])assert.match(result[key]||'',/^[a-f0-9]{64}$/);
+  }
+  return [...OPS_DIRECT_PRODUCT_PATHS];
+}
+
 const historicalPaymentUnit=Object.freeze({
   name:'documented-historical-payment',
   target:'orbit360CobrosReconciliationCommand',
@@ -597,7 +741,16 @@ function admitFocalHostingRequest({request, control, transport, receipt, manifes
         assert.match(item.path, /^tools\//, 'FOCAL_BACKEND_DEPENDENCY');
         continue;
       }
-      assert.match(item.path, /^orbit360-platform\/(core|modules)\/[A-Za-z0-9_-]+\.js$/);
+      // Cobros 2026-12-25: permit exactly the independently composed E3
+      // data owner. The positive exception is not a general data-directory grant.
+      if (item.path === 'orbit360-platform/data/store-firestore-product-operational-p0.js') {
+        assert.ok([
+          '743ec7f1776d881fdbd6e54df14d4b3fc4cb60fa',
+          'f256d8774a61fed1564b871d94e969b4dfeef695'
+        ].includes(item.gitBlobSha), 'FOCAL_COBROS_DATA_SOURCE_PIN');
+      } else {
+        assert.match(item.path, /^orbit360-platform\/(core|modules)\/[A-Za-z0-9_-]+\.js$/);
+      }
       if (approved.has(item.path)) assert.equal(item.replaces?.priorGitBlobSha, approved.get(item.path));
       approved.set(item.path, item.gitBlobSha);
     }
@@ -616,6 +769,43 @@ function admitFocalHostingRequest({request, control, transport, receipt, manifes
   });
   assert.deepEqual(approvedPins,[...approved].sort(([a],[b])=>a < b ? -1 : a > b ? 1 : 0));
   assert.ok(pins.length > 0 && pins.every(row => row.before !== row.after));
+  if (approved.has('orbit360-platform/data/store-firestore-product-operational-p0.js')) {
+    const expected = [
+      ['orbit360-platform/data/store-firestore-product-operational-p0.js',
+        '0138ba3d11b767d38a664db76e8a4d4b2c948919','743ec7f1776d881fdbd6e54df14d4b3fc4cb60fa'],
+      ['orbit360-platform/modules/cobros.js',
+        'b7813be360a778cd199579cc3898a0179f2e3c2a','b1646a91623c955e9f1faa75d61ced13f32db458']
+    ];
+    assert.equal(current.sourceSha, '65c825b2808a615ca4195bdde6689dbdbe3193b2', 'FOCAL_COBROS_E3_SOURCE');
+    assert.equal(current.receiptGitBlobSha, '11fdb3bee494541513482666d6215f45cbad0567', 'FOCAL_COBROS_E3_RECEIPT');
+    assert.equal(current.hostingVersion, 'sites/ays-orbit-360-lab/versions/332999a55b189108', 'FOCAL_COBROS_E3_VERSION');
+    assert.equal(current.artifactDigest, 'sha256:7cb782848a45083047c4899bc30c13bf5be46429607e42597d09342becfc9acc', 'FOCAL_COBROS_E3_DIGEST');
+    assert.deepEqual(pins.map(({path,before,after}) => [path,before,after]), expected, 'FOCAL_COBROS_EXACT_OWNER_PAIR');
+    // SOURCE may retain its exact canonical owners with the selective
+    // module equivalence proved by the original focal planner.
+    // No other source/served pins, owner paths or changes are allowed here.
+    for (const [path,before,after] of expected) {
+      const projection = byPath.get(path);
+      if (projection && path === expected[0][0]) {
+        assert.deepEqual(
+          [projection.sourceBefore,projection.sourceAfter,projection.servedBefore,projection.servedAfter],
+          ['d9b6806958da950f7a3aff28ca8b164220f827d6','f256d8774a61fed1564b871d94e969b4dfeef695',before,after],
+          'FOCAL_COBROS_EXACT_DATA_PROJECTION');
+        assert.equal(approved.get(path), projection.sourceAfter, 'FOCAL_COBROS_APPROVED_DATA_SOURCE_PIN');
+      } else if (projection && path === expected[1][0]) {
+        assert.deepEqual(request.changes,['I6_6_COBROS_AUTHENTICATED_DETAIL_20261225'],'FOCAL_COBROS_SELECTIVE_CHANGE');
+        assert.ok(byPath.has(expected[0][0]),'FOCAL_COBROS_CANONICAL_DATA_PROJECTION_REQUIRED');
+        assert.deepEqual(
+          [projection.sourceBefore,projection.sourceAfter,projection.servedBefore,projection.servedAfter],
+          ['65aae3301eb3f0727389c6874b1f12d9f699d320','57aa6cd3425782962cd4e1fc10b5801d202957e5',before,after],
+          'FOCAL_COBROS_EXACT_MODULE_PROJECTION');
+        assert.equal(approved.get(path),projection.sourceAfter,'FOCAL_COBROS_APPROVED_MODULE_SOURCE_PIN');
+      } else {
+        assert.equal(projection, undefined, 'FOCAL_COBROS_UNAPPROVED_PROJECTION');
+        assert.equal(approved.get(path), after, 'FOCAL_COBROS_APPROVED_OWNER_PIN');
+      }
+    }
+  }
   return true;
 }
 
@@ -666,24 +856,44 @@ async function admitPreview(transport,api,readMarker,providerOptions={}) {
   git('merge-base','--is-ancestor',request.sourceQaHead,'HEAD');
   assert.equal(git('rev-parse',request.sourceQaHead+':'+manifest),request.manifestBlob);
   assert.equal(git('rev-parse','HEAD:'+manifest),request.manifestBlob);
-  const startupPaths=validateStartupRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
-    readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p))
-  });
-  const directFormsPaths=validateDirectFormsRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
-    readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p))
-  });
-  const financialPaths=validateFinancialRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
-    readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p))
-  });
-  const cancellationPaths=validateCancellationRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
-    readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p)),readText:(ref,p)=>git('show',ref+':'+p)
-  });
+  let opsDirectPaths=null,startupPaths=[],directFormsPaths=[],financialPaths=[],cancellationPaths=[];
+  if(Object.hasOwn(request,'opsDirectRecovery')){
+    // The old recovery extensions describe the accepted request35 epoch. Do not
+    // reinterpret their E3 preimages against a newly accepted physical release.
+    // First prove that exact completed release through its existing owner, then
+    // validate the only permitted product successor and preserve every receipt.
+    const state=JSON.parse(fs.readFileSync('orbit360-platform/docs/recovery/orbit360-recovery-state-v1.json'));
+    assert.deepEqual(require('./gravicentra-i66-frontend-control.cjs').physicalGuard(control,state,transport,fs),current,
+      'I66_OPS_DIRECT_PHYSICAL_ACCEPTANCE_REQUIRED');
+    const releaseOwner=require('./gravicentra-i6-6-operational-release-candidate.cjs');
+    opsDirectPaths=validateOpsDirectSuccessor(request,current,previous.frontendPreviewRequest,transport,{
+      readBlob:(ref,p)=>git('ls-tree','--format=%(objectname)',ref,'--',p)||null,
+      readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p)),
+      readBytes:(ref,p)=>execFileSync('git',['show',ref+':'+p]),
+      changedPinnedPaths:(from,to)=>git('diff','--name-only',from,to,'--',...releaseOwner.PINNED_OWNER_PATHS).split('\n').filter(Boolean).sort()
+    });
+  }else{
+    startupPaths=validateStartupRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
+      readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p))
+    });
+    directFormsPaths=validateDirectFormsRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
+      readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p))
+    });
+    financialPaths=validateFinancialRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
+      readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p))
+    });
+    cancellationPaths=validateCancellationRecovery(request,current.sourceSha,previous.frontendPreviewRequest,{
+      readBlob:(ref,p)=>git('rev-parse',ref+':'+p),readJson:(ref,p)=>JSON.parse(git('show',ref+':'+p)),readText:(ref,p)=>git('show',ref+':'+p)
+    });
+  }
   const roots = ['orbit360-platform','functions','firebase.json','storage.rules','firestore.rules',
     'database.rules.json','tools/gravicentra-i6-1-preview-package.mjs',':(exclude)orbit360-platform/docs/recovery/orbit360-recovery-state-v1.json'];
   git('diff','--quiet',request.sourceQaHead,'HEAD','--',...roots);
   const paths=git('diff','--name-only',current.sourceSha,request.sourceQaHead,'--',...roots).split('\n');
   const frontendPath=p=>/^orbit360-platform\/(modules|core)\/[\w.-]+\.js$/.test(p);
-  if(makeIngress){
+  if(makeIngress&&opsDirectPaths){
+    assert.deepEqual(paths,opsDirectPaths,'I66_OPS_DIRECT_EXACT_ACCEPTED_SUCCESSOR_DELTA_REQUIRED');
+  }else if(makeIngress){
     assert.deepEqual(paths,exactPathUnion(makeScope.PRODUCT_PATHS,startupPaths,directFormsPaths,financialPaths,cancellationPaths),'I66_MAKE_BALANCE_AND_BACKEND_EXACT_PRODUCT_DELTA_REQUIRED');
     assert.deepEqual(paths.filter(p=>frontendPath(p)||startupPaths.includes(p)||cancellationPaths.includes(p)),exactPathUnion([makeScope.FRONTEND_PATH],startupPaths,directFormsPaths,financialPaths.filter(frontendPath),cancellationPaths),
       'I66_MAKE_NO_UNRELATED_FRONTEND_DELTA');
@@ -737,7 +947,7 @@ async function admitPreview(transport,api,readMarker,providerOptions={}) {
   if(providerOptions.onEvidence)providerOptions.onEvidence(providerEvidence);
   return true;
 }
-module.exports={admitFocalHostingRequest,historicalPaymentUnit,validateFunctionalUnitSuccessor,COMPOSED_PUBLISHED_SOURCE,DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_PATH,DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_BLOB,DIRECT_FORMS_ASSIGNED_ROLES_PROFILE,DIRECT_FORMS_ASSIGNED_ROLES_CHANGED_QA,DIRECT_FORMS_ASSIGNED_ROLES_PREDECESSOR,
+module.exports={OPS_DIRECT_SOURCE_BASE,OPS_DIRECT_ACCEPTED_SOURCE,OPS_DIRECT_RECEIPT_PATH,OPS_DIRECT_PRODUCT_PATHS,OPS_DIRECT_TEST_PATHS,OPS_DIRECT_DRIVER_PATHS,OPS_DIRECT_MECHANISM_QA_PATHS,OPS_DIRECT_QA_PATHS,OPS_DIRECT_INHERITED_FIELDS,OPS_DIRECT_HISTORY_PATHS,validateOpsDirectSuccessor,admitFocalHostingRequest,historicalPaymentUnit,validateFunctionalUnitSuccessor,COMPOSED_PUBLISHED_SOURCE,DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_PATH,DIRECT_FORMS_ASSIGNED_ROLES_RECEIPT_BLOB,DIRECT_FORMS_ASSIGNED_ROLES_PROFILE,DIRECT_FORMS_ASSIGNED_ROLES_CHANGED_QA,DIRECT_FORMS_ASSIGNED_ROLES_PREDECESSOR,
   DIRECT_FORMS_INSURER_EDITOR_PATH,DIRECT_FORMS_INSURER_EDITOR_TEST_PATH,DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH,DIRECT_FORMS_INSURER_FINDINGS,validateAssignedRolesInsurerRevision,validateInsurerEditorSource,validateInsurerEditorReceipt,
   FINANCIAL_SUCCESSOR_RECEIPT_PATH,FINANCIAL_SUCCESSOR_PREDECESSOR,validateFinancialQaBinding,CANCELLATION_SUCCESSOR_RECEIPT_PATH,CANCELLATION_SUCCESSOR_PREDECESSOR,validateCancellationQaBinding,
   admitPreview,previewRequestTransition,validateStartupRecovery,STARTUP_PATHS,STARTUP_RECEIPT_PATH,STARTUP_TEST_PATH,

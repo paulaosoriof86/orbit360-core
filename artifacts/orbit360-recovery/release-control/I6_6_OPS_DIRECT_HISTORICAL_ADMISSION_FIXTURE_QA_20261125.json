@@ -1,0 +1,46 @@
+{
+  "schema": "GI_I66_EXISTING_ADMISSION_TEST_REVISION_V1",
+  "revisionId": "I6_6_OPS_DIRECT_HISTORICAL_ADMISSION_FIXTURE_QA_20261125",
+  "scope": "EXISTING_DECLARED_TESTS_ONLY",
+  "status": "FOCAL_SOURCE_TESTS_PASS_SIGNED_SOURCE_QA_PREVIEW_LIVE_PENDING",
+  "productSourceChanges": 0,
+  "productionAcceptanceClaimed": false,
+  "tests": [
+    {
+      "path": "tools/gravicentra-i6-6-composite-preview-admission.test.cjs",
+      "gitBlobSha": "09998c8de9d7dadf67f26c0694244a10bf257591",
+      "replaces": {
+        "path": "tools/gravicentra-i6-6-composite-preview-admission.test.cjs",
+        "priorGitBlobSha": "c6485d21daa40ea5a0521521163b67a375d6fd6d",
+        "priorChangeId": "I6_6_COMPOSITE_ADMISSION_HISTORICAL_FIXTURES_AND_REQUEST_CONTINUITY_QA_20261124"
+      }
+    }
+  ],
+  "causalFinding": {
+    "code": "HISTORICAL_ASSIGNED_INSURER_FIXTURE_READ_MUTABLE_DIRECT_ENTRY_TEST_BYTES",
+    "historicalFixtureSource": "02ab462c1b999456859af68dab3fcabbcfd777c2",
+    "correction": "Read historical assigned-role/insurer receipts, QA test bytes and workflow bytes from their immutable accepted source epoch. Assertions and current successor validations remain intact.",
+    "baseline": {
+      "tests": 299,
+      "passed": 295,
+      "failed": 4,
+      "skipped": 0,
+      "reportSha256": "938d09dd2780c7b8f7525d944304796a2fa0c29da388f1e172c631118a25fcea"
+    },
+    "correctedInitial": {
+      "tests": 129,
+      "passed": 129,
+      "failed": 0,
+      "skipped": 0,
+      "reportSha256": "b310cd957ae600a3f5a469f8efaa40b13897c6b25b84cc1f0296efb2a7f7d0a5"
+    }
+  },
+  "preservation": {
+    "priorReceiptPath": "artifacts/orbit360-recovery/release-control/I6_6_COMPOSITE_ADMISSION_HISTORICAL_FIXTURES_AND_REQUEST_CONTINUITY_QA_20261124.json",
+    "priorReceiptGitBlobSha": "39b1dfec26caa279f3ebb79d44740165d637fac1",
+    "historicalProductEntriesChanged": 0,
+    "runtimeAcceptance": false,
+    "providerWrites": 0,
+    "request35Modified": false
+  }
+}

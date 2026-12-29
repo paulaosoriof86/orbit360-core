@@ -34,7 +34,7 @@
   }
   function actor(explicit) {
     if (explicit) {
-      var roles = [].concat(explicit.roles || []);
+      var roles = [].concat(explicit.roles || [], explicit.assignedRoles || []);
       roles.push(explicit.rol, explicit.role);
       return {
         id: clean(explicit.id || explicit.uid),
@@ -65,7 +65,7 @@
     identity = actor(identity);
     var active = norm(identity.activeRole);
     if (!active) return false;
-    if (identity.assignedRoles.length && identity.assignedRoles.indexOf(active) < 0) return false;
+    if (!identity.id || identity.assignedRoles.indexOf(active) < 0) return false;
     return roles.indexOf(active) >= 0;
   }
   function canRead(identity) { return allowed(identity, READ_ROLES); }
@@ -74,6 +74,17 @@
     var text = JSON.stringify(sanitize(value || [])), hash = 0;
     for (var i = 0; i < text.length; i += 1) hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
     return Math.abs(hash).toString(36);
+  }
+  function scope(value) {
+    var C = Orbit.documentSourceContractP04;
+    return C && typeof C.documentScope === 'function' ? C.documentScope(value) : null;
+  }
+  function sameScope(a, b) {
+    var C = Orbit.documentSourceContractP04;
+    return !!(C && typeof C.sameDocumentScope === 'function' && C.sameDocumentScope(a, b));
+  }
+  function scopeHold() {
+    return { action: 'hold_scope_validation', existingDocumentId: '', requiresHumanConfirmation: true };
   }
   function sourceIdentity(source) {
     source = source || {};
@@ -267,15 +278,25 @@
   }
   function versionAction(inspection, existingDocuments) {
     var envelope = inspection && inspection.envelope || {};
+    var source = sourceRow(inspection);
+    if (!inspection || !canRead(inspection.actor) || !scope(envelope) || !sameScope(envelope, source)) return scopeHold();
+    if (inspection.request && !sameScope(envelope, inspection.request)) return scopeHold();
     var hash = clean(envelope.file && envelope.file.hash);
-    var sameHash = (existingDocuments || []).find(function (doc) {
-      return clean(doc.aseguradoraId || doc.entidadId) === clean(envelope.aseguradoraId) && hash && clean(doc.sourceHash) === hash;
+    var docs = Array.isArray(existingDocuments) ? existingDocuments : [];
+    var scoped = docs.filter(function (doc) { return sameScope(envelope, doc); });
+    var previousId = clean(envelope.version && envelope.version.previousDocumentId);
+    var previousHash = clean(envelope.version && envelope.version.previousHash);
+    var explicit = previousId ? scoped.filter(function (doc) { return clean(doc.id) === previousId; }) : [];
+    if (previousId && (explicit.length !== 1 || (previousHash && clean(explicit[0].sourceHash) !== previousHash))) return scopeHold();
+    if (previousHash && !previousId) return scopeHold();
+    var sameHash = scoped.find(function (doc) {
+      return hash && clean(doc.sourceHash) === hash;
     });
     if (sameHash) return { action: 'omit_same_hash', existingDocumentId: clean(sameHash.id), requiresHumanConfirmation: false };
-    var identity = sourceIdentity(sourceRow(inspection));
-    var sameIdentity = (existingDocuments || []).filter(function (doc) {
+    var identity = sourceIdentity(source);
+    var sameIdentity = (previousId ? explicit : scoped.filter(function (doc) {
       return sourceIdentity(doc) === identity;
-    }).sort(function (a, b) { return clean(b.version).localeCompare(clean(a.version)); })[0];
+    })).sort(function (a, b) { return clean(b.version).localeCompare(clean(a.version)); })[0];
     return {
       action: sameIdentity ? 'new_version_proposed' : 'create_document_proposed',
       existingDocumentId: clean(sameIdentity && sameIdentity.id),
@@ -290,21 +311,31 @@
     var currentSources = Array.isArray(insurer.docs) ? insurer.docs.slice() : [];
     if (!inspection.ok) return { ok: false, code: 'INSPECTION_REQUIRED', operations: [], writeAllowed: false };
     var action = versionAction(inspection, existingDocs);
+    var targetScope = scope(inspection.envelope);
+    // The insurer must itself carry the same metadata scope; do not infer
+    // tenant/country from a caller-supplied document or overwrite another row.
+    if (action.action === 'hold_scope_validation' || !targetScope ||
+        !sameScope(inspection.envelope, { tenantId: insurer.tenantId, pais: insurer.pais, country: insurer.country, aseguradoraId: insurer.id })) {
+      return { ok: false, code: 'SCOPE_VALIDATION_REQUIRED', operations: [], writeAllowed: false };
+    }
     if (action.action === 'omit_same_hash') {
       return { ok: true, code: 'OMIT_SAME_HASH', versionAction: action, operations: [], writeAllowed: false, requiresHumanConfirmation: false };
     }
     var doc = documentRecord(inspection);
     var source = sourceRow(inspection);
+    if (currentSources.some(function (row) { return clean(row.id) === clean(source.id) && !sameScope(inspection.envelope, row); })) {
+      return { ok: false, code: 'SCOPE_VALIDATION_REQUIRED', operations: [], writeAllowed: false };
+    }
     var nextSources = currentSources.filter(function (item) { return clean(item.id) !== clean(source.id); }).concat([source]);
     var operations = [
       {
         action: 'insert', collection: 'documentos', data: doc,
-        preconditions: { documentIdAbsent: doc.id, sourceHashAbsent: doc.sourceHash }
+        preconditions: { documentIdAbsent: doc.id, sourceHashAbsent: doc.sourceHash, expectedScope: targetScope }
       },
       {
         action: 'update', collection: 'aseguradoras', id: clean(insurer.id || inspection.envelope.aseguradoraId),
         patch: { docs: nextSources },
-        preconditions: { currentDocsFingerprint: fingerprint(currentSources), expectedInsurerId: clean(insurer.id || inspection.envelope.aseguradoraId) }
+        preconditions: { currentDocsFingerprint: fingerprint(currentSources), expectedInsurerId: clean(insurer.id || inspection.envelope.aseguradoraId), expectedScope: targetScope }
       }
     ];
     return {

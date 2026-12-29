@@ -180,7 +180,11 @@ const PHYSICAL_V7_ORIGIN = 'https://ays-orbit-360-lab--gi-i66-rc-45518809761-eiy
 const PHYSICAL_V4_STATISTICS_RECEIPT = 'artifacts/orbit360-recovery/release-control/I6_6_V4_OBSERVED_PREVIEW_STATISTICS_CAUSAL_SOURCE_20261125.json';
 const PHYSICAL_V4_STATISTICS_SHA256 = '596a1b80bbf82b7e56dcfd4809942e25cc6bbedce2fecfa477833e92a2b636c2';
 const PHYSICAL_V4_STATISTICS_BLOB = '2057d981ce6c71650ebae491d6b85a179e5baea3';
-const isPhysicalProfile = a => [PHYSICAL_PROFILE, PHYSICAL_V4_PROFILE, PHYSICAL_V5_PROFILE, PHYSICAL_V6_PROFILE, PHYSICAL_V7_PROFILE].includes(a?.profile);
+const COMMITTED_CHANNEL_PROFILE = 'I66_COMMITTED_PHYSICAL_SAME_CHANNEL_SUCCESSOR_V1';
+const COMMITTED_CHANNEL_ANCHOR = '16e3a70baf4e31ef8453173990f32a398c65e59b';
+const INVENTORY_WORKFLOW = '.github/workflows/gravicentra-i66-preview-channel-inventory-readonly.yml';
+const INVENTORY_STEP = 'List Hosting channel metadata only without any mutations';
+const isPhysicalProfile = a => [PHYSICAL_PROFILE, PHYSICAL_V4_PROFILE, PHYSICAL_V5_PROFILE, PHYSICAL_V6_PROFILE, PHYSICAL_V7_PROFILE, COMMITTED_CHANNEL_PROFILE].includes(a?.profile);
 const PHYSICAL_LIVE_SOURCE = '65c825b2808a615ca4195bdde6689dbdbe3193b2';
 const PHYSICAL_LIVE_WORKFLOW = '.github/workflows/gravicentra-i66-privileged-role-exact-live-promotion.yml';
 const technicalSha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -299,7 +303,153 @@ function currentPhysicalRolloverCandidatePin(selector) {
   };
 }
 
-function physicalReleaseProfile(pin) {
+// A successful, physically COMMITTED release begins a new accepted epoch. It
+// must not be replayed through the historical failed-build V7 retry chain.
+// This is the same channel, backup, full readback and quota-only mechanism.
+// All runtime identities below come from an immutable accepted-control snapshot
+// and a later signed inventory artifact; no request number or inventory is made up.
+function committedChannelIo(supplied = {}) {
+  const repo = path.resolve(__dirname, '..');
+  const git = supplied.git || ((...args) => execFileSync('git', args,
+    { cwd: repo, encoding: 'utf8', stdio: 'pipe', maxBuffer: 8 * 1024 * 1024 }).trim());
+  return { ...supplied, git,
+    readText: supplied.readText || (p => fs.readFileSync(path.join(repo, p), 'utf8')),
+    readAt: supplied.readAt || ((ref, p) => execFileSync('git', ['show', ref + ':' + p],
+      { cwd: repo, encoding: 'utf8', stdio: 'pipe', maxBuffer: 8 * 1024 * 1024 })),
+    physicalGuard: supplied.physicalGuard || require('./gravicentra-i66-frontend-control.cjs').physicalGuard };
+}
+function readCommittedChannelEvidence(pin, supplied = {}) {
+  const io = committedChannelIo(supplied);
+  assert.equal(pin.profile, COMMITTED_CHANNEL_PROFILE);
+  assert.match(pin.receiptPath || '', /^artifacts\/orbit360-recovery\/release-control\/I6_6_COMMITTED_CHANNEL_SUCCESSOR_E[0-9]{5}_[0-9]{8}\.json$/);
+  assert.match(pin.receiptGitBlobSha || '', /^[a-f0-9]{40}$/);
+  assert.match(pin.receiptSha256 || '', /^[a-f0-9]{64}$/);
+  const text = io.readText(pin.receiptPath), bytes = Buffer.from(text), a = JSON.parse(text);
+  assert.equal(technicalSha(bytes), pin.receiptSha256, 'I66_TECHNICAL_ROLLOVER_COMMITTED_RECEIPT_SHA_DRIFT');
+  assert.equal(crypto.createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'),
+    pin.receiptGitBlobSha, 'I66_TECHNICAL_ROLLOVER_COMMITTED_RECEIPT_BLOB_DRIFT');
+  assert.equal(a.schema, 'GI_I66_CURRENT_TECHNICAL_PREVIEW_ROLLOVER_V1');
+  assert.equal(a.profile, COMMITTED_CHANNEL_PROFILE); assert.equal(a.gate, 'I6.6'); assert.equal(a.phase, 'PREVIEW');
+  assert.equal(a.repository, TECHNICAL_REPO); assert.equal(a.branch, TECHNICAL_BRANCH); assert.equal(a.projectId, SITE);
+  assert.equal(a.status, 'AUTHORIZED_COMMITTED_SAME_CHANNEL_SUCCESSOR_AFTER_QUOTA_ONLY');
+  const selector = { profile: COMMITTED_CHANNEL_PROFILE, receiptPath: pin.receiptPath,
+    receiptGitBlobSha: pin.receiptGitBlobSha, receiptSha256: pin.receiptSha256 };
+  return { a, text, io, selector };
+}
+function committedChannelProfile(pin, supplied = {}) {
+  const { a, selector } = readCommittedChannelEvidence(pin, supplied);
+  const candidatePin = { ...selector, channel: a.channel.id, origin: a.channel.origin,
+    previousSourceSha: a.previousCandidate.sourceSha, previousArtifactId: a.previousCandidate.artifactId,
+    previousArtifactDigest: a.previousCandidate.artifactDigest };
+  return { ...candidatePin, candidatePin, sourceBaseHead: a.sourceBaseHead, profileName: COMMITTED_CHANNEL_PROFILE,
+    requestVersion: a.successorRequestVersion, previousBuildRunId: a.previousCandidate.buildRunId,
+    residualPreviousBuild: false, expectedSiteFileCount: a.expectedNewSiteFileCount,
+    deniedSources: [a.previousCandidate.sourceSha], deniedBuilds: [a.previousCandidate.buildRunId] };
+}
+function validateCommittedChannelAuthorization(control, receiptText, supplied = {}) {
+  const { a, text, io, selector } = readCommittedChannelEvidence(control.currentTechnicalPreviewRollover, supplied);
+  assert.equal(receiptText, text, 'I66_TECHNICAL_ROLLOVER_COMMITTED_RECEIPT_BYTES_DRIFT');
+  assert.deepEqual(control.currentTechnicalPreviewRollover, selector, 'I66_TECHNICAL_ROLLOVER_COMMITTED_SELECTOR_DRIFT');
+  assert.equal(control.schema, 'GRAVICENTRA_I6_6_SINGLE_ARTIFACT_RELEASE_TRANSPORT_V1');
+  assert.equal(control.gate, 'I6.6'); assert.equal(control.historicalClosedGate, 'B4-007');
+  assert.equal(control.status, 'OPERATIONAL_EXACT_LIVE_ACCEPTED_LOCKED');
+  const physical = require('./gravicentra-i66-frontend-control.cjs'), pins = a.acceptedControl || {};
+  assert.deepEqual(Object.keys(pins).sort(), ['controlPlaneBlob', 'headSha', 'recoveryStateBlob', 'transportBlob']);
+  for (const value of Object.values(pins)) assert.match(value, /^[a-f0-9]{40}$/);
+  const archivedText = p => io.readAt(pins.headSha, p), archived = p => JSON.parse(archivedText(p));
+  for (const [p, expected] of [[physical.P.cp, pins.controlPlaneBlob], [physical.P.state, pins.recoveryStateBlob],
+    [physical.P.transport, pins.transportBlob]])
+    assert.equal(physical.blob(archivedText(p)), expected, 'I66_TECHNICAL_ROLLOVER_ACCEPTED_CONTROL_PREIMAGE_DRIFT');
+  const archivedControl = archived(physical.P.transport);
+  const head = io.physicalGuard(archived(physical.P.cp), archived(physical.P.state), archivedControl,
+    { readFileSync: archivedText });
+  assert.equal(head.scope, 'COMPOSITE'); assert.equal(head.backendFunctionsChanged, 5);
+  technicalFail(head.generation > 3, 'POST_COMMITTED_GENERATION_REQUIRED');
+  const current = io.physicalGuard(JSON.parse(io.readText(physical.P.cp)), JSON.parse(io.readText(physical.P.state)),
+    control, { readFileSync: io.readText });
+  assert.deepEqual(current, head, 'I66_TECHNICAL_ROLLOVER_CURRENT_ACCEPTANCE_DRIFT');
+  assert.equal(a.sourceBaseHead, head.sourceSha);
+  io.git('merge-base', '--is-ancestor', COMMITTED_CHANNEL_ANCHOR, head.sourceSha);
+  const consumed = archivedControl.lastConsumedFrontendPreviewRequest;
+  assert.deepEqual(consumed, JSON.parse(io.readAt(head.sourceSha, physical.P.transport)).frontendPreviewRequest,
+    'I66_TECHNICAL_ROLLOVER_ACCEPTED_REQUEST_PREIMAGE_DRIFT');
+  assert.deepEqual(control.lastConsumedFrontendPreviewRequest, consumed, 'I66_TECHNICAL_ROLLOVER_CONSUMED_REQUEST_DRIFT');
+  assert.deepEqual(control.lastConsumedOperationalCandidate, archivedControl.lastConsumedOperationalCandidate,
+    'I66_TECHNICAL_ROLLOVER_CONSUMED_CANDIDATE_DRIFT');
+  const request = control.frontendPreviewRequest;
+  technicalFail(Number.isSafeInteger(consumed?.version) && consumed.version >= 35, 'ACCEPTED_REQUEST_REQUIRED');
+  assert.equal(a.acceptedRequestVersion, consumed.version);
+  assert.equal(request.version, consumed.version + 1, 'I66_TECHNICAL_ROLLOVER_NEXT_ACCEPTED_REQUEST_REQUIRED');
+  assert.equal(a.successorRequestVersion, request.version);
+  assert.equal(request.previousReceiptBlob, head.receiptGitBlobSha);
+  assert.equal(a.successorRequestScopeSha256, technicalSha(JSON.stringify(technicalCanonical(physicalRequestScope(request)))),
+    'I66_TECHNICAL_ROLLOVER_SUCCESSOR_SCOPE_DIGEST_DRIFT');
+  assert.equal(request.mode, 'A13_A14_BALANCE_COMPOSITE_ARTIFACT_HOSTING_PREVIEW_ONLY');
+  for (const key of ['realDataWritesAllowed', 'realCustomerWritesAllowed', 'liveDeployAuthorized',
+    'releaseAfterPreviewAllowed', 'backendLiveDeployAllowed']) assert.equal(request[key], false);
+  for (const [key, value] of Object.entries({ livePromotionAuthorized: false, previewApproved: false,
+    forbidBackendFunctionDeploy: true, backendFunctionPreviewOnly: false, forbidBackendLiveFunctionDeploy: true,
+    noHostingPromotion: true, forbidFirestoreRulesDataAuthWrites: true })) assert.equal(control[key], value);
+  for (const key of ['scopedBackendPreviewI66', 'operationalReleaseCandidate', 'makeIngressProtectedOperation'])
+    assert.equal(control[key], undefined, 'I66_TECHNICAL_ROLLOVER_PENDING_MUTATION_AUTHORITY');
+  assert.match(request.sourceQaHead || '', /^[a-f0-9]{40}$/);
+  io.git('merge-base', '--is-ancestor', pins.headSha, request.sourceQaHead);
+  io.git('merge-base', '--is-ancestor', request.sourceQaHead, 'HEAD');
+  io.git('diff', '--quiet', request.sourceQaHead, 'HEAD', '--', ...physicalProductRoots);
+  for (const ref of [request.sourceQaHead, 'HEAD'])
+    assert.equal(io.readAt(ref, selector.receiptPath), text, 'I66_TECHNICAL_ROLLOVER_RECEIPT_NOT_SOURCE_PINNED');
+  const prior = a.priorRolloverReceipt;
+  assert.deepEqual(Object.keys(prior || {}).sort(), ['gitBlobSha', 'path', 'sha256']);
+  assert.equal(prior.path, archivedControl.currentTechnicalPreviewRollover.receiptPath);
+  assert.equal(prior.sha256, archivedControl.currentTechnicalPreviewRollover.receiptSha256);
+  const priorText = archivedText(prior.path), priorReceipt = JSON.parse(priorText);
+  assert.equal(physical.blob(priorText), prior.gitBlobSha); assert.equal(technicalSha(priorText), prior.sha256);
+  assert.equal(io.readText(prior.path), priorText, 'I66_TECHNICAL_ROLLOVER_HISTORICAL_RECEIPT_CHANGED');
+  const receipt = archived(head.receiptPath), proof = archived(receipt.liveProof.path), target = receipt.target;
+  assert.equal(a.acceptedAtUtc, proof.recordedAtUtc);
+  const candidate = archivedControl.lastConsumedOperationalCandidate;
+  assert.equal(a.channel.id, candidate.previewChannelId); assert.equal(a.channel.origin, target.previewUrl);
+  assert.equal(a.channel.id, priorReceipt.channel.id); assert.equal(a.channel.origin, priorReceipt.channel.origin);
+  assert.equal(a.channel.createdAt, priorReceipt.channel.createdAt);
+  assert.equal(a.channel.expectedVersion, target.hostingVersion);
+  assert.equal(target.previewChannel, a.channel.id, 'I66_TECHNICAL_ROLLOVER_ACCEPTED_CHANNEL_DRIFT');
+  for (const backup of [a.previousCandidate, a.protectedLive]) {
+    for (const key of ['sourceSha', 'buildRunId', 'artifactId', 'artifactDigest']) assert.equal(backup[key], target[key]);
+    assert.equal(backup.receiptPath, head.receiptPath); assert.equal(backup.receiptGitBlobSha, head.receiptGitBlobSha);
+    assert.equal(backup.expectedSiteFileCount, target.files); assert.equal(target.files, 224);
+    technicalFail(Number.isSafeInteger(backup.buildRunAttempt) && backup.buildRunAttempt > 0, 'ACCEPTED_BUILD_ATTEMPT_REQUIRED');
+  }
+  assert.equal(a.previousCandidate.buildRunAttempt, a.protectedLive.buildRunAttempt);
+  assert.equal(a.previousCandidate.purpose, 'RECOVERABLE_ACCEPTED_PREVIEW_AND_LIVE_BACKUP');
+  assert.equal(a.previousCandidate.productAccepted, true); assert.equal(a.previousCandidate.releaseEligibleByThisReceipt, false);
+  assert.equal(a.previousCandidate.wholeBuildConclusionRequired, 'success');
+  assert.equal(a.previousCandidate.backupOnlyPostDeployFailure, undefined);
+  assert.equal(a.protectedLive.version, target.hostingVersion); assert.equal(a.protectedLive.liveRunId, receipt.runId);
+  assert.equal(a.protectedLive.liveRunHeadSha, proof.headSha); assert.equal(a.protectedLive.liveWorkflowPath, PHYSICAL_LIVE_WORKFLOW);
+  technicalFail(Number.isSafeInteger(a.protectedLive.liveRunAttempt) && a.protectedLive.liveRunAttempt > 0, 'ACCEPTED_LIVE_ATTEMPT_REQUIRED');
+  assert.deepEqual(a.protectedLive.origins, TECHNICAL_LIVE_ORIGINS); assert.equal(a.expectedNewSiteFileCount, target.files);
+  assert.deepEqual(a.executionAuthority, { kind: 'EXISTING_I66_CONTINUE_CORRECT_TEST_AND_PUBLISH_SCOPE',
+    newLegalConsentGrantUsedForHosting: false, mustStopOnBeforeStateDrift: true });
+  assert.deepEqual(a.constraints, { onlyWhenNewChannelQuotaIsExhausted: true, backupBeforeOverwrite: true,
+    readbackBeforeAndAfter: true, sameNewImmutableArtifact: true, noLiveChanges: true, noOtherChannelChanges: true,
+    noChannelDeletion: true, noBackendChanges: true, noBusinessDataWrites: true, noRulesAuthIamChanges: true, stopOnIdentityDrift: true });
+  const e = a.freshInventoryEvidence;
+  assert.equal(e.workflowPath, INVENTORY_WORKFLOW); assert.equal(e.inventoryStepName, INVENTORY_STEP);
+  assert.equal(e.rawInventoryMember, 'gi-channels-before.json'); assert.equal(e.inventoryReadWrites, 0);
+  assert.equal(e.wholeRunAccepted, false); assert.equal(e.freshRuntimeInventoryRequiredAgain, true);
+  for (const key of ['runId', 'runAttempt', 'jobId', 'inventoryStepNumber', 'artifactId', 'totalChannels'])
+    technicalFail(Number.isSafeInteger(e[key]) && e[key] > 0, 'SIGNED_INVENTORY_IDENTITY_REQUIRED');
+  assert.match(e.workflowHeadSha || '', /^[a-f0-9]{40}$/); assert.match(e.artifactDigest || '', /^sha256:[a-f0-9]{64}$/);
+  for (const key of ['rawInventorySha256', 'orderedChannelMetadataSha256']) assert.match(e[key] || '', /^[a-f0-9]{64}$/);
+  technicalFail(Number.isFinite(Date.parse(a.acceptedAtUtc)) && Date.parse(e.readWindowStartUtc) >= Date.parse(a.acceptedAtUtc) &&
+    Date.parse(e.observedAtUtc) >= Date.parse(e.readWindowStartUtc) && Date.parse(e.observedAtUtc) <= Date.now(), 'POST_ACCEPTANCE_INVENTORY_REQUIRED');
+  assert.equal(io.readAt(e.workflowHeadSha, INVENTORY_WORKFLOW), archivedText(INVENTORY_WORKFLOW),
+    'I66_TECHNICAL_ROLLOVER_INVENTORY_READER_SOURCE_DRIFT');
+  return a;
+}
+
+function physicalReleaseProfile(pin, supplied = {}) {
+  if (pin?.profile === COMMITTED_CHANNEL_PROFILE) return committedChannelProfile(pin, supplied);
   if (pin?.receiptPath === PHYSICAL_V7_RECEIPT_PATH) {
     const candidatePin = currentPhysicalRolloverCandidatePin({ receiptPath: pin.receiptPath, receiptSha256: pin.receiptSha256 });
     return { ...candidatePin, candidatePin, sourceBaseHead: PHYSICAL_V7_SOURCE, profileName: PHYSICAL_V7_PROFILE,
@@ -335,15 +485,15 @@ function physicalReleaseProfile(pin) {
       PHYSICAL_PREVIOUS_BUILD, 45287432665] };
 }
 
-function technicalProfile(pin) {
-  return physicalReleaseProfile(pin) || {
+function technicalProfile(pin, supplied = {}) {
+  return physicalReleaseProfile(pin, supplied) || {
     ...technicalRolloverCandidatePin(), sourceBaseHead: TECHNICAL_BASE, expectedSiteFileCount: 223,
     deniedSources: [TECHNICAL_OLD_SOURCE, TECHNICAL_PREVIOUS_SOURCE],
     deniedBuilds: [44009981499, TECHNICAL_OLD_BUILD, TECHNICAL_PREVIOUS_BUILD] };
 }
 
-function validateTechnicalRolloverCandidate(p) {
-  const profile = physicalReleaseProfile(p?.previewRollover);
+function validateTechnicalRolloverCandidate(p, supplied = {}) {
+  const profile = physicalReleaseProfile(p?.previewRollover, supplied);
   if (profile) {
     assert.deepEqual(p.previewRollover, profile.candidatePin, 'I66_TECHNICAL_ROLLOVER_CANDIDATE_PIN_DRIFT');
     assert.equal(p.previewChannelId, profile.channel, 'I66_TECHNICAL_ROLLOVER_CANDIDATE_CHANNEL_DRIFT');
@@ -361,6 +511,8 @@ function validateTechnicalRolloverCandidate(p) {
 }
 
 function validateTechnicalAuthorization(control, receiptText, retryIo) {
+  if (control?.currentTechnicalPreviewRollover?.profile === COMMITTED_CHANNEL_PROFILE)
+    return validateCommittedChannelAuthorization(control, receiptText, retryIo);
   if (physicalReleaseProfile(control?.currentTechnicalPreviewRollover) ||
       (typeof receiptText === 'string' && [PHYSICAL_RECEIPT_SHA256, PHYSICAL_V4_RECEIPT_SHA256, PHYSICAL_V5_RECEIPT_SHA256, PHYSICAL_V6_RECEIPT_SHA256, PHYSICAL_V7_RECEIPT_SHA256].includes(technicalSha(receiptText))))
     return validatePhysicalAuthorization(control, receiptText, retryIo);
@@ -872,6 +1024,39 @@ function validateTechnicalChannels(control, receiptText, inventory) {
   return a;
 }
 
+// Validate the real provider artifact independently of the historical identity
+// step. A failed whole inventory run is never relabelled PASS: only its named
+// read-only GET step, exact archive and complete raw preimage are used.
+function validateCommittedInventoryEvidence(a, { run, jobs, artifact, archiveDigest, rawBytes }) {
+  assert.equal(a.profile, COMMITTED_CHANNEL_PROFILE);
+  const e = a.freshInventoryEvidence;
+  assert.deepEqual([run.id, run.run_attempt, run.head_sha, run.head_branch, run.path, run.status],
+    [e.runId, e.runAttempt, e.workflowHeadSha, TECHNICAL_BRANCH, INVENTORY_WORKFLOW, 'completed']);
+  const selected = jobs.jobs?.filter(j => j.id === e.jobId);
+  assert.equal(selected?.length, 1, 'I66_TECHNICAL_ROLLOVER_INVENTORY_JOB_REQUIRED');
+  const steps = selected[0].steps?.filter(s => s.number === e.inventoryStepNumber && s.name === INVENTORY_STEP);
+  assert.equal(steps?.length, 1, 'I66_TECHNICAL_ROLLOVER_INVENTORY_STEP_REQUIRED');
+  assert.equal(steps[0].conclusion, 'success', 'I66_TECHNICAL_ROLLOVER_INVENTORY_GET_NOT_SUCCESS');
+  assert.equal(steps[0].started_at, e.readWindowStartUtc); assert.equal(steps[0].completed_at, e.observedAtUtc);
+  technicalFail(Date.parse(steps[0].started_at) >= Date.parse(a.acceptedAtUtc), 'POST_ACCEPTANCE_INVENTORY_REQUIRED');
+  assert.equal(artifact.id, e.artifactId); assert.equal(artifact.digest, e.artifactDigest);
+  assert.equal(archiveDigest, e.artifactDigest, 'I66_TECHNICAL_ROLLOVER_INVENTORY_ARCHIVE_DRIFT');
+  assert.equal(artifact.name, 'gi-i66-preview-channel-inventory-readonly-' + e.runId); assert.equal(artifact.expired, false);
+  assert.deepEqual([artifact.workflow_run?.id, artifact.workflow_run?.head_sha, artifact.workflow_run?.head_branch],
+    [e.runId, e.workflowHeadSha, TECHNICAL_BRANCH]);
+  assert.equal(technicalSha(rawBytes), e.rawInventorySha256, 'I66_TECHNICAL_ROLLOVER_INVENTORY_RAW_BYTES_DRIFT');
+  const inventory = JSON.parse(String(rawBytes)); validateTechnicalInventoryPreimage(inventory, e);
+  const rows = technicalRows(inventory), target = rows.filter(row => technicalChannelIdentity(row) === a.channel.id),
+    live = rows.filter(row => technicalChannelIdentity(row) === 'live');
+  assert.equal(target.length, 1); assert.equal(live.length, 1);
+  assert.equal(target[0].createTime, a.channel.createdAt); assert.equal(technicalVersion(target[0]), a.channel.expectedVersion);
+  assert.equal(technicalVersion(live[0]), a.protectedLive.version);
+  return { status: 'SIGNED_POST_ACCEPTANCE_INVENTORY_PROVEN', runId: e.runId, runAttempt: e.runAttempt,
+    jobId: e.jobId, artifactId: e.artifactId, artifactDigest: e.artifactDigest,
+    rawInventorySha256: e.rawInventorySha256, orderedChannelMetadataSha256: e.orderedChannelMetadataSha256,
+    wholeRunAccepted: false, cloudWrites: 0 };
+}
+
 function technicalMetadataDifferences(first, final) {
   const changes = [];
   function walk(a, b, location) {
@@ -1198,7 +1383,8 @@ function technicalEnvironment(env) {
     const readFileSync = (relative, encoding) => fs.readFileSync(path.join(repo, relative), encoding);
     const head = physical.physicalGuard(JSON.parse(readFileSync(physical.P.cp, 'utf8')),
       JSON.parse(readFileSync(physical.P.state, 'utf8')), control, { readFileSync });
-    assert.equal(head.generation, 3, 'I66_TECHNICAL_ROLLOVER_PHYSICAL_GENERATION_DRIFT');
+    if (authorization.profile !== COMMITTED_CHANNEL_PROFILE)
+      assert.equal(head.generation, 3, 'I66_TECHNICAL_ROLLOVER_PHYSICAL_GENERATION_DRIFT');
     assert.equal(head.receiptGitBlobSha, authorization.protectedLive.receiptGitBlobSha);
     assert.equal(physical.blob(readFileSync(authorization.previousCandidate.receiptPath)), authorization.previousCandidate.receiptGitBlobSha,
       'I66_TECHNICAL_ROLLOVER_PREVIOUS_RECEIPT_BYTES_DRIFT');
@@ -1218,6 +1404,26 @@ function technicalRuntimeIo(env, root, authorization) {
   };
   const json = async suffix => (await apiGet(suffix)).json();
   const io = {
+    async validateInventorySource(a) {
+      assert.equal(a.profile, COMMITTED_CHANNEL_PROFILE);
+      const e = a.freshInventoryEvidence;
+      const [run, jobs, artifact] = await Promise.all([
+        json('runs/' + e.runId + '/attempts/' + e.runAttempt),
+        json('runs/' + e.runId + '/attempts/' + e.runAttempt + '/jobs?per_page=100'), json('artifacts/' + e.artifactId)
+      ]);
+      technicalFail(Number.isSafeInteger(artifact.size_in_bytes) && artifact.size_in_bytes > 0 &&
+        artifact.size_in_bytes < 8 * 1024 * 1024, 'INVENTORY_ARTIFACT_SIZE_INVALID');
+      const bytes = Buffer.from(await (await apiGet('artifacts/' + e.artifactId + '/zip')).arrayBuffer());
+      assert.equal(bytes.length, artifact.size_in_bytes);
+      const digest = 'sha256:' + technicalSha(bytes);
+      assert.equal(digest, e.artifactDigest, 'I66_TECHNICAL_ROLLOVER_INVENTORY_ARCHIVE_DRIFT');
+      const zip = path.join(root, 'verified-post-acceptance-inventory.zip');
+      fs.writeFileSync(zip, bytes, { flag: 'wx', mode: 0o600 });
+      const names = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8', stdio: 'pipe', maxBuffer: 1024 * 1024 }).trim().split(/\r?\n/);
+      assert.equal(names.filter(n => n === 'gi-channels-before.json').length, 1, 'I66_TECHNICAL_ROLLOVER_INVENTORY_MEMBER_REQUIRED');
+      const rawBytes = execFileSync('unzip', ['-p', zip, 'gi-channels-before.json'], { stdio: 'pipe', maxBuffer: 8 * 1024 * 1024 });
+      return validateCommittedInventoryEvidence(a, { run, jobs, artifact, archiveDigest: digest, rawBytes });
+    },
     inventory() {
       // prepare inherits the deploy step's bundle cwd; finish runs in a new
       // workspace step. --project alone does not satisfy Firebase's requireConfig.
@@ -1387,6 +1593,7 @@ async function runtimePrepareTechnicalRollover(env = process.env) {
     backendWrites: 0, businessDataWrites: 0, channelDeletions: 0, authRulesIamWrites: 0, productAccepted: false, checks: [] };
   const io = technicalRuntimeIo(env, root, a);
   try {
+    if (a.profile === COMMITTED_CHANNEL_PROFILE) report.signedInventory = await io.validateInventorySource(a);
     const initial = io.inventory();
     const initialText = JSON.stringify(initial, null, 2) + '\n';
     fs.writeFileSync(path.join(root, 'inventory-before.json'), initialText, { flag: 'wx', mode: 0o600 });
@@ -1433,6 +1640,12 @@ async function runtimeFinishTechnicalRollover(env = process.env) {
   assert.equal(before.status, 'PREPARED_READONLY_NOT_ACCEPTED', 'I66_TECHNICAL_ROLLOVER_PREPARE_NOT_PROVEN');
   assert.equal(before.receiptSha256, profile.receiptSha256); assert.equal(before.sourceSha, env.SOURCE_SHA);
   assert.equal(before.buildRunId, Number(env.GITHUB_RUN_ID)); assert.equal(before.channelId, a.channel.id);
+  if (a.profile === COMMITTED_CHANNEL_PROFILE) {
+    assert.equal(before.signedInventory?.status, 'SIGNED_POST_ACCEPTANCE_INVENTORY_PROVEN');
+    assert.equal(before.signedInventory.artifactDigest, a.freshInventoryEvidence.artifactDigest);
+    assert.equal('sha256:' + technicalSha(fs.readFileSync(path.join(root, 'verified-post-acceptance-inventory.zip'))),
+      a.freshInventoryEvidence.artifactDigest, 'I66_TECHNICAL_ROLLOVER_SAVED_INVENTORY_ARCHIVE_DRIFT');
+  }
   const initialText = fs.readFileSync(path.join(root, 'inventory-before.json'), 'utf8');
   assert.equal(technicalSha(initialText), before.inventorySha256, 'I66_TECHNICAL_ROLLOVER_BEFORE_INVENTORY_BYTES_DRIFT');
   const initial = JSON.parse(initialText); validateTechnicalChannels(control, receiptText, initial);
@@ -1482,6 +1695,11 @@ module.exports.technicalRolloverCandidatePin = technicalRolloverCandidatePin;
 module.exports.currentPhysicalRolloverCandidatePin = currentPhysicalRolloverCandidatePin;
 module.exports.validateTechnicalRolloverCandidate = validateTechnicalRolloverCandidate;
 module.exports.technicalRollover = Object.freeze({
+  committedChannelProfile: COMMITTED_CHANNEL_PROFILE,
+  committedChannelCandidatePin: (pin, supplied) => committedChannelProfile(pin, supplied).candidatePin,
+  validateCommittedAuthorization: validateCommittedChannelAuthorization,
+  validateCommittedInventoryEvidence,
+  requestScopeDigest: request => technicalSha(JSON.stringify(technicalCanonical(physicalRequestScope(request)))),
   validateAuthorization: validateTechnicalAuthorization, validateChannels: validateTechnicalChannels,
   validateArtifact: validateTechnicalArtifact, validateCandidateReuse: validateTechnicalRolloverCandidate,
   validateResidualBackup: validateTechnicalResidualBackup,

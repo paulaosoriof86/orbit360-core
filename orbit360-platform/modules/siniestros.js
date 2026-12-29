@@ -149,16 +149,32 @@ Orbit.modules.siniestros = (function () {
         patch.bitacora = bit;
         if (motivo) patch.motivoEstadoFinal = motivo;
       }
-      S().update('reclamos', id, patch);
-      if (cambioEstado) {
-        adminAct(r, 'Siniestro ' + r.numero + ': ' + nuevoEst, r.tipo + ' · ' + (r.ramo || '') + (patch.motivoEstadoFinal ? ' · Motivo: ' + patch.motivoEstadoFinal : ''));
+      const save=$('#si-save');save.disabled=true;
+      try {
+        if(!S().updateDurable)throw Error('CLAIM_DURABLE_WRITE_REQUIRED');
+        if(cambioEstado)await S().updateDurable('reclamos', id, patch);
+        const confirmed=S().get('reclamos',id);
+        if(!confirmed||confirmed.estado!==nuevoEst)throw Error('CLAIM_DURABLE_READBACK_REQUIRED');
+        if(cambioEstado)adminAct(confirmed, 'Siniestro ' + r.numero + ': ' + nuevoEst, r.tipo + ' · ' + (r.ramo || '') + (patch.motivoEstadoFinal ? ' · Motivo: ' + patch.motivoEstadoFinal : ''));
+        if(cambioEstado||['Pagado','Rechazado'].includes(nuevoEst)){
         var gs = (S().all('gestiones') || []).filter(function (g) { return g.reclamoId === id; });
-        gs.forEach(function (g) {
-          var nota = (g.notas ? g.notas + '\n' : '') + '[' + Orbit.ui.today() + '] Siniestro ' + r.numero + ' → ' + nuevoEst + (patch.motivoEstadoFinal ? ' · ' + patch.motivoEstadoFinal : '');
+        for(const g of gs){
+          if(['Pagado','Rechazado'].includes(nuevoEst)&&g.estado==='Resuelta')continue;
+          const result='Siniestro '+r.numero+' → '+nuevoEst+' · '+String(confirmed.motivoEstadoFinal||'');
+          var nota = (g.notas ? g.notas + '\n' : '') + '[' + Orbit.ui.today() + '] '+result;
           var patchG = { notas: nota };
-          if (['Pagado', 'Rechazado'].includes(nuevoEst) && g.estado !== 'Resuelta') patchG.estado = 'Resuelta';
-          S().update('gestiones', g.id, patchG);
-        });
+          if(['Pagado','Rechazado'].includes(nuevoEst)){
+            patchG.estado='Resuelta';patchG.resultado=result;
+            patchG.resolutionRequest={kind:'claim_followup',policyId:'',operationManagementId:''};
+          }
+          await S().updateDurable('gestiones',g.id,patchG);
+          const saved=S().get('gestiones',g.id);
+          if(patchG.estado==='Resuelta'&&(!saved||saved.resolution?.verified!==true||saved.resolution.kind!=='claim_followup'))
+            throw Error('CLAIM_OPS_RESOLUTION_READBACK_REQUIRED');
+        }
+        }
+      }catch(error){
+        save.disabled=false;U.toast('No se confirmó todo el seguimiento. Verifica el estado guardado del siniestro y retoma la misma gestión de Ops; no registres otro siniestro.');return;
       }
       close(); render(host);
     });

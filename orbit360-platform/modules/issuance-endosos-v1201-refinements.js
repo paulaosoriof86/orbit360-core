@@ -12,7 +12,7 @@ Orbit.modules = Orbit.modules || {};
   function enhance(id) {
     const request = Orbit.store && Orbit.store.get ? Orbit.store.get('gestiones', id) : null;
     const back = document.getElementById('ciclo-modal');
-    if (!request || !back) return;
+    if (!request || !back || back.dataset.gestionId!==id) return;
 
     if (request.workflowType === 'issuance_request') {
       const ready = back.querySelector('[data-stage="PENDIENTE_EMISION"]');
@@ -57,9 +57,9 @@ Orbit.modules = Orbit.modules || {};
   }
 
   const previousOpen = Orbit.ciclo.openGestion.bind(Orbit.ciclo);
-  Orbit.ciclo.openGestion = function (id) {
-    const out = previousOpen(id);
-    setTimeout(() => enhance(id), 10);
+  Orbit.ciclo.openGestion = async function (id) {
+    const out = await previousOpen(id);
+    enhance(id);
     return out;
   };
   Orbit.__issuanceEndorsementsRefinedV1201 = { previousOpen };

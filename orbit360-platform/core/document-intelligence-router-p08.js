@@ -102,6 +102,7 @@
     var kind = mediaKind(input), policy = dataPolicy(input, config);
     return {
       tenantId: clean(input.tenantId),
+      pais: clean(input.pais || input.country || (input.dimensiones || {}).pais).toUpperCase(),
       documentId: clean(input.documentId),
       aseguradoraId: clean(input.aseguradoraId),
       fileRef: clean(input.fileRef || input.archivoRef || input.documentRef),
@@ -235,10 +236,22 @@
     merged.requiresHumanValidation = true;
     return merged;
   }
+  function matchesScope(row, request) {
+    if (!row || typeof row !== 'object') return false;
+    return ['tenantId','aseguradoraId','documentId','sourceHash','fileRef'].every(function (k) {
+      return row[k] === undefined || clean(row[k]) === request[k];
+    }) && [row.pais,row.country,(row.dimensiones || {}).pais].every(function (v) {
+      return v === undefined || clean(v).toUpperCase() === request.pais;
+    });
+  }
+  function scopeDenied() {
+    return {ok:false, code:'SCOPE_VALIDATION_REQUIRED', writeAllowed:false};
+  }
   async function invoke(resolved, request, context) {
     if (!resolved) return { ok: false, code: 'PROVIDER_REQUIRED' };
     try {
       var result = await resolved.provider[resolved.method](sanitize(request, 0), sanitize(context || {}, 0));
+      if (!matchesScope(result, request)) return scopeDenied();
       return { ok: true, result: sanitize(result || {}, 0) };
     } catch (error) {
       return { ok: false, code: clean(error && error.code) || 'PROVIDER_FAILED', message: clean(error && error.message) };
@@ -247,6 +260,7 @@
   async function run(input, registry, config) {
     input = input || {}; registry = registry || {}; config = tenantConfig(input, config);
     var plan = buildPlan(input, config), request = plan.request;
+    if (!request.pais || !request.aseguradoraId || !matchesScope(input, request)) return scopeDenied();
     if (!plan.validation.valid) return { ok: false, code: plan.validation.errors[0], plan: plan, writeAllowed: false };
     var deterministicTask = request.mediaKind === 'pdf' ? 'pdf_manifest' : 'excel_manifest';
     var deterministicId = providerId(deterministicTask, config, request.mediaKind === 'pdf' ? 'deterministic_pdf_p07b' : 'deterministic_excel_p04');
@@ -261,6 +275,7 @@
       var ocr = resolveProvider(registry, ocrId, ['ocr', 'extract', 'run']);
       var ocrResult = await invoke(ocr, request, { task: 'pdf_ocr', manifest: manifest });
       stages.push({ task: 'pdf_ocr', providerId: ocrId, ok: ocrResult.ok, code: ocrResult.code || '' });
+      if (ocrResult.code === 'SCOPE_VALIDATION_REQUIRED') return scopeDenied();
       if (ocrResult.ok) manifest = mergeManifest(manifest, Object.assign({}, ocrResult.result, { providerId: ocrId }), 'pdf_ocr');
       else manifest.warnings = unique([].concat(manifest.warnings || [], ['OCR_PROVIDER_NO_DISPONIBLE']));
     }
@@ -272,6 +287,7 @@
       var semantic = resolveProvider(registry, semanticId, ['analyze', 'extract', 'run']);
       var semanticResult = await invoke(semantic, request, { task: semanticTask, manifest: manifest });
       stages.push({ task: semanticTask, providerId: semanticId, ok: semanticResult.ok, code: semanticResult.code || '' });
+      if (semanticResult.code === 'SCOPE_VALIDATION_REQUIRED') return scopeDenied();
       if (semanticResult.ok) manifest = mergeManifest(manifest, Object.assign({}, semanticResult.result, { providerId: semanticId }), semanticTask);
       else manifest.warnings = unique([].concat(manifest.warnings || [], ['SEMANTIC_PROVIDER_NO_DISPONIBLE']));
     }
@@ -292,7 +308,24 @@
     };
   }
 
+  async function reviewBoundSource(input,expected){
+    const owner=Orbit.documentSourceContractP04, drive=Orbit.productDriveDocumentProviderP0;
+    const request=buildReadRequest(input||{});
+    if(!owner||!drive||typeof drive.reviewBoundSource!=='function'||
+       !validateRequest(request).valid||!matchesScope(input,request))return scopeDenied();
+    const scope=owner.documentScope(input);
+    if(!scope||scope.pais!==request.pais||scope.aseguradoraId!==request.aseguradoraId)return scopeDenied();
+    return drive.reviewBoundSource({...scope,documentId:request.documentId,
+      sourceHash:request.sourceHash,fileRef:request.fileRef},expected);
+  }
   Orbit.documentIntelligenceRouterP08 = {
+    prepareBoundSource:input=>reviewBoundSource(input,{prepare:true}),
+    confirmBoundSource:(proposal,decision)=>{
+      const provider=Orbit.productDriveDocumentProviderP0;
+      if(!provider||typeof provider.confirmBoundSource!=='function')return scopeDenied();
+      return provider.confirmBoundSource(proposal,decision);
+    },
+    reviewBoundSource,
     TASKS: TASKS.slice(), sanitize: sanitize, mediaKind: mediaKind,
     taskConfig: taskConfig, providerId: providerId, dataPolicy: dataPolicy,
     buildReadRequest: buildReadRequest, validateRequest: validateRequest,

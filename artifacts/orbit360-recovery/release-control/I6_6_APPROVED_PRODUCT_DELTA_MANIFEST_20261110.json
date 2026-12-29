@@ -4582,6 +4582,344 @@
           "gitBlobSha": "1a3437beb27e5b253e8659183a488c1d5cb18f7f"
         }
       ]
+    },
+    {
+      "id": "GI_SOURCE_COMPOSITION_20261229_02",
+      "approvedByDirection": false,
+      "sourceStatus": "ISOLATED_SOURCE_INTEGRATION_NOT_RELEASE_INPUT",
+      "scope": "Composition QA only. No dispatch, signature, data change or release eligibility. Original certifications remain scoped to their own immutable inputs.",
+      "receipt": "artifacts/orbit360-recovery/release-control/GI_SOURCE_COMPOSITION_20261229_02.json",
+      "receiptGitBlobSha": "edc4acb08572a30641d5fb76176bb3235033943c",
+      "paths": [
+        {
+          "path": "functions/document-drive-domain.js",
+          "gitBlobSha": "00487975510fe69a7470ead382d0dabf5beb595e"
+        },
+        {
+          "path": "functions/gi-document-source-preconditions.cjs",
+          "gitBlobSha": "5aa17fe343096ffbb05e4b495da485cb27d2e04d"
+        },
+        {
+          "path": "functions/gi-office-bound-review.cjs",
+          "gitBlobSha": "6c28c822a5e7e833a9c4d120dff4b9beeb76433e"
+        },
+        {
+          "path": "functions/gi-office-marker-boundary.cjs",
+          "gitBlobSha": "ce232e2a6d658bfa2f96bb6dd849a8660043ffdf"
+        },
+        {
+          "path": "functions/gi-office-native-p09b-provider.cjs",
+          "gitBlobSha": "7e3d285ad228925dd2c099fb0db6270aec1a7906"
+        },
+        {
+          "path": "functions/product-operational-domain.js",
+          "gitBlobSha": "6350032250f80bd9d4617a14e899d116cef809d1",
+          "replaces": {
+            "path": "functions/product-operational-domain.js",
+            "priorGitBlobSha": "513b89d8d58ef8ba780a614032591f4f0ad3e6f7",
+            "priorChangeId": "I6_6_ADVISOR_PORTFOLIO_HISTORICAL_BENEFICIARY_AND_COMPONENT_ROUNDING_20261115"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/document-intelligence-router-p08.js",
+          "gitBlobSha": "46aac720106c4d3cc1ca586f1891b1ee40de0309"
+        },
+        {
+          "path": "orbit360-platform/core/document-source-contract-p04.js",
+          "gitBlobSha": "02f6512993ccec6e91449de52b7e70f1bcb6274b"
+        },
+        {
+          "path": "orbit360-platform/core/document-source-wire-p05.js",
+          "gitBlobSha": "2e031bc06c6d5ddf3a62da8690b698d98ff0fca8"
+        },
+        {
+          "path": "orbit360-platform/core/extraction-proposal-p05.js",
+          "gitBlobSha": "3ec92888166081b78e305475d23a41b529395ffa"
+        },
+        {
+          "path": "orbit360-platform/core/office-document-runtime-p0.js",
+          "gitBlobSha": "c318069c84e36b01621e264c56e0684153c6af8f"
+        },
+        {
+          "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
+          "gitBlobSha": "5dee5f0445f9e43ea894273c2487e8e3d398f162",
+          "replaces": {
+            "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
+            "priorGitBlobSha": "c337fb0e7c930020286b5293bc848d4d70458b3a",
+            "priorChangeId": "I6_6_RENEWAL_KANBAN_ISSUED_DIRECT_AND_DRIVE_FEEDBACK_R11_20261113"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/quote-comparison-contracts-v1203.js",
+          "gitBlobSha": "505caca20242dacced64d8c9761311df4a789d63",
+          "replaces": {
+            "path": "orbit360-platform/core/quote-comparison-contracts-v1203.js",
+            "priorGitBlobSha": "8d003a0fe21fdae459a6bae3357fcc3ad4f35509",
+            "priorChangeId": "I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/recurring-insurance-document-extractor.js",
+          "gitBlobSha": "a26336c34669daacff206e49299e6664219e6823"
+        },
+        {
+          "path": "orbit360-platform/index.html",
+          "gitBlobSha": "01292ff06c2784524970a21d1a076bfd504fa1fe",
+          "replaces": {
+            "path": "orbit360-platform/index.html",
+            "priorGitBlobSha": "6c0cfd7366c414f9d4dad2130fcf857244e548db",
+            "priorChangeId": "I6_6_OWNER_APPROVED_SOURCE_LINEAGE_SUCCESSOR_20261119"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "gitBlobSha": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "replaces": {
+            "path": "orbit360-platform/modules/aseguradoras.js",
+            "priorGitBlobSha": "0ce40050387f68b2e3efaddc7717ace7cf3ae3ff",
+            "priorChangeId": "I6_6_INSURER_EDITOR_STATE_PRESERVATION_20261124"
+          }
+        },
+        {
+          "path": "tools/gi-office-authenticated-browser-gate.cjs",
+          "gitBlobSha": "90975806bd6b916bd40e15cd0dad1ede313849c1"
+        },
+        {
+          "path": "tools/gi-office-bound-p04-p07b.py",
+          "gitBlobSha": "2d55aea12cc44f07d6e1562df9b303eabc668816"
+        },
+        {
+          "path": "tools/gi-office-stage-parser-runtime.cjs",
+          "gitBlobSha": "b75f902579b1df2b6d15a0edcc2c59fd4def965f"
+        },
+        {
+          "path": "tools/orbit360-extract-excel-rule-facts-p06b.py",
+          "gitBlobSha": "2f1b5061bb644c6e5313036fd332408a0d120ccf"
+        },
+        {
+          "path": "tools/orbit360-inspect-excel-p04.py",
+          "gitBlobSha": "6de2999c733b070a80e15efe84be41a8cc0a2fd0"
+        },
+        {
+          "path": "artifacts/orbit360-recovery/release-control/I6_6_OPS_DIRECT_CAUSAL_SUCCESSOR_SOURCE_20261125.json",
+          "gitBlobSha": "b7d1234e4addd19f4f0b21ceef844541688bad60"
+        },
+        {
+          "path": "artifacts/orbit360-recovery/release-control/I6_6_OPS_DIRECT_HISTORICAL_ADMISSION_FIXTURE_QA_20261125.json",
+          "gitBlobSha": "71010911016de42b240c44691511ac0421d891c2"
+        },
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "gitBlobSha": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "replaces": {
+            "path": "functions/product-ops-leads-domain.js",
+            "priorGitBlobSha": "affde2677b4c997b89abdabf3af2cb920128935d",
+            "priorChangeId": "I6_6_A13_A14_CANONICAL_MACHINE_INGRESS_AND_PAGED_READ_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "gitBlobSha": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "replaces": {
+            "path": "orbit360-platform/core/ciclo.js",
+            "priorGitBlobSha": "ab4b5c0c35abcc2d815d50296f741bf319b0e42d",
+            "priorChangeId": "I6_6_MANAGEMENT_CATALOG_FALLBACK_OPTIONAL_DRIVE_POSTCOMMIT_20261122"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/issuance-workflow-v1201.js",
+          "gitBlobSha": "918021ebc6e1ba55a0d14b0c187f31e8ad74bd40",
+          "replaces": {
+            "path": "orbit360-platform/core/issuance-workflow-v1201.js",
+            "priorGitBlobSha": "716c66579e077bced15d2150010eef792bf2d9c3",
+            "priorChangeId": "I6_6_DOCUMENTED_NON_TAXED_CHARGE_AND_CONTRACTUAL_RECEIPT_CALENDAR_20261117"
+          }
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "gitBlobSha": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "replaces": {
+            "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+            "priorGitBlobSha": "d9b6806958da950f7a3aff28ca8b164220f827d6",
+            "priorChangeId": "I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+          "gitBlobSha": "3e3fa4cff395f78744681fe3fabfbdaf14d4ccdb",
+          "replaces": {
+            "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+            "priorGitBlobSha": "6dabc32d0a012566eb7840ef8774aee3beb17817",
+            "priorChangeId": "I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_ENTRY_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/issuance-endosos-v1201-refinements.js",
+          "gitBlobSha": "4e1f8e9079af9872737536b0c3e7bc1b5b7c3719"
+        },
+        {
+          "path": "orbit360-platform/modules/ops-workflows-v1201-bridge.js",
+          "gitBlobSha": "829f0e668f2fa5f95e02925eab15b4e98369b912"
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "gitBlobSha": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "replaces": {
+            "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+            "priorGitBlobSha": "74298d8565902895e5b2d2a5de030ed08847243c",
+            "priorChangeId": "I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/siniestros.js",
+          "gitBlobSha": "f006347826625e545c6d2b62804aea450690e3be"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-carlos-paula-live-synthetic-ops-leads-uat.cjs",
+          "gitBlobSha": "817071dc307dd05cd5dc302614d3da90e82ade89"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-carlos-real-signed-synthetic-preview-uat.cjs",
+          "gitBlobSha": "58bd93cfb6feb54735e8fb4d99cbcaa41abb272a"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-frontend-preview-authority.cjs",
+          "gitBlobSha": "3943d1f7e7c1745d19440291b5fa889dae50d3fc"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-preview-channel-reuse-guard.cjs",
+          "gitBlobSha": "63ec999630e043bffcc77bb85d2d743c56044eb1"
+        },
+        {
+          "path": "artifacts/orbit360-recovery/release-control/I6_6_COBROS_AUTHENTICATED_DETAIL_20261225_SOURCE.json",
+          "gitBlobSha": "3a64a4bc4ef1065bf1c5c059e352e497f6f18f9b"
+        },
+        {
+          "path": "orbit360-platform/modules/cobros.js",
+          "gitBlobSha": "57aa6cd3425782962cd4e1fc10b5801d202957e5",
+          "replaces": {
+            "path": "orbit360-platform/modules/cobros.js",
+            "priorGitBlobSha": "65aae3301eb3f0727389c6874b1f12d9f699d320",
+            "priorChangeId": "I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126"
+          }
+        },
+        {
+          "path": "tools/gi-cobros-authenticated-gate.cjs",
+          "gitBlobSha": "7972062cafa75f3f8d02ebf0555fc8364191aac5"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-focal-hosting-composition.cjs",
+          "gitBlobSha": "863ee6ec2d881891ca1c372250c8bb2abfd23f94"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-cloud-build-operational.cjs",
+          "gitBlobSha": "8102c6935358433aa675b19d47f336c32be4db45"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-operational-release-candidate.cjs",
+          "gitBlobSha": "1d6947f7b44daca74a62e1525cc45990091e2fe2"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-request35-isolation.cjs",
+          "gitBlobSha": "e27d080080faa813f04edf90064bb38cb9847a21"
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gi-office-bound-review.test.cjs",
+          "gitBlobSha": "5ca414d41db3cc82ee4f9b38359147f949342c00"
+        },
+        {
+          "path": "tools/gi-office-context-continuity.test.cjs",
+          "gitBlobSha": "0f4d8c1a4aca896dd2973467849143c116c6313c"
+        },
+        {
+          "path": "tools/gi-office-integrated-browser.test.cjs",
+          "gitBlobSha": "87b8a4e676d49399fbfbff32f7159de2000681cb"
+        },
+        {
+          "path": "tools/gi-office-integrated-consumers.test.cjs",
+          "gitBlobSha": "ba1d7be29751bbb7292bdaf7a2f1f069eebbd454"
+        },
+        {
+          "path": "tools/gi-office-native-extraction-integration.test.cjs",
+          "gitBlobSha": "cdce285b4477bde9f3363302ebce69bcfde408eb"
+        },
+        {
+          "path": "tools/gi-office-writer-cas.test.cjs",
+          "gitBlobSha": "4b15febfb8e635fc7246958a7c6f0624727a0f98"
+        },
+        {
+          "path": "tools/gi-scope-residual.test.cjs",
+          "gitBlobSha": "0177e5416d7de58a2517996cbd37752602a6ccea"
+        },
+        {
+          "path": "tools/orbit360-test-document-source-p05-e2e.mjs",
+          "gitBlobSha": "3089854919bf4016f432ee1aba31d6fcc714032b"
+        },
+        {
+          "path": "tools/orbit360-test-document-source-p05-hardening.mjs",
+          "gitBlobSha": "5b75da65b460f837d4a5d5e2287b10d4c4d0662b"
+        },
+        {
+          "path": "tools/orbit360-test-document-source-wire-p05.mjs",
+          "gitBlobSha": "954628a20e36a97b37ac26c0a2deb07778e3f50a"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-issued-endorsement-direct-entry.test.cjs",
+          "gitBlobSha": "bdaa166230e42111833cdcf16f0fc497987321e6",
+          "replaces": {
+            "path": "tools/gravicentra-i6-6-issued-endorsement-direct-entry.test.cjs",
+            "priorGitBlobSha": "ed25c788bb6c314ac48ec0b32a89cad48016967c",
+            "priorChangeId": "I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_ENTRY_20261124"
+          }
+        },
+        {
+          "path": "tools/gravicentra-i6-6-ops-direct-successor-admission.test.cjs",
+          "gitBlobSha": "eb1a53f1cf7f2f3dbab5c9d49d4861cb429abe7a"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-ops-resolution-signed-proof.test.cjs",
+          "gitBlobSha": "b314b7c4abf442499d48174f6b496dcd6fb30d9e"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-ops-resolution-ui.test.cjs",
+          "gitBlobSha": "c938bc6ebd0271915aa77500d38511ff2bc74979"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-ops-resolution.test.cjs",
+          "gitBlobSha": "5bf19249c0827ba236f6c6b34ac7a79bcf5bb338"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-renewal-direct-form-entry.test.cjs",
+          "gitBlobSha": "833402544565d4ceb40879fa7f898ceb2dd4a65d",
+          "replaces": {
+            "path": "tools/gravicentra-i6-6-renewal-direct-form-entry.test.cjs",
+            "priorGitBlobSha": "ffc053cbca92d73e2d07e8b806144e4e6e7c5327",
+            "priorChangeId": "I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_ENTRY_20261124"
+          }
+        },
+        {
+          "path": "tools/gi-cobros-canonical-receipt-breakdown-20261225.test.cjs",
+          "gitBlobSha": "ffd8b547ba3f55f384d75a3a677dfea2e65ca615"
+        },
+        {
+          "path": "tools/gi-cobros-focal-publisher-admission.test.cjs",
+          "gitBlobSha": "5dbde910f94fdcb0a60133076573303ca14e4076"
+        },
+        {
+          "path": "tools/gi-cobros-selective-lineage-admission.test.cjs",
+          "gitBlobSha": "98aed3983dca9dfc9df9d4db0efa9236d37b6d44"
+        },
+        {
+          "path": "tools/gi-cobros-store-integration.test.cjs",
+          "gitBlobSha": "b10c1877b87eba6b16d276d2dc5b8cb8c61f5237"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-request35-isolation.test.cjs",
+          "gitBlobSha": "f40bb626e753eaacc63089120ec18d28de3978ac"
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

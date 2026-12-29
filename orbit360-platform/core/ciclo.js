@@ -489,7 +489,7 @@ Orbit.ciclo = (function () {
   /** Conecta los clicks de tarjetas dentro de un host. */
   function wireCards(host) {
     host.querySelectorAll('[data-neg]').forEach(el => el.addEventListener('click', () => openNegocio(el.dataset.neg)));
-    host.querySelectorAll('[data-ges]').forEach(el => el.addEventListener('click', () => openGestion(el.dataset.ges)));
+    host.querySelectorAll('[data-ges]').forEach(el => el.addEventListener('click', () => Orbit.ciclo.openGestion(el.dataset.ges)));
   }
 
   /* ===================== drawer base ===================== */
@@ -847,14 +847,61 @@ Orbit.ciclo = (function () {
   }
 
   /* ===================== ficha de GESTIÓN (Ops) ===================== */
+  const RESOLUTION_LABELS={administrative:'Resultado administrativo · sin modificación de póliza',
+    claim_followup:'Seguimiento de siniestro finalizado',issuance_terminal:'Solicitud de emisión cancelada o rechazada · sin nueva póliza',
+    issuance:'Emisión confirmada',renewal:'Renovación confirmada',endorsement:'Endoso aplicado',cancellation:'Cancelación efectiva'};
+  let gestionOpenSequence=0;
+  function gestionResolutionKind(g){
+    return({issuance_request:'issuance',renewal_proposals:'renewal',renewal_accepted:'renewal',
+      endorsement_request:'endorsement',cancellation_request:'cancellation'})[g&&g.workflowType]||'';
+  }
+  function resolutionErrorMessage(error){
+    const message=String(error&&error.message||error||'');
+    if(/OPS_RESOLUTION_RESULT_REQUIRED/.test(message))return'Describe el resultado antes de resolver la gestión.';
+    if(/permission-denied|SCOPE|COUNTRY|ROLE_REQUIRED/.test(message))return'El resultado no corresponde a tu alcance o al cliente y país de esta gestión.';
+    if(/OPS_RESOLUTION|ENDOSO_/.test(message))return'La operación aún no tiene todos sus vínculos y documentos confirmados. La gestión continúa abierta; verifica la póliza y retoma el cierre sin repetir la operación.';
+    return'No fue posible confirmar el cierre. El resultado permanece en pantalla para reintentar; no ejecutes otra vez una operación de póliza que ya quedó registrada.';
+  }
+  async function resolverGestion(id,input){
+    const current=S().get('gestiones',id);
+    if(!current||!S().updateDurable)throw Error('OPS_RESOLUTION_MANAGEMENT_REQUIRED');
+    if(current.estado==='Resuelta'){
+      if(current.resolution&&current.resolution.verified===true)return current;
+      throw Error('OPS_RESOLUTION_HISTORICAL_UNVERIFIED');
+    }
+    const request=input&&input.resolutionRequest||{},kind=String(request.kind||'');
+    if(!RESOLUTION_LABELS[kind])throw Error('OPS_RESOLUTION_KIND_REQUIRED');
+    if(String(input.resultado||'').trim().length<5)throw Error('OPS_RESOLUTION_RESULT_REQUIRED');
+    await S().updateDurable('gestiones',id,{estado:'Resuelta',resultado:String(input.resultado).trim(),
+      resolutionRequest:{kind,policyId:String(request.policyId||''),operationManagementId:String(request.operationManagementId||'')},actualizado:today()});
+    const saved=S().get('gestiones',id);
+    if(!saved||saved.estado!=='Resuelta'||!saved.resolution||saved.resolution.verified!==true||
+       saved.resolution.kind!==kind)throw Error('OPS_RESOLUTION_DURABLE_READBACK_REQUIRED');
+    return saved;
+  }
   async function openGestion(id) {
+    const opening=++gestionOpenSequence;
     try{await Orbit.cat.ensure();}catch(error){U.toast('No fue posible confirmar los catálogos del tenant. La operación queda bloqueada.');return;}
-    const g = S().get('gestiones', id); if (!g) return;
+    if(opening!==gestionOpenSequence)return;
+    let g = S().get('gestiones', id); if (!g) return;
+    if(Orbit.access&&Orbit.access.canView&&!Orbit.access.canView('gestiones',g,'ops')){U.toast('Gestión fuera de tu alcance.');return;}
     const cli = S().get('clientes', g.clienteId), ase = q.asesor(g.asesorId), asg = q.aseguradora(g.aseguradoraId);
     const asesores = await assignableAdvisors((cli&&cli.pais)||Orbit.pais), asgs = S().all('aseguradoras');
+    if(opening!==gestionOpenSequence)return;
+    g=S().get('gestiones',id);if(!g)return;
+    if(Orbit.access&&Orbit.access.canView&&!Orbit.access.canView('gestiones',g,'ops'))return;
     const Lcol = (opsListas().find(l => l.nombre === g.lista) || opsListas()[0]);
     const done = (g.checklist || []).filter(c => c.done).length, tot = (g.checklist || []).length;
     const pols = g.clienteId ? S().where('polizas', p => p.clienteId === g.clienteId) : [];
+    const resolutionKind=gestionResolutionKind(g),proof=g.resolution&&g.resolution.verified===true?g.resolution:null;
+    const resultPolicies=pols.filter(p=>!Orbit.access||!Orbit.access.canView||Orbit.access.canView('polizas',p,'ops'));
+    const candidates=resultPolicies.filter(p=>resolutionKind==='issuance'?p.solicitudEmisionId===id:
+      resolutionKind==='renewal'?p.gestionRenovacionId===id||p.id===g.nuevaPolizaId:
+      resolutionKind==='endorsement'?p.ultimoEndosoId===id:resolutionKind==='cancellation'?p.id===g.polizaId:false);
+    const resultPolicyId=g.policyCreatedId||g.directRenewalPolicyId||g.nuevaPolizaId||g.policyUpdatedId||
+      (candidates.length===1?candidates[0].id:'');
+    const resultManagements=(S().all('gestiones')||[]).filter(x=>x.id!==id&&x.clienteId===g.clienteId&&
+      x.estado==='Resuelta'&&gestionResolutionKind(x)&&(!Orbit.access||!Orbit.access.canView||Orbit.access.canView('gestiones',x,'ops')));
     const html = `
       <div class="ciclo-h" style="background:linear-gradient(120deg,${Lcol.color},${U.shade ? U.shade(Lcol.color, -18) : Lcol.color})">
         <div>
@@ -879,6 +926,21 @@ Orbit.ciclo = (function () {
               ${fInput('Próxima acción', 'gs-prox', g.proximaAccion)}
             </div>
             ${g.polizaId || pols.length ? `<label class="ce-l" style="margin-top:10px">Póliza vinculada<select id="gs-pol" class="o-sel">${[['', '—']].concat(pols.map(p => [p.id, p.numero + ' · ' + p.ramo])).map(o => `<option value="${o[0]}" ${o[0] === g.polizaId ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>` : ''}
+          </div>
+          <div class="ciclo-sec" data-management-resolution>
+            <div class="ciclo-sec-t">Resultado de la gestión</div>
+            ${g.estado==='Resuelta'?`<div class="cfg-note" data-resolution-status="${proof?'verified':'historical-unverified'}">${proof?
+              U.esc(RESOLUTION_LABELS[proof.kind]||proof.kind)+' · confirmado y vinculado a esta gestión.':
+              'Estado histórico Resuelta: este registro no contiene una confirmación de resultado verificable. Se conserva el estado original; no acredita una modificación de póliza.'}</div><div style="margin-top:9px">${U.esc(g.resultado||'Sin resultado registrado.')}</div>`:
+            `<div class="cfg-note">${resolutionKind?'Ejecuta la operación desde su panel. Si ya fue registrada y sólo faltó el cierre de Ops, vincula aquí su resultado confirmado.':'Selecciona el resultado. Una respuesta administrativa registra el trabajo realizado; una operación de póliza se verifica contra sus datos y documentos.'} Resolver conserva esta misma gestión.</div>
+            <div class="cgrid" style="margin-top:10px">
+              ${fSelectOpt('Resultado', 'gs-resolution-kind', [['','— Selecciona el resultado —']].concat(Object.entries(RESOLUTION_LABELS)),resolutionKind)}
+              ${fSelectOpt('Póliza del resultado', 'gs-resolution-policy', [['','— Selecciona la póliza confirmada —']].concat(resultPolicies.map(p=>[p.id,(p.numero||'Póliza')+' · '+(p.vigenciaInicio||'')+' / '+(p.vigenciaFin||'')])),resultPolicyId)}
+              ${!resolutionKind?fSelectOpt('Gestión de la operación confirmada', 'gs-resolution-management', [['','— Selecciona si corresponde —']].concat(resultManagements.map(x=>[x.id,x.titulo||x.tipo||'Operación'])), ''):''}
+            </div>
+            <label class="ce-l" style="margin-top:10px">Resultado / respuesta registrada *<textarea id="gs-result" class="o-sel" rows="3" placeholder="Qué se realizó, resultado y soporte de la respuesta…">${U.esc(g.resultado||'')}</textarea></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${resolutionKind?'<button type="button" class="btn ghost" data-gact="operacion">Ejecutar / registrar operación</button>':''}<button type="button" class="btn ghost" data-gact="cancelacion" style="display:none">Registrar cancelación efectiva</button><button type="button" class="btn primary" data-gact="resolver">Confirmar resultado y resolver</button></div>
+            <div id="gs-resolution-status" class="muted" role="status" aria-live="polite"></div>`}
           </div>
           <div class="ciclo-sec">
             <div class="ciclo-sec-t">Checklist <span class="muted">· ${done}/${tot}</span></div>
@@ -909,7 +971,8 @@ Orbit.ciclo = (function () {
           <div class="ciclo-sec">
             <div class="ciclo-sec-t">Acciones</div>
             <div class="ciclo-actions">
-              ${g.estado !== 'Resuelta' ? '<button class="btn primary" data-gact="resolver">✓ Marcar resuelta</button>' : '<button class="btn ghost" data-gact="reabrir">↺ Reabrir</button>'}
+              ${g.estado === 'Resuelta'&&!resolutionKind&&!proof?.policyMutationClaimed ? '<button class="btn ghost" data-gact="reabrir">↺ Reabrir</button>' : ''}
+              ${(proof&&proof.policyId)||g.polizaId?'<button class="btn ghost" data-gact="poliza">Ver póliza vinculada</button>':''}
               ${cli ? `<button class="btn ghost" data-gact="cliente">🧑‍💼 Ver cliente</button>` : ''}
               <button class="btn ghost" data-gact="archivar">📦 Archivar</button>
             </div>
@@ -925,6 +988,18 @@ Orbit.ciclo = (function () {
         <div style="display:flex;gap:8px">${Orbit.recordDelete && Orbit.recordDelete.can("gestiones", g) ? '<button type="button" class="btn ghost" data-gact="eliminar" aria-label="Eliminar gestión operativa" style="color:var(--danger,var(--red))">Eliminar</button>' : ''}<button class="btn ghost" data-close>Cerrar</button><button class="btn primary" id="gs-save">Guardar cambios</button></div>
       </div>`;
     const back = modal(html, 820);
+    back.dataset.gestionId=id;
+    const resolutionValues=()=>({resultado:(back.querySelector('#gs-result')||{}).value||'',resolutionRequest:{
+      kind:resolutionKind||(back.querySelector('#gs-resolution-kind')||{}).value||'',
+      policyId:(back.querySelector('#gs-resolution-policy')||{}).value||'',
+      operationManagementId:resolutionKind?id:(back.querySelector('#gs-resolution-management')||{}).value||''}});
+    const resolutionSelect=back.querySelector('#gs-resolution-kind');
+    const setResolutionVisibility=()=>{
+      const kind=resolutionKind||(resolutionSelect||{}).value||'';
+      for(const key of ['gs-resolution-policy','gs-resolution-management']){const el=back.querySelector('#'+key);if(el)el.closest('label').style.display=kind&&!['administrative','claim_followup','issuance_terminal'].includes(kind)?'':'none';}
+      const cancellation=back.querySelector('[data-gact="cancelacion"]');if(cancellation)cancellation.style.display=kind==='cancellation'&&g.polizaId?'':'none';
+    };
+    if(resolutionSelect){resolutionSelect.disabled=!!resolutionKind;resolutionSelect.addEventListener('change',setResolutionVisibility);setResolutionVisibility();}
     back.querySelectorAll('[data-gdoc]').forEach(btn => btn.addEventListener('click', () => openGestionDocument((g.adjuntos || [])[+btn.dataset.gdoc], g.id)));
     back.querySelectorAll('[data-collab-doc]').forEach(btn=>btn.addEventListener('click',async(e)=>{
       e.preventDefault();e.stopPropagation();
@@ -951,7 +1026,7 @@ Orbit.ciclo = (function () {
         await S().updateDurable('gestiones',id,{comentarios:priorComments.concat([nextComment]),bitacora:priorBits.concat([nextBit]),actualizado:today()});
         const saved=S().get('gestiones',id),savedComment=[].concat(saved&&saved.comentarios||[]).find(x=>String(x&&x.eventId||'')===eventId);
         if(!saved||!savedComment)throw Error('OPS_MANAGEMENT_COLLAB_DURABLE_READBACK_REQUIRED');
-        U.toast('Comentario colaborativo registrado y confirmado.');openGestion(id);
+        U.toast('Comentario colaborativo registrado y confirmado.');Orbit.ciclo.openGestion(id);
       }catch(error){
         managementCommentAdd.disabled=false;managementCommentAdd.textContent=managementCommentAdd.dataset.originalLabel||'Registrar ahora';managementCommentAdd.removeAttribute('aria-busy');
         U.toast(collaborationErrorMessage(error));
@@ -1003,7 +1078,7 @@ Orbit.ciclo = (function () {
           status.textContent=failures.length+' archivo(s) requieren reintento. Se preservaron los confirmados.';
           U.toast('Documentos parcialmente confirmados en Drive. Revisa los pendientes.');
         } else { status.textContent='Archivos guardados y confirmados.'; U.toast('Documentos vinculados a la gestión.'); }
-        openGestion(id);
+        Orbit.ciclo.openGestion(id);
       }catch(error){
         status.textContent='No se pudo confirmar toda la operación. Verifica la ficha antes de reintentar.';
         uploadButton.disabled=false;
@@ -1017,7 +1092,7 @@ Orbit.ciclo = (function () {
         await S().updateDurable('gestiones', id, { checklist: g.checklist, bitacora: g.bitacora, actualizado: today() });
         const resp = S().get('asesores', g.asesorId), cl = S().get('clientes', g.clienteId);
         notify({ tipo: 'gestion', titulo: (next ? '✅ Checklist completado · ' : '↺ Checklist reabierto · ') + (item.t || g.titulo || g.tipo), detalle: cl ? cl.nombre : '', para: resp ? resp.nombre : '', tel: resp ? resp.telefono : '', email: resp ? resp.email : '' });
-        refresh(); openGestion(id);
+        refresh(); Orbit.ciclo.openGestion(id);
       } catch (error) {
         g.checklist[i].done = before; c.checked = before; c.disabled = false; U.toast('No se pudo guardar el cambio del checklist.');
       }
@@ -1026,12 +1101,22 @@ Orbit.ciclo = (function () {
     if (cadd) cadd.addEventListener('click', async () => {
       const v = back.querySelector('#gs-chk-new').value.trim(); if (!v) return;
       const prior = (g.checklist || []).slice(); g.checklist = prior.concat([{ t: v, done: false }]); cadd.disabled = true;
-      try { await S().updateDurable('gestiones', id, { checklist: g.checklist, actualizado: today() }); openGestion(id); }
+      try { await S().updateDurable('gestiones', id, { checklist: g.checklist, actualizado: today() }); Orbit.ciclo.openGestion(id); }
       catch (error) { g.checklist = prior; cadd.disabled = false; U.toast('No fue posible guardar el checklist.'); }
     });
     back.querySelectorAll('[data-gact]').forEach(b => b.addEventListener('click', async () => {
       const a = b.dataset.gact;
       if (a === 'cliente') { back.remove(); location.hash = '#/cliente360?c=' + g.clienteId; return; }
+      if(a==='poliza'){const pid=proof&&proof.policyId||g.polizaId;if(pid&&Orbit.modules.cliente360?.verPoliza){back.remove();Orbit.modules.cliente360.verPoliza(pid);}return;}
+      if(a==='operacion'){
+        if(!Orbit.managementWorkflow||!Orbit.managementWorkflow.canOpen(id))return U.toast('El flujo de esta operación no está disponible en tu alcance.');
+        if(resolutionKind==='endorsement'&&Orbit.managementWorkflow.openEndorsement)return Orbit.managementWorkflow.openEndorsement(id);
+        await Orbit.managementWorkflow.open(id);document.getElementById('ciclo-modal')?.querySelector('[data-workflow-v1201]')?.scrollIntoView({block:'start'});return;
+      }
+      if(a==='cancelacion'){
+        if(Orbit.modules.cliente360?.registrarCancelacionEfectiva&&g.polizaId)return Orbit.modules.cliente360.registrarCancelacionEfectiva(g.polizaId);
+        return U.toast('El formulario de cancelación no está disponible. La gestión sigue abierta.');
+      }
       if (b.disabled) return;
       if (a === 'eliminar') {
         if (!Orbit.recordDelete) { U.toast('Eliminación canónica no disponible.'); return; }
@@ -1049,15 +1134,16 @@ Orbit.ciclo = (function () {
       b.disabled = true;
       try {
         if (a === 'resolver') {
-          log(g, 'Estado', g.estado, 'Resuelta', 'manual');
-          await S().updateDurable('gestiones', id, { estado: 'Resuelta', bitacora: g.bitacora, actualizado: today() });
-          const cl = S().get('clientes', g.clienteId);
-          notify({ tipo: 'gestion', titulo: 'Gestión resuelta · ' + (g.titulo || g.tipo), detalle: cl ? cl.nombre : '', para: (ase || {}).nombre });
-          if (cl && Orbit.notify && /^(solicitud del cliente|portal del cliente)$/i.test(String(g.origen||'').trim())) Orbit.notify.pedir(cl.id, { tipo: 'Respuesta de gestión', icon: '✅', asunto: 'Actualización de tu gestión · ' + (g.tipo || ''), mensaje: 'Hola ' + cl.nombre + ', tu solicitud "' + (g.titulo || g.tipo) + '" ha sido resuelta. ' + (g.resultado ? g.resultado + ' ' : '') + 'Quedamos atentos a cualquier consulta.', onSent: () => openGestion(id) });
-          else openGestion(id);
+          const saved=await resolverGestion(id,resolutionValues()),cl=S().get('clientes',saved.clienteId);
+          notify({tipo:'gestion',titulo:'Gestión resuelta · '+(saved.titulo||saved.tipo),detalle:cl?cl.nombre:'',para:(ase||{}).nombre});
+          U.toast('Resultado confirmado y vinculado a la misma gestión.');
+          if(cl&&Orbit.notify&&/^(solicitud del cliente|portal del cliente)$/i.test(String(saved.origen||'').trim()))
+            Orbit.notify.pedir(cl.id,{tipo:'Respuesta de gestión',icon:'✅',asunto:'Actualización de tu gestión · '+(saved.tipo||''),
+              mensaje:'Hola '+cl.nombre+', tu solicitud "'+(saved.titulo||saved.tipo)+'" ha sido resuelta. '+saved.resultado+' Quedamos atentos a cualquier consulta.',onSent:()=>Orbit.ciclo.openGestion(id)});
+          else Orbit.ciclo.openGestion(id);
         } else if (a === 'reabrir') {
           await S().updateDurable('gestiones', id, { estado: 'Pendiente', actualizado: today() });
-          openGestion(id);
+          Orbit.ciclo.openGestion(id);
         } else if (a === 'archivar') {
           await S().updateDurable('gestiones', id, { archivado: true, actualizado: today() });
           back.remove();
@@ -1065,11 +1151,18 @@ Orbit.ciclo = (function () {
         refresh();
       } catch (error) {
         b.disabled = false;
-        U.toast('No fue posible confirmar la operación de la gestión.');
+        const message=a==='resolver'?resolutionErrorMessage(error):'No fue posible confirmar la operación de la gestión.';
+        const status=back.querySelector('#gs-resolution-status');if(status)status.textContent=message;U.toast(message);
       }
     }));
     back.querySelector('#gs-save').addEventListener('click', async () => {
       const v = sid => (back.querySelector('#' + sid) || {}).value;
+      if(v('gs-estado')==='Resuelta'&&g.estado!=='Resuelta'){
+        const save=back.querySelector('#gs-save');save.disabled=true;
+        try{await resolverGestion(id,resolutionValues());U.toast('Resultado confirmado y vinculado a la misma gestión.');refresh();await Orbit.ciclo.openGestion(id);}
+        catch(error){save.disabled=false;const message=resolutionErrorMessage(error),status=back.querySelector('#gs-resolution-status');if(status)status.textContent=message;U.toast(message);}
+        return;
+      }
       const nuevoAse = v('gs-ase'), nuevaNota = v('gs-nota');
       const cambioAse = nuevoAse && nuevoAse !== g.asesorId;
       const cambioNota = (nuevaNota || '') !== (g.nota || g.notas || '');
@@ -1152,6 +1245,8 @@ Orbit.ciclo = (function () {
     const sourceLabel = opts.desdeCliente ? 'Solicitud del cliente (Portal)' : (opts.origen === 'Ops' ? 'Nueva gestión · Ops' : 'Gestión operativa');
     const headerColor = opts.desdeCliente ? '#15803d,#0c5a2a' : '#1f3a5f,#142840';
     let pendingFiles = [];
+    const attemptedManagementId='ges'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    const canRecordCompleted=!opts.desdeCliente&&!opts.extraFields?.workflowType&&!opts.dynamicFields;
 
     const clientOptions = [['', '— Seleccionar cliente —']].concat(clientes.map(c => [c.id, c.nombre]));
     const managementLists = opsListas().filter(l => l.kind === 'gestion');
@@ -1168,6 +1263,10 @@ Orbit.ciclo = (function () {
         <div class="ciclo-h-act"><button class="imp-x" data-close>✕</button></div>
       </div>
       <div class="ciclo-create-body" style="padding:20px 22px;display:grid;gap:14px;max-height:72vh;overflow:auto">
+        ${canRecordCompleted?`<div class="ciclo-sec" style="margin:0">${fSelectOpt('Qué necesitas registrar','mg-mode',[
+          ['request','Solicitar una gestión pendiente'],['completed','Registrar gestión administrativa ya realizada']],'request')}
+          <label class="ce-l" style="margin-top:10px">Resultado de la gestión realizada<textarea id="mg-result" class="o-sel" rows="3" placeholder="Describe el trabajo realizado y su resultado verificable…"></textarea></label>
+          <div class="muted">Este registro administrativo no modifica la póliza. Las emisiones, renovaciones, endosos y cancelaciones se ejecutan desde su formulario y luego se vincula el resultado confirmado.</div></div>`:''}
         <div class="ciclo-sec" style="margin:0">
           <div class="ciclo-sec-t">Datos de la gestión</div>
           <div class="cgrid">
@@ -1308,7 +1407,10 @@ Orbit.ciclo = (function () {
       const invalidLink = linkLines.find(x => !/^https:\/\/[^\s]+$/i.test(x));
       if (invalidLink) return U.toast('Los enlaces documentales deben iniciar con https://');
 
-      const managementId = 'ges' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const recordCompleted=canRecordCompleted&&el('mg-mode')?.value==='completed';
+      const completedResult=String(el('mg-result')?.value||'').trim();
+      if(recordCompleted&&completedResult.length<5)return U.toast('Registra el resultado de la gestión ya realizada.');
+      const managementId = attemptedManagementId;
       let managementCommitted = false, confirmedGestion = null;
       const linkedDocs = linkLines.map((url, i) => ({
         nombre: 'Documento Drive ' + (i + 1),
@@ -1334,14 +1436,16 @@ Orbit.ciclo = (function () {
           opts.extraFields && typeof opts.extraFields === 'object' ? opts.extraFields : {},
           typeof opts.dynamicFields === 'function' ? (opts.dynamicFields({ clienteId, polizaId, tipo, lista, nota: noteValue }) || {}) : {}
         );
-        let gestion = await crearGestionDurable(Object.assign({}, extra, {
+        const existingManagement=S().get('gestiones',managementId);
+        if(existingManagement&&(existingManagement.clienteId!==clienteId||existingManagement.polizaId!==polizaId))throw Error('OPS_MANAGEMENT_RETRY_CONTEXT_CHANGED');
+        let gestion = existingManagement||await crearGestionDurable(Object.assign({}, extra, {
           id: managementId,
           lista, tipo, titulo: opts.titulo || tipo, clienteId, polizaId,
           asesorId: el('mg-ase').value || cli.asesorId || '',
           aseguradoraId: el('mg-asg').value || (pol ? pol.aseguradoraId : ''),
           ramo: pol ? pol.ramo : '',
           prioridad: el('mg-prio').value || 'Media',
-          estado: el('mg-estado').value || 'Pendiente',
+          estado: recordCompleted?'Pendiente':el('mg-estado').value || 'Pendiente',
           vence: el('mg-vence').value || inDays(7),
           proximaAccion: String(el('mg-prox').value || '').trim() || 'Pendiente de definir',
           nota: noteValue,
@@ -1396,6 +1500,8 @@ Orbit.ciclo = (function () {
           if (!gestion) throw new Error('OPS_MANAGEMENT_POST_DOCUMENT_READBACK_MISSING');
         }
 
+        if(recordCompleted&&!failed.length)gestion=await resolverGestion(managementId,{resultado:completedResult,
+          resolutionRequest:{kind:'administrative',policyId:'',operationManagementId:''}});
         // La actividad nace en la transacción durable del owner de Ops.
         // No escribirla de forma optimista ni ocultar un fallo de sincronización.
         const actividadCliente360Confirmada = !gestion.clienteId || !!gestion.actividadCliente360Id;
@@ -1409,13 +1515,13 @@ Orbit.ciclo = (function () {
         back.remove();
         refresh();
         if (failed.length) U.toast('Gestión creada. ' + failed.length + ' documento(s) no fueron confirmados por Drive; la gestión quedó marcada para completar.');
-        else U.toast('Gestión creada y confirmada en Ops.');
+        else U.toast(recordCompleted?'Gestión administrativa realizada, resultado confirmado en Ops.':'Gestión creada y confirmada en Ops.');
         if (!actividadCliente360Confirmada)
           U.toast('La gestión está guardada en Ops, pero la actividad vinculada en Cliente 360 aún no está confirmada por el servidor.');
         if (typeof opts.onCreated === 'function') {
           try { opts.onCreated(gestion); } catch (callbackError) { U.toast('La gestión quedó guardada, pero no se pudo completar la navegación posterior.'); }
         }
-        if (opts.openAfterCreate !== false) openGestion(managementId);
+        if (opts.openAfterCreate !== false) Orbit.ciclo.openGestion(managementId);
       } catch (error) {
         if (managementCommitted) {
           // Never invite a duplicate create after canonical server readback,

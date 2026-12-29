@@ -64,11 +64,13 @@ async function actorUat(browser,actor){
     ['update_business',business,'negocios']
   ];
   const requests=actions.map(([op,id])=>({op,id,rid:'i66liveqa_req_'+actor.role+'_'+op+'_'+suffix}));
+  const resolutionRequestId=requests.find(x=>x.op==='resolve_management').rid;
+  const resolutionActivityId='act_res_'+hash(TENANT+'|'+resolutionRequestId).slice(0,24);
   const artifacts=requests.flatMap(x=>{
     const e='evt_'+hash(TENANT+'|'+x.rid).slice(0,28);
     return[['workflowRequests',x.rid,x.id],['workflowEvents',e,x.id],['notificationOutbox',e,x.id]];
   });
-  const targets=[['gestiones',management],['negocios',business],['tareas',task]];
+  const targets=[['gestiones',management],['negocios',business],['tareas',task],['actividades',resolutionActivityId]];
   const context=await browser.newContext({viewport:{width:1280,height:850}});
   try{
     for(const [c,id] of targets)assert.equal((await items(c,id).get()).exists,false,'I66_LIVE_SYNTHETIC_TARGET_COLLISION');
@@ -120,7 +122,17 @@ async function actorUat(browser,actor){
     assert.ok(um.ok&&um.canonicalReadback,'I66_LIVE_SIGNED_UPDATE_OPS_FAILED_'+actor.role);
     const rm=await workflow('resolve_management',management,{id:management,pais:'GT',resultado:'Resuelta QA'});
     assert.ok(rm.ok&&rm.canonicalReadback,'I66_LIVE_SIGNED_RESOLVE_OPS_FAILED_'+actor.role);
+    assert.ok(rm.resolutionReadback?.verified===true&&rm.resolutionReadback.activityExists===true&&
+      rm.resolutionReadback.kind==='administrative'&&rm.resolutionReadback.policyMutationClaimed===false&&
+      rm.resolutionReadback.managementId===management&&rm.resolutionReadback.actorUid===actor.uid&&
+      rm.resolutionReadback.requestId===resolutionRequestId&&rm.resolutionReadback.activityId===resolutionActivityId,
+      'I66_LIVE_SIGNED_RESOLUTION_PROOF_REQUIRED_'+actor.role);
     assert.equal((await items('gestiones',management).get()).data()?.estado,'Resuelta');
+    assert.equal((await items('gestiones',management).get()).data()?.resolution?.activityId,resolutionActivityId);
+    const resolvedActivity=(await items('actividades',resolutionActivityId).get()).data()||{};
+    assert.ok(resolvedActivity.gestionId===management&&resolvedActivity.operationId===resolutionRequestId&&
+      resolvedActivity.createdByUid===actor.uid&&resolvedActivity.policyMutationClaimed===false,
+      'I66_LIVE_SIGNED_RESOLUTION_ACTIVITY_REQUIRED_'+actor.role);
     const b=await workflow('create_business',business,{id:business,nombre:testName,tipo:'Persona',pais:'GT',moneda:'GTQ',
       asesorId:ghost,etapa:'nuevo',origen:'Plataforma',email:'',telefono:'',primaEst:0});
     assert.ok(b.ok&&b.canonicalReadback,'I66_LIVE_SIGNED_CREATE_LEAD_FAILED_'+actor.role);
@@ -179,6 +191,8 @@ async function actorUat(browser,actor){
     const after=await page.evaluate(async()=>{const p=Orbit.productRuntimeBrowserProvidersP0;await p.initialize();const u=await p.waitForUser();return{uid:u?.uid,started:(await Orbit.productAppP0.activate())?.started===true};});
     assert.ok(after.started&&after.uid===actor.uid,'I66_LIVE_SIGNED_RELOAD_SESSION_HOLD_'+actor.role);
     assert.equal((await items('gestiones',management).get()).data()?.estado,'Resuelta');
+    assert.equal((await items('gestiones',management).get()).data()?.resolution?.activityId,resolutionActivityId);
+    assert.equal((await items('actividades',resolutionActivityId).get()).data()?.gestionId,management);
     assert.equal((await items('negocios',business).get()).data()?.nombre,testName+' actualizada');
     assert.equal((await items('tareas',task).get()).data()?.done,true);
     if(uiTaskId)assert.equal((await items('tareas',uiTaskId).get()).data()?.t,uiTaskTitle);
@@ -217,6 +231,8 @@ async function actorUat(browser,actor){
       assert.equal(d.id,id);assert.equal(d.tenantId,TENANT);assert.equal(d.pais,'GT');
       assert.ok(c==='tareas'?d.__syntheticQa===true&&d.ownerUid===actor.uid:
         d.createdByUid===actor.uid&&!d.clienteId&&!d.polizaId,'I66_LIVE_QA_RECORD_PROVENANCE_NOT_VALID');
+      if(c==='actividades')assert.ok(id===resolutionActivityId&&d.gestionId===management&&
+        d.operationId===resolutionRequestId&&d.policyMutationClaimed===false,'I66_LIVE_QA_RESOLUTION_PROVENANCE_NOT_VALID');
       await ref.delete({exists:true});assert.equal((await ref.get()).exists,false);
     }catch(e){failures.push('business_'+c+'_'+String(e.code||'GUARD'));}
     for(const [c,id,expectedEntity] of artifacts.slice().reverse())try{
