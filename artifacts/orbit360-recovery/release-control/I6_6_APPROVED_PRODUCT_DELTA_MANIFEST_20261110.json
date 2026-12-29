@@ -4920,6 +4920,37 @@
           "gitBlobSha": "f40bb626e753eaacc63089120ec18d28de3978ac"
         }
       ]
+    },
+    {
+      "id": "GI_GREENAPI_OUTBOX_CLAIM_20261229",
+      "approvedByDirection": false,
+      "sourceIntegrationAuthorized": true,
+      "sourceStatus": "ISOLATED_SOURCE_INTEGRATION_NOT_RELEASE_INPUT",
+      "scope": "Outbox claim safety only. No transport activation or release.",
+      "receipt": "artifacts/orbit360-recovery/release-control/GI_GREENAPI_OUTBOX_CLAIM_20261229.json",
+      "receiptGitBlobSha": "e56fd4c59cc47f8e0b793e26c6603d5684acfd57",
+      "paths": [
+        {
+          "path": "functions/greenapi-firebase-bridge.js",
+          "gitBlobSha": "b3b2c73ea80a9a181fd6aee8d80625c1fefc6ef3",
+          "replaces": {
+            "path": "functions/greenapi-firebase-bridge.js",
+            "priorGitBlobSha": "5ef0205765b77a5d16772dc17acf3f11c3cc6f28",
+            "priorChangeId": "I6_6_GREENAPI_DIRECT_WHATSAPP_GROUP_QA_DISABLED_P0"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-greenapi-firebase-emulated.test.cjs",
+          "gitBlobSha": "9fed4122ff79088e438ddaf0426e5d59f374445d",
+          "replaces": {
+            "path": "tools/gravicentra-i6-6-greenapi-firebase-emulated.test.cjs",
+            "priorGitBlobSha": "36006758d4de0265c11d863bf7ae030d8a613ad8",
+            "priorChangeId": "I6_6_GREENAPI_DIRECT_WHATSAPP_GROUP_QA_DISABLED_P0"
+          }
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {
