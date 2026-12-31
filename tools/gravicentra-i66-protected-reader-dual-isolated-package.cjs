@@ -12,7 +12,9 @@ const ENTRYPOINT="'use strict';\nconst r=require('./b4-003-scoped-policy-callabl
 // neither module exports or reaches a Firestore writer from this entrypoint.
 const MODULES=Object.freeze([...single.MODULES,
   'i66-conciliaciones-active-ledger-projection.js','cobros-ledger-contract.js',
-  'proposal-application-boundary.js','payment-inference-engine.js']);
+  'proposal-application-boundary.js','payment-inference-engine.js',
+  // Pure source-intake normalization required by three of the owners above.
+  'cobros-source-intake-v2.js']);
 const FILES=Object.freeze(['bootstrap.js','package.json','package-lock.json',...MODULES]);
 const EXTERNAL=new Set(['firebase-admin/app','firebase-admin/firestore','firebase-functions/v2/https','node:crypto']);
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
