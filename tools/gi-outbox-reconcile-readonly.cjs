@@ -2,6 +2,7 @@
 // Offline, metadata only. No SDK, network, payload, ack or replay capability.
 // Inputs are scoped native projections. Firestore timestamps use exact UTC
 // seconds + nanoseconds, never a rounded UI or business timestamp.
+const operationKey=value=>value.slice(0,80).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
 const tenant='alianzas-soluciones';
 const key=(...parts)=>JSON.stringify(parts);
 const id=s=>typeof s==='string' && s.trim()===s && s.length>0 && !s.includes('/');
@@ -22,7 +23,18 @@ function reconcile({messages,outbox,workflowEvents,reconciliationEvents,deliveri
  const claims=group(deliveries,d=>d.eventId);
  const deliveryIds=group(deliveries,d=>d.deliveryId);
  const indexByDelivery=group(receiptIndex,r=>r.deliveryId);
- const verifiedBusiness=new Set();
+ const verifiedBusiness=new Set(),boundGroupReceipts=new Set();
+ // A provider status is not evidence that this exact outbox version was sent.
+ // Count only group identities reconstructed from the existing delivery plan.
+ function matchGroupReceipt(o,d){
+  if(d.transport!=='greenapi'||d.requiresDeliveryReceipt!==true||o.status!=='pending_connection'||
+     !['operations','payments'].includes(d.routeKey)||! /^(?:[0-9]{10,}-[0-9]{5,}|[0-9]{15,})@g\.us$/.test(d.chatId))return false;
+  const operation=operationKey(o.operation);
+  if(!operation||operation!==d.operation)return false;
+  const material=[tenant,'GT',o.eventId,'whatsapp',d.routeKey,d.chatId,d.instanceId].join('|');
+  const deliveryId='gaw_'+require('node:crypto').createHash('sha256').update(material).digest('hex').slice(0,32);
+  return d.deliveryId===deliveryId;
+ }
  const uniqueClaims=group(deliveries,d=>d.providerIdMessage);
  const receipts=group(receiptIndex,r=>r.idMessage);
  const valid=r=>r?.tenantId===tenant&&r.pais==='GT';
@@ -53,6 +65,9 @@ function reconcile({messages,outbox,workflowEvents,reconciliationEvents,deliveri
    if(!r || only(indexByDelivery.get(d.deliveryId))!==r)return 'RECEIPT_UNPROVEN';
    if(only(uniqueClaims.get(d.providerIdMessage))!==d||!valid(r)||r.deliveryId!==d.deliveryId||r.chatId!==d.chatId||!id(r.instanceId)||r.instanceId!==d.instanceId)return 'RECEIPT_UNPROVEN';
    if(o.externalDeliveryAuthorized!==true||!Array.isArray(o.externalChannelsPendingConnection)||!o.externalChannelsPendingConnection.includes('whatsapp')||!id(d.routeKey)||d.routeKey!==o.externalRouteKey)return 'REVIEW_AUTHORIZATION';
+   if(r.eventId!=null&&r.eventId!==d.eventId||r.routeKey!=null&&r.routeKey!==d.routeKey)return 'RECEIPT_UNPROVEN';
+   if([d,r].some(row=>row.operation!=null&&row.operation!==operationKey(o.operation)))return 'OPERATION_CONFLICT';
+   if(['delivered','read'].includes(d.status)&&matchGroupReceipt(o,d))boundGroupReceipts.add(o.eventId);
    return ['sent','delivered','read','queued_provider','failed','suspended'].includes(d.status)?'PROVIDER_'+d.status.toUpperCase():'PRIOR_OR_UNCERTAIN';
   }
   if(o.externalDeliveryAuthorized===true)return 'AUTHORIZED_NO_RECEIPT';
@@ -67,7 +82,7 @@ function reconcile({messages,outbox,workflowEvents,reconciliationEvents,deliveri
   if(['PROVIDER_DELIVERED','PROVIDER_READ'].includes(status))providerEvents.add(batch[0].eventId);
  }
  return {expected,observations:messages.length,unidentified,distinctKeys:events.size,countDelta:events.size-expected,
-  businessKeys:business.size,verifiedBusinessKeys:verifiedBusiness.size,providerDeliveredEvents:providerEvents.size,counts,
+  businessKeys:business.size,verifiedBusinessKeys:verifiedBusiness.size,providerDeliveredEvents:providerEvents.size,groupReceiptIdentityMatches:boundGroupReceipts.size,counts,
   expiredCount:null,ackAuthorized:false,sendAuthorized:false,replayAuthorized:false,restore24hAuthorized:false};
 }
 module.exports={reconcile};
