@@ -197,9 +197,27 @@ function validateAccess(input){
   return{schemaVersion:'gravicentra-access-policy-v1',rolePermissions,roleScopes};
 }
 function cloneCatalogDefault(){return JSON.parse(JSON.stringify(CATALOG_DEFAULT));}
+function commercialPlans(values){
+ if(!Array.isArray(values)||values.length>300||values.some(v=>typeof v!=='string'||!v.trim()||v.length>160||v.includes('\0')))
+   throw new HttpsError('invalid-argument','Revisa la lista de planes comerciales.');
+ const normalized=unique(values);
+ if(normalized.length!==values.length)throw new HttpsError('invalid-argument','Hay planes comerciales repetidos.');
+ return normalized;
+}
+function checkCatalogPlans(data,next,previous){
+ const prior=previous?.planes??[];
+ if(!Array.isArray(prior))throw new HttpsError('failed-precondition','El catálogo requiere revisión.');
+ if(!Object.hasOwn(data.config||{},'planes'))return {...next,planes:prior};
+ const expected=data.expectedPlans;
+ // Earlier clients have no comparison token. They may only preserve the same plans.
+ if(JSON.stringify(expected===undefined?next.planes:expected)!==JSON.stringify(prior))
+   throw new HttpsError('aborted','Los planes cambiaron. Actualiza el catálogo antes de guardar.');
+ return next;
+}
 function validateCatalogs(input){
  input=input&&typeof input==='object'?input:{};const base=cloneCatalogDefault(),out={schemaVersion:'gravicentra-tenant-catalogs-v1'};
  const strList=(key,max=300)=>unique(input[key]==null?base[key]:input[key]).slice(0,max);
+ out.planes=commercialPlans(Object.hasOwn(input,'planes')?input.planes:[]);
  out.canales=strList('canales');out.productos=strList('productos');out.segmentos=strList('segmentos');out.prioridades=strList('prioridades');out.ramos=strList('ramos');
  const rp=input.ramosPais&&typeof input.ramosPais==='object'?input.ramosPais:base.ramosPais;out.ramosPais={};
  ['GT','CO'].forEach(country=>{const source=rp?.[country]&&typeof rp[country]==='object'?rp[country]:{};out.ramosPais[country]={};Object.entries(source).slice(0,100).forEach(([ramo,subs])=>{const k=text(ramo,160);if(k)out.ramosPais[country][k]=unique(subs).slice(0,200);});});
@@ -224,11 +242,13 @@ async function execute(request) {
   }
   const reason = text(data.reason || data.motivo, 1000);
   if (!reason) throw new HttpsError('invalid-argument', 'El motivo es obligatorio.');
-  const next = validate(domain, data.config || {});
-  const eventId = `cfg_${sha(`${authz.tenantId}|${domain}|${digest(next)}|${reason}`).slice(0, 28)}`;
+  const checked = validate(domain, data.config || {});
   return db.runTransaction(async tx => {
     const beforeSnap = await tx.get(ref);
     const before = beforeSnap.exists ? beforeSnap.data() : null;
+    const baseline=before;
+    const next=domain==='catalogs'?checkCatalogPlans(data,checked,baseline):checked;
+    const eventId = `cfg_${sha(`${authz.tenantId}|${domain}|${digest(next)}|${reason}`).slice(0, 28)}`;
     const stored = Object.assign({}, next, { tenantId: authz.tenantId, updatedAt: FieldValue.serverTimestamp(), updatedByUid: authz.actor.uid });
     tx.set(ref, stored, { merge: false });
     tx.set(eventRef(authz.tenantId, eventId), {
@@ -271,11 +291,13 @@ async function executePreview(request) {
   }
   const reason = text(data.reason || data.motivo, 1000);
   if (!reason) throw new HttpsError('invalid-argument', 'El motivo es obligatorio.');
-  const next = validate(domain, data.config || {});
-  const eventId = `uat_${sha(`${authz.tenantId}|${domain}|${digest(next)}|${reason}`).slice(0, 28)}`;
+  const checked = validate(domain, data.config || {});
   return db.runTransaction(async tx => {
     const beforeSnap = await tx.get(ref);
     const before = beforeSnap.exists ? beforeSnap.data() : null;
+    const baseline=domain==='catalogs'&&!before ? (await tx.get(configRef(authz.tenantId,domain))).data() : before;
+    const next=domain==='catalogs'?checkCatalogPlans(data,checked,baseline):checked;
+    const eventId = `uat_${sha(`${authz.tenantId}|${domain}|${digest(next)}|${reason}`).slice(0, 28)}`;
     const stored = Object.assign({}, next, {
       tenantId: authz.tenantId,
       previewIsolated: true,

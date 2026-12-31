@@ -1,0 +1,253 @@
+{
+  "id": "I6_6_GI_COMMERCIAL_OPERATIONS_20261230",
+  "parent": "153f7c0a177fb4975f2c259ec5b41a52deb2c0c7",
+  "ledger": "artifacts/orbit360-recovery/release-control/GI_FINDINGS_295_20261229_02.json",
+  "ledgerBlob": "ba27b3c127a173a51740b35c52c523e16f21a77e",
+  "previousDelta": {
+    "path": "artifacts/orbit360-recovery/release-control/GI_OPS_LEADS_QUALITY_RECEIPTS_20261230.json",
+    "blob": "96ba74bea33f4e20f4e1763c350fd154bfd13561"
+  },
+  "changes": [
+    {
+      "id": "B4-003-R20-Q03",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Independent provenance form and verified country evidence without field substitution",
+      "paths": [
+        "orbit360-platform/modules/calidad.js"
+      ],
+      "acceptance": "Edit canonical data and provenance actions have distinct truthful semantics or are consolidated."
+    },
+    {
+      "id": "B4-003-R20-V2-01-ACTION-QUEUE-RANK",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Number known unresolved events on visible unique opportunities after access and filters",
+      "paths": [
+        "orbit360-platform/core/ciclo.js",
+        "orbit360-platform/modules/ops.js",
+        "orbit360-platform/modules/leads.js"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    },
+    {
+      "id": "B4-003-R20-V2-02-ACTION-STATE-VISUAL",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Resolved, sent, pending verification and actionable states",
+      "paths": [
+        "orbit360-platform/core/ciclo.js",
+        "orbit360-platform/styles/infra.css"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    },
+    {
+      "id": "B4-003-R20-V2-03-CARD-OPEN-LATENCY",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Authorized first paint with cancel, concurrent roster and catalogs, recheck scope on return",
+      "paths": [
+        "orbit360-platform/core/ciclo.js"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    },
+    {
+      "id": "B4-003-R20-V2-06-INBOX-HEADER-ALIGNMENT",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Active count in drawer title; error and loading are not zero",
+      "paths": [
+        "orbit360-platform/index.html",
+        "orbit360-platform/styles/infra.css"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    },
+    {
+      "id": "B4-003-R20-V2-07-BUSINESS-MODAL-VISUAL",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Header, stepper, body and comment wrapping. Visual UAT required",
+      "paths": [
+        "orbit360-platform/styles/infra.css",
+        "orbit360-platform/core/ciclo.js"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    },
+    {
+      "id": "B4-003-R20-V2-09-INSURER-IMPORTER-TRUTHFULNESS",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "File analysis gated on content; manual archive explicit; no tariff or policy activation",
+      "paths": [
+        "orbit360-platform/core/importa.js"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    },
+    {
+      "id": "B3-CARRY-OPS-CATALOG-ADMIN-20260929",
+      "from": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "R16 tenant catalog ownership preserved. New plan persistence, CAS, explicit reload and isolation",
+      "paths": [
+        "functions/tenant-domain-config.js",
+        "orbit360-platform/core/tenant-domain-config-client.js",
+        "orbit360-platform/modules/configuracion.js",
+        "orbit360-platform/core/config.js"
+      ],
+      "acceptance": "CRUD/readback/reload"
+    },
+    {
+      "id": "B4-003-R20-V2-05-INBOX-ACTION-FEEDBACK",
+      "from": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "R21 action feedback integrated with independent acknowledgment, resolve and archive, stale session blocked",
+      "paths": [
+        "orbit360-platform/index.html",
+        "orbit360-platform/core/ciclo.js"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    }
+  ],
+  "counts": {
+    "PUBLICADO_EN_ALCANCE": 3,
+    "CODIGO_INTEGRACION_POR_ACREDITAR": 23,
+    "INTEGRADO_QA_PENDIENTE": 15,
+    "CERTIFICADO_PUBLICACION_PENDIENTE": 0,
+    "CORRECCION_PENDIENTE": 39,
+    "DEPENDENCIA": 82,
+    "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL": 132,
+    "NO_DEFECTO": 1
+  },
+  "additionalOutside295": [
+    {
+      "finding": "Commercial plans omitted from catalog validation during full replacement",
+      "status": "INTEGRADO_QA_PENDIENTE",
+      "historicalLoss": "UNKNOWN",
+      "recoveryAttempted": false
+    },
+    {
+      "finding": "Inbox rows survived invalid sessions and delayed routing could reach another session",
+      "status": "INTEGRADO_QA_PENDIENTE"
+    },
+    {
+      "finding": "Late catalog rendering can replace another module in the shared host",
+      "status": "INTEGRADO_QA_PENDIENTE"
+    }
+  ],
+  "provenance": {
+    "R16": "dcd545e14795e387a8f67130d5fa51aabfcd63ce",
+    "R21": "ba6c57c5b703329eea92be8d04b8e5074e7aae50",
+    "serverInbox": "5e5daeb9e3dee4ba806875a40068a2cb7adb4cfd"
+  },
+  "paths": [
+    {
+      "path": "orbit360-platform/core/importa.js",
+      "gitBlobSha": "15d814de99071bfeffd6bc80abca29948f633cfb",
+      "replaces": {
+        "path": "orbit360-platform/core/importa.js",
+        "priorGitBlobSha": "888aa5030af37b18f914aeb91c54a7a2f84ee1a2",
+        "priorChangeId": "I6_6_IMPORT_REVIEW_SOURCE_ROWS_ONLY_20261120"
+      }
+    },
+    {
+      "path": "orbit360-platform/core/ciclo.js",
+      "gitBlobSha": "2963b9de9cb7353ade26101bd9064a6df254c7ed",
+      "replaces": {
+        "path": "orbit360-platform/core/ciclo.js",
+        "priorGitBlobSha": "7eb664b3fd97166fcce0e8f3bb21ab5a2541c4e1",
+        "priorChangeId": "GI_OPS_LEADS_QUALITY_RECEIPTS_20261230"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/ops.js",
+      "gitBlobSha": "5923fe57baf85a799138c53aa671ef45c7dc761c",
+      "replaces": {
+        "path": "orbit360-platform/modules/ops.js",
+        "priorGitBlobSha": "491712ae4d04511f84d2d5bd083b66342b2e84a8",
+        "priorChangeId": "GI_OPS_LEADS_QUALITY_RECEIPTS_20261230"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/leads.js",
+      "gitBlobSha": "67101d7a46bc3d6bb2ced3bf207f335ba1e473bd",
+      "replaces": {
+        "path": "orbit360-platform/modules/leads.js",
+        "priorGitBlobSha": "093234ded9b27942fa9efc276de169ffff964470",
+        "priorChangeId": "GI_OPS_LEADS_QUALITY_RECEIPTS_20261230"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/calidad.js",
+      "gitBlobSha": "05dc63ab81da895e4658a3522fcf0ae7b9b77958",
+      "replaces": {
+        "path": "orbit360-platform/modules/calidad.js",
+        "priorGitBlobSha": "8b099acf3cc58d11ed4d47891d4b71b14b8ecb09",
+        "priorChangeId": "GI_OPS_LEADS_QUALITY_RECEIPTS_20261230"
+      }
+    },
+    {
+      "path": "orbit360-platform/index.html",
+      "gitBlobSha": "e0b67ef75f709599f77a7a05b65747dc946dfdad",
+      "replaces": {
+        "path": "orbit360-platform/index.html",
+        "priorGitBlobSha": "01292ff06c2784524970a21d1a076bfd504fa1fe",
+        "priorChangeId": "GI_SOURCE_COMPOSITION_20261229_02"
+      }
+    },
+    {
+      "path": "orbit360-platform/styles/infra.css",
+      "gitBlobSha": "dd6fd02917ed2d7f4c61d9ebfa4301881d1b3b22"
+    },
+    {
+      "path": "functions/tenant-domain-config.js",
+      "gitBlobSha": "086b5ec2c412fd30576fa6204a72d54364d601a7",
+      "replaces": {
+        "path": "functions/tenant-domain-config.js",
+        "priorGitBlobSha": "225014974d79cf4618f59918c3b8ee7afe12b215",
+        "priorChangeId": "I6_6_OWNER_APPROVED_SOURCE_LINEAGE_SUCCESSOR_20261119"
+      }
+    },
+    {
+      "path": "orbit360-platform/core/tenant-domain-config-client.js",
+      "gitBlobSha": "e335a916e7dfef30d36e6be68b2f2c1eee8c6fb4",
+      "replaces": {
+        "path": "orbit360-platform/core/tenant-domain-config-client.js",
+        "priorGitBlobSha": "6215c26fe5751cced5c8a1f5920599e48cea45da",
+        "priorChangeId": "I6_6_CROSS_MODULE_AUTHORIZED_READ_BULK_CLONE_PERFORMANCE_P0"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/configuracion.js",
+      "gitBlobSha": "38f08da2013bb68601ce28659659c8db077cf211"
+    },
+    {
+      "path": "orbit360-platform/core/config.js",
+      "gitBlobSha": "f11082cfb60e5de3ed41b147a286cd264ce37fb3"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs",
+      "gitBlobSha": "686ec02e609b7c62d7b7451eadff1fcc3851ae27"
+    },
+    {
+      "path": "tools/gravicentra-i6-6-gi-commercial-plans-roundtrip-20261230.test.cjs",
+      "gitBlobSha": "e278ed78442b3d8e3a9d4322a3c3456211e96a89"
+    }
+  ],
+  "regression": {
+    "mode": "Chromium offline fixtures and Node in-memory provider doubles",
+    "browserChecksPerWidth": 33,
+    "widths": [
+      390,
+      1366
+    ],
+    "catalogScenarios": 10,
+    "priorAffectedChecksPerWidth": 24,
+    "priorTestBlob": "1d89f08bb4d0c61cd2b08d45897d26d0176dee50",
+    "result": "PASS",
+    "limitations": "No native services or production writes. No Preview or UAT approval. Catalog server and consumers must be validated together. Reconcile independent protected candidates before release."
+  },
+  "releaseAuthorized": false,
+  "productionClosures": 0
+}

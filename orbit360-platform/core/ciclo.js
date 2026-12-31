@@ -423,8 +423,9 @@ Orbit.ciclo = (function () {
   function collaborationState(n,board){
     const comments=[].concat(n&&n.comentarios||[]),last=comments.length?comments[comments.length-1]:null,direction=collaborationOwner(n);
     const needed=board==='ops'?'operations':board==='leads'?'advisor':'';
-    const latestOther=comments.reduce((i,c,j)=>c&&c.direction&&c.direction!==needed?j:i,-1);
-    const directed=needed?comments.filter((c,i)=>i>latestOther&&c&&c.direction===needed):[];
+    const directionOf=c=>c && (c.direction || collaborationDirection(c.tipo));
+    const latestOther=comments.reduce((i,c,j)=>directionOf(c)&&directionOf(c)!==needed?j:i,-1);
+    const directed=needed?comments.filter((c,i)=>i>latestOther&&directionOf(c)===needed):[];
     const lookup=Orbit.sharedInboxState&&Orbit.sharedInboxState.lookup;
     const states=directed.map(c=>{
       const id=String(c.eventId||'').trim();
@@ -439,10 +440,18 @@ Orbit.ciclo = (function () {
     const lastDirected=directed.length?directed[directed.length-1]:last;
     return{last,direction,needsAction,sharedResolved,noticeKnown,ts:String(lastDirected&&lastDirected.ts||n&&n.actualizado||n&&n.creado||'')};
   }
-    function actionQueueRanks(board){
-    const rows=negocios({surface:board}).map(n=>({n,state:collaborationState(n,board)})).filter(x=>x.state.needsAction);
+  function actionQueueRanks(board,visible){
+    const records=visible || negocios({surface:board});
+    const unique=new Map();
+    for(const row of records){
+      if(!row?.id || unique.has(row.id))continue;
+      if(!visible && !Orbit.access?.canView?.('negocios',row,board))continue;
+      unique.set(row.id,row);
+    }
+    const rows=Array.from(unique.values(),n=>({n,state:collaborationState(n,board)}))
+      .filter(x=>x.state.needsAction && x.state.noticeKnown);
     rows.sort((a,b)=>String(a.state.ts||'').localeCompare(String(b.state.ts||''))||String(a.n.id||'').localeCompare(String(b.n.id||'')));
-    const out={};rows.forEach((x,i)=>{out[x.n.id]=i+1;});return out;
+    const out=Object.create(null);rows.forEach((x,i)=>{out[x.n.id]=i+1;});return out;
   }
   function cardNegocio(n, opts) {
     opts = opts || {};
@@ -453,14 +462,17 @@ Orbit.ciclo = (function () {
     const espejo = opts.espejo && collaborationOwner(n) !== 'advisor';
     const collab=collaborationState(n,opts.board),collabDirection=collab.direction,collabNeedsAction=collab.needsAction;
     const queueRank=Number(opts.actionRank)||0;
-    const collabLabel=!collabDirection?'':collabNeedsAction?('Acción requerida · #'+(queueRank||1)):(collabDirection==='advisor'?'Enviado al asesor':'Enviado a Operaciones');
-    const collabClass=collabNeedsAction?'collab-action':'collab-wait';
-    return `<div class="kcard ${espejo ? 'kcard-espejo' : ''}" data-neg="${n.id}">
+    const unconfirmed=collabNeedsAction && (!collab.noticeKnown || !queueRank);
+    const collabLabel=!collabDirection?'':collab.sharedResolved?'✓ Resuelta para todos':
+      unconfirmed?'Pendiente de confirmar':collabNeedsAction?'Acción requerida · #'+queueRank:
+      (collabDirection==='advisor'?'Enviado al asesor':'Enviado a Operaciones');
+    const collabClass=collab.sharedResolved?'collab-done':unconfirmed?'collab-unknown':collabNeedsAction?'collab-action':'collab-wait';
+    return `<div class="kcard ${espejo ? 'kcard-espejo' : ''}" data-neg="${U.esc(n.id)}">
       <div class="kcard-top">
         <span class="badge ${pr}">${U.esc(U.text(n.prioridad, 'Sin prioridad'))}</span>
         <span class="badge neutral">${U.esc(U.text(n.ramo, 'Sin ramo'))}</span>
         <span class="kflag" title="${U.esc(U.text(n.pais, 'Sin país'))}">${flag(n.pais)}</span>
-        ${opts.board === 'ops' && n.origen ? `<span class="badge info" title="Ingreso por ${n.origen}">${n.origen === 'Leads' ? '🎯' : n.origen === 'Solicitud del cliente' ? '🙋' : '🗂'} ${U.esc(U.text(n.origen, 'Sin origen'))}</span>` : ''}
+        ${opts.board === 'ops' && n.origen ? `<span class="badge info" title="Ingreso por ${U.esc(n.origen)}">${n.origen === 'Leads' ? '🎯' : n.origen === 'Solicitud del cliente' ? '🙋' : '🗂'} ${U.esc(U.text(n.origen, 'Sin origen'))}</span>` : ''}
         ${espejo ? `<span class="kmirror" title="Gestión operativa en curso por el equipo">🔗 en Ops</span>` : ''}
         ${n.cadenciaActiva ? `<span class="badge ok" title="Cadencia automática activa">🔁</span>` : ''}
         ${collabLabel ? `<span class="badge ${collabClass}" data-collab-state="${U.esc(collabDirection)}" data-collab-rank="${queueRank||0}">↔ ${U.esc(collabLabel)}</span>` : ''}
@@ -860,6 +872,14 @@ Orbit.ciclo = (function () {
     claim_followup:'Seguimiento de siniestro finalizado',issuance_terminal:'Solicitud de emisión cancelada o rechazada · sin nueva póliza',
     issuance:'Emisión confirmada',renewal:'Renovación confirmada',endorsement:'Endoso aplicado',cancellation:'Cancelación efectiva'};
   let gestionOpenSequence=0;
+  function cancelPendingGestion(){
+    ++gestionOpenSequence;
+    document.querySelector('#ciclo-modal[data-pending-gestion]')?.remove();
+  }
+  for(const event of ['orbit:auth','orbit:session','orbit:session:blocked','orbit:pais']){
+    document.addEventListener(event, cancelPendingGestion);
+  }
+  window.addEventListener('hashchange',cancelPendingGestion);
   function gestionResolutionKind(g){
     return({issuance_request:'issuance',renewal_proposals:'renewal',renewal_accepted:'renewal',
       endorsement_request:'endorsement',cancellation_request:'cancellation'})[g&&g.workflowType]||'';
@@ -890,16 +910,35 @@ Orbit.ciclo = (function () {
   }
   async function openGestion(id) {
     const opening=++gestionOpenSequence;
-    try{await Orbit.cat.ensure();}catch(error){U.toast('No fue posible confirmar los catálogos del tenant. La operación queda bloqueada.');return;}
-    if(opening!==gestionOpenSequence)return;
-    let g = S().get('gestiones', id); if (!g) return;
-    if(Orbit.access&&Orbit.access.canView&&!Orbit.access.canView('gestiones',g,'ops')){U.toast('Gestión fuera de tu alcance.');return;}
+    const scope=()=>[Orbit.auth?.productUser?.uid,Orbit.session?.rol?.(),Orbit.pais,location.hash].join('|');
+    const origin=scope();
+    const readable=()=> {
+      if(boardReadState('gestiones')!=='ready')return null;
+      const record=S().get('gestiones',id);
+      return record && Orbit.access?.canView?.('gestiones',record,'ops') ? record : null;
+    };
+    const first=readable();
+    if(!first){U.toast('No se pudo confirmar el acceso a la gestión.');return;}
+    const clientId=first.clienteId, country=S().get('clientes',clientId)?.pais||Orbit.pais;
+    const pending=modal('<div class="card pad" role="status" aria-live="polite"><b>'+U.esc(first.titulo||first.tipo||'Gestión operativa')+'</b><p>Confirmando catálogos y responsables.</p><button type="button" class="btn ghost" data-close>Cancelar</button></div>',440);
+    pending.dataset.pendingGestion='1';
+    let asesores,g;
+    try{
+      const values=await Promise.all([Orbit.cat.ensure(),assignableAdvisors(country)]);
+      if(!pending.isConnected || opening!==gestionOpenSequence || origin!==scope())return;
+      g=readable();
+      if(!g || g.clienteId!==clientId || (S().get('clientes',g.clienteId)?.pais||Orbit.pais)!==country){
+        U.toast('Cambió la gestión o su alcance. Vuelve a abrirla.');return;
+      }
+      asesores=values[1];
+    }catch(error){
+      if(pending.isConnected && origin===scope())U.toast('No fue posible confirmar los catálogos. La operación queda bloqueada.');
+      return;
+    }finally{pending.remove();}
     const cli = S().get('clientes', g.clienteId), ase = q.asesor(g.asesorId), asg = q.aseguradora(g.aseguradoraId);
-    const asesores = await assignableAdvisors((cli&&cli.pais)||Orbit.pais), asgs = S().all('aseguradoras');
-    if(opening!==gestionOpenSequence)return;
-    g=S().get('gestiones',id);if(!g)return;
-    if(Orbit.access&&Orbit.access.canView&&!Orbit.access.canView('gestiones',g,'ops'))return;
+    const asgs = S().all('aseguradoras');
     const Lcol = (opsListas().find(l => l.nombre === g.lista) || opsListas()[0]);
+    if(!Lcol){U.toast('No hay una lista operativa confirmada para esta gestión.');return;}
     const done = (g.checklist || []).filter(c => c.done).length, tot = (g.checklist || []).length;
     const pols = g.clienteId ? S().where('polizas', p => p.clienteId === g.clienteId) : [];
     const resolutionKind=gestionResolutionKind(g),proof=g.resolution&&g.resolution.verified===true?g.resolution:null;

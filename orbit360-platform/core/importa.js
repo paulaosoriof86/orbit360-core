@@ -246,6 +246,8 @@ Orbit.importa = (function () {
     return row?row[1]:'Otro/requiere clasificación';
   }
   async function analyzeInsurerSourceText(text,fileName){
+    const request=state, files=request.filesReal;
+    if(!String(text||'').trim()){request.insurerAnalysis=null;return null;}
     const raw=String(fileName||'')+'\n'+String(text||''),cat=insurerCatalogState();
     let ramo=exactCatalogMatch(raw,cat.ramos),productos=ramo&&Orbit.cat&&Orbit.cat.subramosDe?Orbit.cat.subramosDe(cat.country,ramo)||[]:cat.productos;
     if(!productos.length)productos=cat.productos||[];
@@ -263,6 +265,7 @@ Orbit.importa = (function () {
         const out=await Orbit.ia.complete(prompt),m=String(out).match(/\{[\s\S]*\}/);if(m){const ai=JSON.parse(m[0]),pick=(v,allowed)=>allowed.find(x=>norm(x)===norm(v))||'';category=pick(ai.category,Orbit.insurerSourceRegistry&&Orbit.insurerSourceRegistry.labels?Orbit.insurerSourceRegistry.labels():[])||category;ramo=pick(ai.ramo,cat.ramos)||ramo;let pRows=ramo&&Orbit.cat&&Orbit.cat.subramosDe?[...new Set([].concat(Orbit.cat.subramosDe(cat.country,ramo)||[]))]:productos;if(!pRows.length)pRows=cat.productos||[];producto=pick(ai.producto,pRows)||producto;plan=pick(ai.plan,cat.planes)||plan;version=clean(ai.version)||version;vigencia=clean(ai.vigencia)||vigencia;aiUsed=true;method='análisis del contenido + IA asistida';}
       }catch(e){}
     }
+    if(request!==state || request.filesReal!==files || request.closed)return null;
     state.insurerDocCategory=category||state.insurerDocCategory||'Otro/requiere clasificación';
     state.insurerDocRamo=ramo||state.insurerDocRamo||'';
     state.insurerDocProducto=producto||state.insurerDocProducto||'';
@@ -277,7 +280,13 @@ Orbit.importa = (function () {
 
   /* Procesa texto de documento: intenta IA, si no, heurística. (async) */
   async function procesarTexto(text) {
-    if(state.kind==='docs-aseguradora'){showLoading('🧠 Analizando y clasificando la fuente…');try{await analyzeInsurerSourceText(text,state.files&&state.files[0]);}finally{state.processing=null;state.step=2;paint();}return;}
+    if(state.kind==='docs-aseguradora'){
+      const owner=state, files=state.filesReal;
+      showLoading('Analizando el contenido de la fuente…');
+      try{await analyzeInsurerSourceText(text,state.files?.[0]);}
+      finally{if(owner===state && owner.filesReal===files && !owner.closed){state.processing=null;state.step=2;paint();}}
+      return;
+    }
     showLoading('🧠 Extracción inteligente con IA…');
     let parsed = null;
     try { parsed = await aiExtract(text, state.kind); } catch (e) { parsed = null; }
@@ -900,7 +909,7 @@ Orbit.importa = (function () {
     'facturas': { crea: ['facturas'], label: ['Facturas'], no: ['Clientes', 'Pólizas', 'Cobros'] },
     'documentos': { crea: ['parchesPendientes'], label: ['Propuestas de actualización del expediente (pendientes de aprobación)'], no: ['Clientes directos', 'Pólizas directas', 'Cobros'] },
     'calendario-marketing': { crea: ['contenidos'], label: ['Contenidos de marketing'], no: ['Datos operativos'] },
-    'docs-aseguradora': { crea: [], label: ['Documentos de aseguradora (solo almacenamiento)'], no: ['Clientes', 'Pólizas', 'Cobros', 'Tarifas sin validar'] }
+    'docs-aseguradora': { crea: [], label: ['Fuentes de aseguradora para revisión documental'], no: ['Clientes', 'Pólizas', 'Cobros', 'Tarifas sin validar'] }
   };
   function scopeBanner(kind) {
     const s = SCOPE[kind]; if (!s) return '';
@@ -967,6 +976,7 @@ Orbit.importa = (function () {
   function close() {
     if (isSourceIntake() && state.sourceIntakeController && state.sourceIntakeController.status().busy) { if (U.toast) U.toast('La fuente sigue esperando confirmación del servidor.'); return; }
     if (isSourceIntake() && state.sourceIntakeController) state.sourceIntakeController.dispose();
+    if(state)state.closed=true;
     document.getElementById('imp-back') && document.getElementById('imp-back').classList.remove('open');
     document.getElementById('imp-drawer') && document.getElementById('imp-drawer').classList.remove('open');
   }
@@ -976,7 +986,7 @@ Orbit.importa = (function () {
     const m = state.meta;
     const steps = state.kind === 'docs-aseguradora' ? ['Cargar archivo', 'Clasificar fuente', 'Guardar y vincular'] : isSourceIntake() ? ['Original documental', 'Revisar e ingresar fuente'] : ['Cargar archivo', 'Extracción inteligente', 'Confirmar'];
     dr.innerHTML = `<div class="imp-head">
-        <div><div class="imp-eyebrow">Importación inteligente</div>
+        <div><div class="imp-eyebrow">${state.kind==='docs-aseguradora'?'Gestión documental':state.modo==='documental'?'Archivo documental':'Importación inteligente'}</div>
         <div class="imp-title">${m.icon} ${U.esc(m.title)}</div></div>
         <button class="imp-x" id="imp-close">✕</button>
       </div>
@@ -1001,11 +1011,13 @@ Orbit.importa = (function () {
         <label class="btn ghost sm" style="margin-top:14px;cursor:pointer">Seleccionar archivo${state.multi ? 's' : ''}<input type="file" id="imp-file" ${state.multi ? 'multiple' : ''} style="display:none"></label>
         <div id="imp-files" class="imp-files"></div>
       </div>
-      <div class="imp-note">${state.modo === 'documental' ? '📁 Modo documental: el archivo se guardará en <b>Drive únicamente después de confirmar</b> y de recibir readback del proveedor documental. Si Drive no está conectado, la operación se bloquea sin falso éxito.' : '🧠 Modo inteligente: reconoce el formato, <b>extrae los datos y los mapea</b> a Orbit 360 (cruza y complementa sin duplicar). Para documentos de expediente, el archivo original también debe quedar confirmado en Drive.'}</div>`;
+      <div class="imp-note">${state.modo === 'documental' ? '📁 Modo documental: el archivo se guardará en <b>Drive únicamente después de confirmar</b> y de recibir readback del proveedor documental. Si Drive no está conectado, la operación se bloquea sin falso éxito.' : insurerSource?'La clasificación es una propuesta. Revisa el contenido antes de confirmar el archivo en Drive. No se aplican tarifas ni se crean pólizas.':'🧠 Modo inteligente: reconoce el formato, <b>extrae los datos y los mapea</b> a Orbit 360 (cruza y complementa sin duplicar). Para documentos de expediente, el archivo original también debe quedar confirmado en Drive.'}</div>`;
   }
   function canConfirmImport() {
     if (!(state.filesReal && state.filesReal.length)) return false;
-    if (state.modo === 'documental' || state.kind === 'docs-aseguradora') return true;
+    if(state.kind==='docs-aseguradora')return !state.closed && state.filesReal?.length===1 &&
+      (state.modo==='documental'||!!state.insurerAnalysis?.analyzedAt);
+    if (state.modo === 'documental') return true;
     const parsed = state.parsed;
     return Boolean(IMPORT_MAP[state.kind] && parsed && parsed.rows.length &&
       Object.keys(mapHeaders(state.kind, parsed.headers)).length);
@@ -1014,11 +1026,12 @@ Orbit.importa = (function () {
   function step2(m) {
     if (isSourceIntake()) return '<div data-source-intake-host role="status">Cargando revisión documental de conciliación…</div>';
     if (state.kind === 'docs-aseguradora') {
+      const analyzed=state.modo!=='documental' && !!state.insurerAnalysis?.analyzedAt;
       const insurerName=clean(state.scope&&state.scope.aseguradoraNombre)||'Aseguradora';
       const files=(state.files||[]).map(n=>'<span class="mail-chip">📎 '+U.esc(n)+'</span>').join('');
       return `${scopeBanner(state.kind)}
         <div class="card" data-insurer-source-classification="1" style="padding:14px">
-          <div style="font-family:var(--f-display);font-weight:800;font-size:14px">Fuente clasificada para ${U.esc(insurerName)}</div>
+          <div style="font-family:var(--f-display);font-weight:800;font-size:14px">Fuente para revisión · ${U.esc(insurerName)}</div>
           <div class="imp-files" style="margin-top:10px">${files}</div>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px">
             <div><span class="muted">Tipo de fuente</span><b style="display:block">${U.esc(state.insurerDocCategory||'Documento')}</b></div>
@@ -1027,9 +1040,9 @@ Orbit.importa = (function () {
             <div><span class="muted">Plan</span><b style="display:block">${U.esc(state.insurerDocPlan||'Sin plan específico / pendiente')}</b></div>
             <div><span class="muted">Versión</span><b style="display:block">${U.esc(state.insurerDocVersion||'Pendiente de clasificar')}</b></div>
             <div><span class="muted">Vigencia</span><b style="display:block">${U.esc(state.insurerDocVigencia||'Pendiente de clasificar')}</b></div>
-            <div><span class="muted">Cómo se analizó</span><b style="display:block">${U.esc(state.insurerAnalysis&&state.insurerAnalysis.method|| (state.modo==='documental'?'Sin análisis':'Análisis del contenido'))}</b></div>
+            <div><span class="muted">Cómo se analizó</span><b style="display:block">${U.esc(analyzed?state.insurerAnalysis.method:state.modo==='documental'?'Sin análisis':'Lectura no confirmada')}</b></div>
           </div>
-          <div class="cfg-note" style="margin-top:12px"><b>${state.modo==='documental'?'Archivo listo para guardar':'Análisis completado'}:</b> ${state.modo==='documental'?'se conservará en Drive sin interpretar su contenido.':'se leyó el contenido y se propuso la clasificación mostrada arriba. '+(state.insurerAnalysis&&state.insurerAnalysis.needsReview?'Ramo o producto todavía necesitan confirmación.':'La propuesta tiene dimensiones reconocidas para revisión.')} Al confirmar, el archivo quedará en Drive como <b>Documento recibido · requiere validación</b>. Ninguna tarifa se aplicará ni se habilitará automáticamente.</div>
+          <div class="cfg-note" role="status" style="margin-top:12px">${state.modo==='documental'?'Solo archivo. No se interpretó el contenido.':analyzed?'Se analizó el contenido. Confirma la clasificación propuesta.':'No se pudo verificar el contenido. Vuelve atrás para cambiar el archivo o elige Solo guardar.'} La vinculación requiere confirmación de Drive y revisión posterior. No se aplicarán tarifas automáticamente.</div>
         </div>`;
     }
     if (state.modo === 'documental') {
@@ -1182,7 +1195,7 @@ Orbit.importa = (function () {
   }
   function step3(m) {
     if (isSourceIntake()) return '<div data-source-intake-host role="status">Cargando revisión documental de conciliación…</div>';
-    const documentary = state.modo === 'documental';
+    const documentary = state.modo === 'documental'||state.kind==='docs-aseguradora';
     const clientDocument = state.kind === 'documentos' && state.scope && state.scope.cid;
     const filesCount = (state.filesReal || []).length;
     return `<div style="text-align:center;padding:24px 8px">
@@ -1343,7 +1356,12 @@ Orbit.importa = (function () {
     const fileInput = dr.querySelector('#imp-file');
     function readFiles(fileList) {
       const files = Array.from(fileList || []);
+      if(state.kind==='docs-aseguradora'){
+        if(files.length!==1){U.toast('Selecciona una fuente a la vez para verificar su clasificación.');return;}
+        state.insurerAnalysis=null;
+      }
       state.files = files.map(f => f.name);
+      const owner=state, current=()=>owner===state && !owner.closed && owner.filesReal===files;
       state.filesReal = files; state.parsed = null; state.processing = null;
       state.manualMap = null; state.detectedRates = null; state.aplicarTarifas = false;
       const fl = dr.querySelector('#imp-files');
@@ -1353,6 +1371,7 @@ Orbit.importa = (function () {
       if (isSourceIntake()) { state.step = 2; paint(); return; }
       const ext = (f0.name.split('.').pop() || '').toLowerCase();
       const goPreview = () => {
+        if(!current())return;
         state.processing = null;
         // Base de datos inicial: detectar a qué entidad corresponde el archivo por sus columnas
         if (state.kind === 'base-inicial' && state.parsed && state.parsed.headers && state.parsed.headers.length) {
@@ -1362,12 +1381,12 @@ Orbit.importa = (function () {
         }
         state.step = 2; paint();
       };
-      const fail = (why) => { state.parsed = null; state.processing = null; state.step = 2; paint(); if (why && Orbit.ui && Orbit.ui.toast) Orbit.ui.toast('⚠ ' + why); };
-      if (state.modo === 'documental') { setTimeout(() => { state.step = 2; paint(); }, 300); return; }
+      const fail = (why) => { if(!current())return;state.parsed = null; state.processing = null; state.step = 2; paint(); if (why && Orbit.ui && Orbit.ui.toast) Orbit.ui.toast('⚠ ' + why); };
+      if (state.modo === 'documental') { setTimeout(() => { if(current()){state.step = 2;paint();} }, 300); return; }
       // CSV / TSV / TXT
       if (ext === 'csv' || ext === 'tsv' || ext === 'txt') {
         const rd = new FileReader();
-        rd.onload = async () => { try { if(state.kind==='docs-aseguradora'){await analyzeInsurerSourceText(String(rd.result),f0.name);state.parsed=null;} else state.parsed = (ext === 'txt') ? textToParsed(String(rd.result), state.kind) : parseDelimited(String(rd.result)); } catch (err) { state.parsed = null; } goPreview(); };
+        rd.onload = async () => { if(!current())return;try { if(state.kind==='docs-aseguradora'){await analyzeInsurerSourceText(String(rd.result),f0.name);if(!current())return;state.parsed=null;} else state.parsed = (ext === 'txt') ? textToParsed(String(rd.result), state.kind) : parseDelimited(String(rd.result)); } catch (err) { state.parsed = null; } goPreview(); };
         rd.onerror = () => fail('No se pudo leer el archivo');
         rd.readAsText(f0); return;
       }
@@ -1377,6 +1396,7 @@ Orbit.importa = (function () {
         loadLib('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', 'XLSX').then(() => {
           const rd = new FileReader();
           rd.onload = async () => {
+            if(!current())return;
             try {
               const wb = XLSX.read(rd.result, { type: 'array' });
               // Multihoja con TRAZABILIDAD (P0-02): cada fila conserva hoja/país/moneda/periodo/bloque/fila.
@@ -1402,7 +1422,7 @@ Orbit.importa = (function () {
                 hojas.procesadas.push({ hoja: sn, filas: p.rows.length, pais: paisHoja || '—', moneda: monedaHoja || '—', periodo: periodoHoja || '—' });
               });
               state.hojas = hojas;
-              if(state.kind==='docs-aseguradora'){await analyzeInsurerSourceText(dump,f0.name);state.parsed=null;state.processing=null;state.step=2;paint();return;}
+              if(state.kind==='docs-aseguradora'){await analyzeInsurerSourceText(dump,f0.name);if(!current())return;state.parsed=null;state.processing=null;state.step=2;paint();return;}
               const parsedXls = { headers: headerRow || [], rows: combined };
               const mapped = Object.keys(mapHeaders(state.kind, parsedXls.headers)).length;
               if (mapped < 2 && Orbit.ia.disponible()) { showLoading('🧠 Extracción inteligente con IA…'); const ai = await aiExtract(dump, state.kind); state.parsed = ai || parsedXls; }
@@ -1424,6 +1444,7 @@ Orbit.importa = (function () {
             for (let i = 1; i <= pdf.numPages; i++) { const pg = await pdf.getPage(i); const tc = await pg.getTextContent(); txt += tc.items.map(it => it.str).join(' ') + '\n'; }
             if (txt.replace(/\s/g, '').length < 30) {
               // PDF escaneado (sin capa de texto) → OCR por render de cada página
+              if(!current())return;
               showLoading('🔍 PDF escaneado · aplicando OCR…');
               const Tess = await loadLib('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js', 'Tesseract');
               let ocr = '';
@@ -1436,7 +1457,7 @@ Orbit.importa = (function () {
               }
               txt = ocr;
             }
-            await procesarTexto(txt);
+            if(current())await procesarTexto(txt);
           } catch (err) { fail('No se pudo leer el PDF. Probá modo documental.'); }
         }).catch(() => fail('No se pudo cargar el lector de PDF')); return;
       }
@@ -1444,14 +1465,14 @@ Orbit.importa = (function () {
       if (ext === 'docx' || ext === 'doc') {
         showLoading('📝 Leyendo Word…');
         loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', 'mammoth').then(async () => {
-          try { const buf = await f0.arrayBuffer(); const r = await mammoth.extractRawText({ arrayBuffer: buf }); await procesarTexto(r.value); } catch (err) { fail('No se pudo leer el Word'); }
+          try { const buf = await f0.arrayBuffer(); const r = await mammoth.extractRawText({ arrayBuffer: buf }); if(current())await procesarTexto(r.value); } catch (err) { fail('No se pudo leer el Word'); }
         }).catch(() => fail('No se pudo cargar el lector de Word')); return;
       }
       // IMAGEN (OCR)
       if (/^(png|jpe?g|webp|gif|bmp|tiff?)$/.test(ext)) {
         showLoading('🖼️ OCR de la imagen… (puede tardar unos segundos)');
         loadLib('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js', 'Tesseract').then(async () => {
-          try { const out = await Tesseract.recognize(f0, 'spa+eng'); if(state.kind==='docs-aseguradora')await procesarTexto(out.data.text);else{state.parsed = textToParsed(out.data.text, state.kind);goPreview();} } catch (err) { fail('No se pudo procesar la imagen'); }
+          try { const out = await Tesseract.recognize(f0, 'spa+eng'); if(!current())return;if(state.kind==='docs-aseguradora')await procesarTexto(out.data.text);else{state.parsed = textToParsed(out.data.text, state.kind);goPreview();} } catch (err) { fail('No se pudo procesar la imagen'); }
         }).catch(() => fail('No se pudo cargar el OCR')); return;
       }
       fail('Formato sin extracción disponible.');

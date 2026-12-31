@@ -38,7 +38,7 @@ Orbit.modules.ops = (function () {
     const status = {negocio:C().boardReadState('negocios'), gestion:C().boardReadState('gestiones')};
     const count = (kind, total) => status[kind] === 'ready' ? total : status[kind] === 'blocked' ? 'Sin acceso o error de lectura' : 'Cargando';
     let board = C().opsBoard();
-    const actionRanks=C().actionQueueRanks?C().actionQueueRanks('ops'):{};
+
     // A Leads handoff is an authorized collaboration event on the SAME negocio.
     // If the opportunity remains in a commercial stage, the regular Ops columns
     // do not include it. Project the pending handoff here without creating a
@@ -68,6 +68,8 @@ Orbit.modules.ops = (function () {
       board = board.map(col=>Object.assign({},col,{items:col.items.filter(matchesFilters)}));
       incoming=incoming.filter(matchesFilters);
     }
+    const queue=board.flatMap(col=>col.items.filter(it=>it.kind==='negocio').map(it=>it.rec));
+    const actionRanks=C().actionQueueRanks('ops',queue.concat(incoming.map(it=>it.rec)));
     // Cronograma's protected 'tareas' records are NOT gestiones. Project
     // their signed, country-scoped snapshot here without copying or converting
     // the underlying record; creation/completion retains one durable owner.

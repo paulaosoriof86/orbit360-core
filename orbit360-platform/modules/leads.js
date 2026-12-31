@@ -108,8 +108,9 @@ Orbit.modules.leads = (function () {
   }
 
   function draw() {
-    const board = C().leadsBoard();
-    const actionRanks=C().actionQueueRanks?C().actionQueueRanks('leads'):{};
+    const board = C().leadsBoard().map(col=>({...col,items:col.items.filter(it=>
+      Orbit.access?.canView?.('negocios',it.rec,'leads'))}));
+    const actionRanks=C().actionQueueRanks('leads',board.flatMap(col=>col.items.map(it=>it.rec)));
     const assignedManagement = C().gestiones({surface:'leads'}).filter(g =>
       C().collaborationOwner(g) === 'advisor' && g.estado !== 'Resuelta' &&
       Orbit.access && Orbit.access.canView && Orbit.access.canView('gestiones',g,'leads'));
