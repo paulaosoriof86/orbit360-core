@@ -6,7 +6,8 @@ No build, LIVE, IAM, rules, backend, claims or Git writes. No auto retry.
 Run --self-test without cloud access. Run --apply only under owner exclusivity
 and after confirming accumulated budget including this operation <= USD 1.
 """
-import argparse, concurrent.futures, datetime as dt, hashlib, io, json, os, pathlib, re, subprocess, sys, tarfile, tempfile, unittest, uuid
+import argparse, concurrent.futures, datetime as dt, hashlib, io, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, unittest, uuid
+from unittest import mock
 from urllib import request, error, parse
 
 SITE='ays-orbit-360-lab'
@@ -36,6 +37,7 @@ MANIFEST_HASH='358aa9894165db0b00bf93724514e26d2504882338f8420195826d8b9ca93ffe'
 HIST_RELEASE=TARGET+'/releases/1795982755272000'
 EXPIRY=dt.datetime(2027,1,5,6,0,0,tzinfo=dt.timezone.utc)
 BACKENDS=[('us-central1','orbit360productoperationalcommand'),('us-central1','orbit360cobrosreconciliationcommand'),('us-east1','orbit360scopedpolicyread'),('us-central1','orbit360opsleadscommand')]
+RESERVE=5*1024*1024
 HOST='https://firebasehosting.googleapis.com/v1beta1/'
 
 class Hold(RuntimeError): pass
@@ -144,7 +146,7 @@ def inactive():
 def prior_state():
     # Read-only reconciliation of earlier operator scripts and CD01 builds.
     home=pathlib.Path.home()
-    files=[p.name for d in ('.gi-preview-recovery-20261209','.gi-cd01-succession-20261212') if (home/d).is_dir() for p in sorted((home/d).iterdir())]
+    files=[p.name for d in ('.gi-preview-recovery-20261231','.gi-preview-recovery-20261209','.gi-cd01-succession-20261212') if (home/d).is_dir() for p in sorted((home/d).iterdir())]
     rows=json.loads(run('gcloud','builds','list','--region=global','--project='+SITE,'--filter=buildTriggerId=cecfc017-3cfd-4f0c-9e92-0526d23a4bb4','--limit=5','--format=json(id,status,createTime)'))
     return {'earlierOperatorFiles':files,'cd01Builds':rows}
 def backends():
@@ -172,13 +174,47 @@ def persist(folder,name,value):
         os.chmod(p,0o600);f.write(json.dumps(value,indent=2,sort_keys=True).encode()+b'\n');f.flush();os.fsync(f.fileno())
     return p
 
+def reserve(folder):
+    # Proves real writable room for receipts before any cloud write.
+    p=folder/('.space-check-'+uuid.uuid4().hex)
+    try:
+        with p.open('xb') as f:f.write(os.urandom(RESERVE));f.flush();os.fsync(f.fileno())
+    except OSError:raise Hold('HOME_DISK_FULL_NO_CLOUD_WRITE') from None
+    finally:
+        try:p.unlink()
+        except OSError:pass
+def disk_report(home):
+    # Read-only: sizes of the largest home entries, nothing is deleted.
+    try:
+        u=shutil.disk_usage(home)
+        rows=subprocess.run(['du','-xk','--max-depth=2','-a',str(home)],capture_output=True,timeout=120,check=False).stdout.decode('utf-8','replace').splitlines()
+        top=sorted(((int(k),n) for k,n in (x.split('\t',1) for x in rows)),reverse=True)[:20]
+        return {'freeBytes':u.free,'totalBytes':u.total,'largestKiB':top}
+    except Exception as e:return {'unavailable':type(e).__name__}
+def persist_after(folder,name,value,rec):
+    # After a cloud write a full disk must not leave the channel half done.
+    try:return persist(folder,name,value)
+    except OSError as e:
+        rec.setdefault('receiptFallbacks',[]).append({'name':name,'error':type(e).__name__,'sha256':sha(canonical(value))})
+        try:
+            alt=pathlib.Path(tempfile.mkdtemp(prefix='gi-preview-receipts-'));return persist(alt,name,value)
+        except OSError:return None
+
 def main(apply=False,operational_check=False):
     need(apply and operational_check,'OPERATOR_MUST_CONFIRM_EXCLUSIVITY_AND_BUDGET')
     need(now()+dt.timedelta(minutes=10)<EXPIRY,'WINDOW_TOO_SHORT_OR_EXPIRED')
+    os.environ['CLOUDSDK_CORE_DISABLE_FILE_LOGGING']='1'
+    folder=pathlib.Path.home()/'.gi-preview-recovery-20261231'
+    try:
+        try:folder.mkdir(mode=0o700,exist_ok=True)
+        except OSError:raise Hold('HOME_DISK_FULL_NO_CLOUD_WRITE') from None
+        reserve(folder)
+    except Hold:
+        print(json.dumps({'disk':disk_report(pathlib.Path.home())},indent=2));raise
     account=run('gcloud','auth','list','--filter=status:ACTIVE','--format=value(account)').decode().strip()
     need(sha(account.encode())==ACCOUNT_SHA256,'ACCOUNT_MISMATCH')
     token=run('gcloud','auth','print-access-token','--account='+account).decode().strip();need(bool(token),'AUTH_UNAVAILABLE')
-    client=Client(token); folder=pathlib.Path.home()/'.gi-preview-recovery-20261231';folder.mkdir(mode=0o700,exist_ok=True)
+    client=Client(token)
     attempt=folder/'write-intent.json'; rid=uuid.uuid4().hex
     rec={'kind':'GI_RETAINED_PREVIEW_RECOVERY_V1','authority':'Direction decision card 2026-12-31T21:03:45Z: transfer writer and reattach Preview once, 7 days, no LIVE','startedAt':now().isoformat(),'requestDigest':REQUEST_DIGEST,'target':TARGET,'version':VERSION,'expectedLive':LIVE,'historicalRelease':HIST_RELEASE,'archive':TAR_URI,'archiveSha256':TAR_HASH,'historicalProof':PROOF_URI,'historicalReadback':READBACK_URI,'historicalAfter':AFTER_URI,'buildsDispatched':0,'liveWrites':0,'status':'HOLD','operations':[]}
     try:
@@ -199,23 +235,23 @@ def main(apply=False,operational_check=False):
                 need(not attempt.exists(),'PRIOR_WRITE_INTENT_RECONCILE_NO_RETRY')
                 head_check();inactive();need(client.retained()==version_before,'VERSION_MOVED');need(client.target() is None and protected(client.channels())==base,'PREWRITE_FENCE')
                 need(client.call('GET',BASE+'/channels/live')==live_before and backends()==backend_before,'PROTECTED_PREWRITE_FENCE');need(now()+dt.timedelta(minutes=10)<EXPIRY,'WINDOW_PREWRITE')
-                persist(folder,'write-intent.json',dict(rec,action=action,attemptId=rid));rec['operations'].append('CHANNEL_CREATE_ATTEMPTED')
-                created=client.create();rec['operations'].append('CHANNEL_CREATE_ACK');persist(folder,'channel-created-'+rid+'.json',created)
+                reserve(folder);persist(folder,'write-intent.json',dict(rec,action=action,attemptId=rid));rec['operations'].append('CHANNEL_CREATE_ATTEMPTED')
+                created=client.create();rec['operations'].append('CHANNEL_CREATE_ACK');persist_after(folder,'channel-created-'+rid+'.json',created,rec)
                 need(created.get('name')==TARGET and origin_ok(created.get('url')),'CREATED_TARGET');need(version(created) is None,'CREATE_UNEXPECTED_RELEASE')
                 current=client.target();need(channel_identity(current)==channel_identity(created),'CREATE_READBACK');need(protected(client.channels())==base,'PROTECTED_AFTER_CREATE')
                 need(abs((timestamp(current['expireTime'])-timestamp(current['createTime'])).total_seconds()-TTL)<120,'TTL_NOT_7D')
                 head_check();inactive();need(client.target() is not None and channel_identity(client.target())==channel_identity(current),'TARGET_FENCE_BEFORE_LINK');need(protected(client.channels())==base and client.call('GET',BASE+'/channels/live')==live_before,'LIVE_FENCE_BEFORE_LINK');need(now()+dt.timedelta(minutes=5)<EXPIRY,'WINDOW_BEFORE_LINK');rec['operations'].append('LINK_ATTEMPTED')
-                released=client.link();rec['operations'].append('LINK_ACK');persist(folder,'release-created-'+rid+'.json',released);need(released.get('version',{}).get('name')==VERSION,'RELEASE_VERSION')
+                released=client.link();rec['operations'].append('LINK_ACK');persist_after(folder,'release-created-'+rid+'.json',released,rec);need(released.get('version',{}).get('name')==VERSION,'RELEASE_VERSION')
             # Existing exact target: readback only, no duplicate POST.
             target=client.target();need(choose(target)=='READBACK_ONLY','POST_TARGET');need(timestamp(target['expireTime'])>now()+dt.timedelta(minutes=5),'TARGET_EXPIRES_TOO_SOON');need(abs((timestamp(target['expireTime'])-timestamp(target['createTime'])).total_seconds()-TTL)<120,'TARGET_TTL_NOT_7D')
             new_origin=target['url'];rec.update(newOrigin=new_origin,newRelease=target['release']['name'],releaseTime=target['release'].get('releaseTime'),expireTime=target['expireTime'],action=action)
             need(client.retained()==version_before,'POST_VERSION_CHANGED')
             got=served(new_origin,rows);need(got==rows,'SERVED_MANIFEST')
-            inv_after=client.channels();persist(folder,'inventory-after-'+rid+'.json',inv_after);persist(folder,'served-readback-'+rid+'.json',{'origin':new_origin,'files':got,'manifestSha256':MANIFEST_HASH,'marker':marker});need(protected(inv_after)==base,'OTHER_CHANNELS_CHANGED');need(client.target()==target,'TARGET_CHANGED_AFTER_READBACK');need(client.call('GET',BASE+'/channels/live')==live_before,'LIVE_CHANGED');need(backends()==backend_before,'BACKEND_CHANGED');head_check()
+            inv_after=client.channels();persist_after(folder,'inventory-after-'+rid+'.json',inv_after,rec);persist_after(folder,'served-readback-'+rid+'.json',{'origin':new_origin,'files':got,'manifestSha256':MANIFEST_HASH,'marker':marker},rec);need(protected(inv_after)==base,'OTHER_CHANNELS_CHANGED');need(client.target()==target,'TARGET_CHANGED_AFTER_READBACK');need(client.call('GET',BASE+'/channels/live')==live_before,'LIVE_CHANGED');need(backends()==backend_before,'BACKEND_CHANGED');head_check()
             rec.update(servedFileCount=len(got),servedManifestRowsSha256=sha(canonical(got)),protectedAfterSha256=sha(canonical(protected(inv_after))),backendAfter=backend_before,liveMatch=True,originMatch=new_origin==ORIGIN,readback={'origin':new_origin,'files':len(got),'manifestSha256':MANIFEST_HASH,'marker':marker},status='PREVIEW_REATTACHMENT_READBACK_PASS' if new_origin==ORIGIN else 'PREVIEW_REATTACHMENT_READBACK_PASS_SUCCESSOR_ADMISSION_REQUIRED',certificationAccepted=False,productionAccepted=False,finishedAt=now().isoformat())
     except Exception as e:
         rec.update(status='HOLD_RECONCILE_NO_RETRY',reason=str(e) if isinstance(e,Hold) else type(e).__name__,finishedAt=now().isoformat())
-    path=persist(folder,'receipt-'+rid+'.json',rec);print(json.dumps(rec,indent=2));print('RECEIPT_FILE='+str(path));return 0 if rec['status'].startswith('PREVIEW_REATTACHMENT_READBACK_PASS') else 1
+    print(json.dumps(rec,indent=2),flush=True);path=persist_after(folder,'receipt-'+rid+'.json',rec,rec);print('RECEIPT_FILE='+str(path));return 0 if rec['status'].startswith('PREVIEW_REATTACHMENT_READBACK_PASS') else 1
 
 class Tests(unittest.TestCase):
     def target(self,v=VERSION):return {'name':TARGET,'url':ORIGIN,'release':{'version':{'name':v}}}
@@ -245,6 +281,18 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             persist(pathlib.Path(d),'x.json',{'a':1})
             with self.assertRaises(FileExistsError):persist(pathlib.Path(d),'x.json',{'a':2})
+    def test_reserve_ok_and_clean(self):
+        with tempfile.TemporaryDirectory() as d:
+            reserve(pathlib.Path(d));self.assertEqual(os.listdir(d),[])
+    def test_full_disk_before_write_holds(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch('os.fsync',side_effect=OSError(28,'full')):
+            with self.assertRaises(Hold):reserve(pathlib.Path(d))
+            self.assertEqual(os.listdir(d),[])
+    def test_full_disk_after_write_continues(self):
+        rec={}
+        with mock.patch(__name__+'.persist',side_effect=OSError(28,'full')):
+            self.assertIsNone(persist_after(pathlib.Path('/x'),'a.json',{'a':1},rec))
+        self.assertEqual(rec['receiptFallbacks'][0]['name'],'a.json')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--self-test',action='store_true');p.add_argument('--apply',action='store_true');p.add_argument('--owner-exclusive-budget-checked',action='store_true');a=p.parse_args()
