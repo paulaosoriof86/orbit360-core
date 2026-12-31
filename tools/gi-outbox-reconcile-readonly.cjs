@@ -20,6 +20,9 @@ function reconcile({messages,outbox,workflowEvents,reconciliationEvents,deliveri
  const sources={workflow:group(workflowEvents,e=>e.eventId),reconciliation:group(reconciliationEvents,e=>e.eventId)};
  const objects=group(entities,e=>key(e.entityType,e.entityId));
  const claims=group(deliveries,d=>d.eventId);
+ const deliveryIds=group(deliveries,d=>d.deliveryId);
+ const indexByDelivery=group(receiptIndex,r=>r.deliveryId);
+ const verifiedBusiness=new Set();
  const uniqueClaims=group(deliveries,d=>d.providerIdMessage);
  const receipts=group(receiptIndex,r=>r.idMessage);
  const valid=r=>r?.tenantId===tenant&&r.pais==='GT';
@@ -31,15 +34,23 @@ function reconcile({messages,outbox,workflowEvents,reconciliationEvents,deliveri
   if(!valid(o))return 'VERSION_UNPROVEN';
   const type=o.eventSource??'workflow';
   if(!Object.hasOwn(sources,type))return 'UNKNOWN_SOURCE';
+  // Contradictory metadata cannot serve as evidence, even when totals agree.
+  const otherSource=type==='workflow'?'reconciliation':'workflow';
+  if(sources[otherSource].has(o.eventId))return 'SOURCE_CONFLICT';
   const e=only(sources[type].get(o.eventId));
+  const contradicts=row=>['operation','entityType','entityId'].some(k=>row?.[k]!=null&&row[k]!==o[k]);
+  if(batch.some(contradicts)||contradicts(e))return 'ENTITY_CONFLICT';
   if(!id(o.operation)||!id(o.entityType)||!id(o.entityId)||e?.tenantId!==tenant||e.operation!==o.operation||
     (e.pais!=null&&e.pais!=='GT')||!valid(only(objects.get(key(o.entityType,o.entityId)))))return 'SOURCE_UNPROVEN';
   if(type==='reconciliation'&&(o.operation!=='report_advisor_payment'||e.managementId!==o.entityId||!id(o.receiptId)||e.receiptId!==o.receiptId))return 'FINANCIAL_MISMATCH';
+  verifiedBusiness.add(o.eventId);
   const ds=claims.get(o.eventId);
   if(ds){
    const d=only(ds);
    if(!valid(d)||!id(d.deliveryId)||!id(d.providerIdMessage)||!id(d.chatId))return 'PRIOR_OR_UNCERTAIN';
+   if(only(deliveryIds.get(d.deliveryId))!==d)return 'DELIVERY_ID_CONFLICT';
    const r=only(receipts.get(d.providerIdMessage));
+   if(!r || only(indexByDelivery.get(d.deliveryId))!==r)return 'RECEIPT_UNPROVEN';
    if(only(uniqueClaims.get(d.providerIdMessage))!==d||!valid(r)||r.deliveryId!==d.deliveryId||r.chatId!==d.chatId||!id(r.instanceId)||r.instanceId!==d.instanceId)return 'RECEIPT_UNPROVEN';
    if(o.externalDeliveryAuthorized!==true||!Array.isArray(o.externalChannelsPendingConnection)||!o.externalChannelsPendingConnection.includes('whatsapp')||!id(d.routeKey)||d.routeKey!==o.externalRouteKey)return 'REVIEW_AUTHORIZATION';
    return ['sent','delivered','read','queued_provider','failed','suspended'].includes(d.status)?'PROVIDER_'+d.status.toUpperCase():'PRIOR_OR_UNCERTAIN';
@@ -56,7 +67,7 @@ function reconcile({messages,outbox,workflowEvents,reconciliationEvents,deliveri
   if(['PROVIDER_DELIVERED','PROVIDER_READ'].includes(status))providerEvents.add(batch[0].eventId);
  }
  return {expected,observations:messages.length,unidentified,distinctKeys:events.size,countDelta:events.size-expected,
-  businessKeys:business.size,providerDeliveredEvents:providerEvents.size,counts,
+  businessKeys:business.size,verifiedBusinessKeys:verifiedBusiness.size,providerDeliveredEvents:providerEvents.size,counts,
   expiredCount:null,ackAuthorized:false,sendAuthorized:false,replayAuthorized:false,restore24hAuthorized:false};
 }
 module.exports={reconcile};

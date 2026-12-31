@@ -32,3 +32,25 @@ for(const [label,alter] of Object.entries({
  source:f=>f.workflowEvents=[],financial:f=>{f.outbox[0].eventSource='reconciliation';f.reconciliationEvents=f.workflowEvents},
  ambiguous:f=>f.deliveries.push({...f.deliveries[0],eventId:'e2'})
 }))test(label,()=>{const f=accepted();alter(f);assert.equal(reconcile(f).providerDeliveredEvents,0)});
+
+for (const [label,alter] of Object.entries({
+  duplicateDeliveryId:f=>f.deliveries.push({...f.deliveries[0],eventId:'different',providerIdMessage:'other'}),
+  aliasReceipt:f=>f.receiptIndex.push({...f.receiptIndex[0],idMessage:'other'}),
+  contradictoryEntity:f=>f.workflowEvents[0].entityId='different',
+  contradictoryType:f=>f.workflowEvents[0].entityType='different',
+  conflictingSource:f=>f.reconciliationEvents.push({...f.workflowEvents[0]}),
+  inconsistentOperation:f=>f.messages[0].operation='different'
+}))test('binding: '+label,()=>{
+  const f=accepted();alter(f);
+  const r=reconcile(f);
+  assert.equal(r.providerDeliveredEvents,0);
+  assert.equal(r.ackAuthorized||r.sendAuthorized||r.replayAuthorized||r.restore24hAuthorized,false);
+});
+test('binding: unknown version is not a verified business event',()=>{
+  const f=accepted();f.outbox=[];
+  const r=reconcile(f);assert.equal(r.businessKeys,1);assert.equal(r.verifiedBusinessKeys,0);
+});
+test('binding: consistent metadata has a single verified business event',()=>{
+  const f=accepted();Object.assign(f.workflowEvents[0],{entityId:'a',entityType:'t'});
+  const r=reconcile(f);assert.equal(r.verifiedBusinessKeys,1);assert.equal(r.providerDeliveredEvents,1);
+});
