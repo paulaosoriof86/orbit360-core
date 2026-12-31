@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "id": "editor-role-rehearsal",
+   "name": "mcr.microsoft.com/playwright:v1.63.0-noble",
+   "entrypoint": "bash",
+   "args": [
+    "-c",
+    "set -euo pipefail\numask 077\nmkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund --ignore-scripts playwright@1.63.0 >/dev/null\ngit init -q /tmp/repo && cd /tmp/repo\ngit remote add origin https://github.com/paulaosoriof86/orbit360-core.git\ngit fetch -q --depth=1 origin 7085f1d74a0439041a5ea5c496b6cb2565c0375d && git checkout -q --detach FETCH_HEAD\ntest \"$$(git rev-parse HEAD)\" = 7085f1d74a0439041a5ea5c496b6cb2565c0375d\nNODE_PATH=/tmp/pw/node_modules node tools/gravicentra-i66-insurer-editor-role-observer.cjs rehearsal\n"
+   ],
+   "env": [
+    "BUILD_ID=$BUILD_ID",
+    "GI_ROLE_QA_TARGET={\"previewUrl\":\"https://ays-orbit-360-lab--gi-i66-rc-e4-a04f3f676aba-pzihsfoo.web.app\",\"sourceSha\":\"70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271\",\"compositionTree\":\"f84889ce0c143e25eca48b2919e2b13da6a8c98f\",\"buildId\":\"gi-i66-70f5ea6ad1bf-f84889ce0c14\",\"artifactDigest\":\"sha256:042fdc0cfdf3813b91f779e36719171fc966da54cc39250ac63d0b7283912939\",\"hostingVersion\":\"sites/ays-orbit-360-lab/versions/af417d7dfa2e9358\",\"focalHosting\":{\"requestDigest\":\"a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880\"}}"
+   ],
+   "secretEnv": [
+    "GI_ROLE_QA_ACCOUNTS"
+   ]
+  }
+ ],
+ "availableSecrets": {
+  "secretManager": [
+   {
+    "versionName": "projects/ays-orbit-360-lab/secrets/gi-editor-role-qa-accounts/versions/1",
+    "env": "GI_ROLE_QA_ACCOUNTS"
+   }
+  ]
+ },
+ "serviceAccount": "projects/ays-orbit-360-lab/serviceAccounts/gi-editor-role-qa@ays-orbit-360-lab.iam.gserviceaccount.com",
+ "options": {
+  "logging": "CLOUD_LOGGING_ONLY"
+ },
+ "timeout": "1200s",
+ "tags": [
+  "gi-editor-role-qa"
+ ]
+}
