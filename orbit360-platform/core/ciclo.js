@@ -277,7 +277,10 @@ Orbit.ciclo = (function () {
   }
   const PROB = { nuevo: 10, contactado: 25, cotizando: 45, propuesta: 65, negociacion: 78, inspeccion: 85, emision: 92, emitido: 100, perdido: 0 };
 
-  function isoDate(value){ return /^\d{4}-\d{2}-\d{2}$/.test(String(value||'').trim()); }
+  function isoDate(value){ const day=String(value||'').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
+    const parsed=new Date(day+'T00:00:00Z');
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10)===day; }
   function emissionErrorMessage(error){
     const code=String(error&&(error.code||error.message)||'');
     if(/EMISSION_CLIENT_IDENTITY_AMBIGUOUS/i.test(code))return'Hay más de un cliente con ese correo o teléfono. Selecciona el cliente correcto antes de emitir.';
@@ -292,7 +295,7 @@ Orbit.ciclo = (function () {
     const numero=await U.prompt('Número de póliza emitida:',{title:'Confirmar emisión',ok:'Continuar'});if(numero===null)return null;
     const vigenciaInicio=await U.prompt('Inicio de vigencia (AAAA-MM-DD):',{title:'Confirmar emisión',ok:'Continuar'});if(vigenciaInicio===null)return null;
     const vigenciaFin=await U.prompt('Fin de vigencia (AAAA-MM-DD):',{title:'Confirmar emisión',ok:'Continuar'});if(vigenciaFin===null)return null;
-    if(!String(numero||'').trim()||!isoDate(vigenciaInicio)||!isoDate(vigenciaFin)||String(vigenciaInicio)>String(vigenciaFin))throw new Error('EMISSION_POLICY_DATA_REQUIRED');
+    if(!String(numero||'').trim()||!isoDate(vigenciaInicio)||!isoDate(vigenciaFin)||String(vigenciaInicio).trim()>String(vigenciaFin).trim())throw new Error('EMISSION_POLICY_DATA_REQUIRED');
     let vehicle=null;
     if(/auto|veh[ií]cul|moto/i.test(String(n&&n.ramo||''))){
       const placa=await U.prompt('Placa del vehículo (opcional; cancelar u omitir no crea vehículo):',{title:'Vincular vehículo',ok:'Continuar'});
@@ -301,41 +304,60 @@ Orbit.ciclo = (function () {
     return{emissionContract:{policy:{numero:String(numero).trim(),vigenciaInicio:String(vigenciaInicio).trim(),vigenciaFin:String(vigenciaFin).trim(),primaTotal:Number(n&&n.primaEst)||0},vehicle}};
   }
 
-  /** Mueve un negocio a otra etapa y espera commit/readback canónico. */
-  async function setEtapa(id, etapaId, transitionData) {
-    const n = S().get('negocios', id); if (!n || n.etapa === etapaId) return n;
-    if (!S().updateDurable) throw new Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
-    const de = n.etapa;
-    const patch = Object.assign({ etapa: etapaId, prob: PROB[etapaId], actualizado: today() },transitionData||{});
-    if(etapaId==='emitido'&&!patch.emissionContract){
-      const emission=await collectEmissionContract(n);
-      if(!emission)return n;
-      Object.assign(patch,emission);
-    }
-    // La cadencia se elige al CREAR el lead; moverlo a Propuesta no reanuda
-    // unilateralmente una cadencia que el usuario dejó desactivada.
-    log(n, 'Etapa', de, etapaId, 'manual');
-    patch.bitacora = n.bitacora;
-    await S().updateDurable('negocios', id, patch);
-    return S().get('negocios', id) || Object.assign({}, n, patch);
+  // All stage controls share one in-flight write per opportunity, including prompts.
+  const moving=new Set();
+  async function changeBusiness(id,action) {
+    const store=S(), n=store.get('negocios',id);
+    if(!n || !store.updateDurable)throw Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
+    const actor=currentUserIdentity().uid, country=Orbit.pais;
+    const sameContext=()=>store===S() && actor===currentUserIdentity().uid && country===Orbit.pais;
+    if(moving.has(id))throw Error('OPS_BUSINESS_IN_FLIGHT');
+    moving.add(id);
+    try{
+      const before=JSON.stringify([n.etapa,n.archivado,n.actualizado,n.bitacora]);
+      const draft={...n,bitacora:[...(n.bitacora||[])]};
+      const patch=await action(draft);
+      if(!patch)return n;
+      const current=store.get('negocios',id);
+      if(!sameContext()||!current||before!==JSON.stringify([current.etapa,current.archivado,current.actualizado,current.bitacora]))
+        throw Error('OPS_BUSINESS_CHANGED');
+      await store.updateDurable('negocios',id,{...patch,bitacora:draft.bitacora,actualizado:today()});
+      const after=sameContext()&&store.get('negocios',id);
+      if(!after || after.id!==id || (patch.etapa && after.etapa!==patch.etapa) ||
+         (patch.archivado && !after.archivado))throw Error('OPS_BUSINESS_READBACK_REQUIRED');
+      return after;
+    } finally {moving.delete(id);}
   }
 
-  /** Decisión en Cierre (Leads): pasa a Inspección o Emisión → reaparece en Ops. */
-  async function decidirCierre(id, dest) { return setEtapa(id, dest === 'inspeccion' ? 'inspeccion' : 'emision'); }
-
-  async function perder(id, motivo) {
-    const n = S().get('negocios', id); if (!n) return null;
-    if (!S().updateDurable) throw new Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
-    log(n, 'Resultado', n.etapa, 'Perdido' + (motivo ? ' · ' + motivo : ''), 'manual');
-    await S().updateDurable('negocios', id, { etapa: 'perdido', prob: 0, motivoPerdido: motivo || '', actualizado: today(), bitacora: n.bitacora });
-    return S().get('negocios', id);
+  function setEtapa(id, etapaId, transitionData) {
+    return changeBusiness(id,async n=>{
+      if(n.etapa===etapaId)return null;
+      if(!Object.prototype.hasOwnProperty.call(PROB,etapaId))throw Error('OPS_STAGE_INVALID');
+      const patch={...transitionData,etapa:etapaId,prob:PROB[etapaId]};
+      if(etapaId==='emitido'&&!patch.emissionContract){
+        const emission=await collectEmissionContract(n);
+        if(!emission)return null;
+        Object.assign(patch,emission);
+      }
+      log(n,'Etapa',n.etapa,etapaId,'manual');
+      return patch;
+    });
   }
-  async function archivar(id) {
-    const n = S().get('negocios', id); if (!n) return null;
-    if (!S().updateDurable) throw new Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
-    log(n, 'Archivo', '', 'Archivado', 'manual');
-    await S().updateDurable('negocios', id, { archivado: true, bitacora: n.bitacora, actualizado: today() });
-    return S().get('negocios', id);
+
+  async function decidirCierre(id,dest){return setEtapa(id,dest==='inspeccion'?'inspeccion':'emision');}
+  function perder(id,motivo){
+    return changeBusiness(id,n=>{
+      if(n.etapa==='perdido')return null;
+      log(n,'Resultado',n.etapa,'Perdido'+(motivo?' · '+motivo:''),'manual');
+      return {etapa:'perdido',prob:0,motivoPerdido:motivo||''};
+    });
+  }
+  function archivar(id){
+    return changeBusiness(id,n=>{
+      if(n.archivado)return null;
+      log(n,'Archivo','','Archivado','manual');
+      return {archivado:true};
+    });
   }
 
   /** Emisión productiva: el servidor canónico crea/vincula cliente y actividad de emisión. */

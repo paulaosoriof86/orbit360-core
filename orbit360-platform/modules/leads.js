@@ -9,19 +9,25 @@ window.Orbit = window.Orbit || {};
 Orbit.modules = Orbit.modules || {};
 Orbit.modules.leads = (function () {
   const U = Orbit.ui, K = Orbit.kit, C = () => Orbit.ciclo;
-  let host, unsub;
+  let host, unsub, observedStore;
 
   function render(h) {
+    if(unsub && observedStore!==Orbit.store){unsub();unsub=null;}
     host = h;
     draw();
     if (!unsub) {
-      const re = () => { if (Orbit.route && Orbit.route.key === 'leads' && document.body.contains(host)) draw(); };
-      const u1 = Orbit.store.on(re);
+      const source=observedStore=Orbit.store;
+      const re = () => {
+        if(source!==observedStore || Orbit.route?.key!=='leads' || !document.body.contains(host))return;
+        if(source!==Orbit.store){render(host);return;}
+        draw();
+      };
+      const u1 = source.on(re);
       const f = () => re();
       document.addEventListener('orbit:ciclo', f);
       document.addEventListener('orbit:pais', f);
       document.addEventListener('orbit:session', f);
-       document.addEventListener('orbit:inbox-state', f);
+      document.addEventListener('orbit:inbox-state', f);
       unsub = () => { u1(); document.removeEventListener('orbit:ciclo', f); document.removeEventListener('orbit:pais', f); document.removeEventListener('orbit:session', f); document.removeEventListener('orbit:inbox-state', f); };
       // Reconcile a server snapshot that could have arrived between first draw and subscription.
       Promise.resolve().then(re);
@@ -108,27 +114,28 @@ Orbit.modules.leads = (function () {
   }
 
   function draw() {
-    const board = C().leadsBoard().map(col=>({...col,items:col.items.filter(it=>
+    const state=C().boardReadState('negocios'),ready=state==='ready';
+    const board = !ready?[]:C().leadsBoard().map(col=>({...col,items:col.items.filter(it=>
       Orbit.access?.canView?.('negocios',it.rec,'leads'))}));
     const actionRanks=C().actionQueueRanks('leads',board.flatMap(col=>col.items.map(it=>it.rec)));
     const assignedManagement = C().gestiones({surface:'leads'}).filter(g =>
       C().collaborationOwner(g) === 'advisor' && g.estado !== 'Resuelta' &&
       Orbit.access && Orbit.access.canView && Orbit.access.canView('gestiones',g,'leads'));
-    const m = C().metricasLeads();
+    const m = ready && C().metricasLeads();
     const esAse = Orbit.session && Orbit.session.esAsesor && Orbit.session.esAsesor();
     host.innerHTML = `<div class="page">
       ${K.bannerFor('leads', `<button class="btn ghost" id="ld-lists">⚙ Listas</button><button class="btn primary" id="ld-new">+ Nuevo lead</button>`)}
-      ${K.kpis([
+      ${!ready ? '<section role="status" class="card pad">'+(state==='blocked'?'No se pudo confirmar la lectura de oportunidades.':'Cargando oportunidades…')+'</section>':K.kpis([
         { label: 'Leads activos', val: m.activos, color: 'var(--red)', foot: esAse ? 'tu pipeline' : 'en pipeline', onclick: 'location.hash=\'#/leads\'' },
         { label: 'Prima estimada', val: U.moneyShort(m.tot, Orbit.q.monedaPais()), color: 'var(--info)', foot: 'potencial', onclick: 'location.hash=\'#/leads\'' },
         { label: 'Pronóstico ponderado', val: U.moneyShort(m.pond, Orbit.q.monedaPais()), color: 'var(--ok)', foot: 'por probabilidad', footTone: 'up', onclick: 'location.hash=\'#/leads\'' },
         { label: 'Ganados (emitidos)', val: m.ganados, color: 'var(--warn)', foot: 'cierre del mes', onclick: 'location.hash=\'#/cliente360\'' }
       ])}
       ${assignedManagement.length ? `<section class="card pad" aria-label="Gestiones devueltas al asesor"><b>Gestiones devueltas al asesor · ${assignedManagement.length}</b><div class="kcol-body">${assignedManagement.map(g=>C().cardGestion(g)).join('')}</div></section>` : ''}
-      ${C().boardReadState('negocios')==='ready'?'<details class="card pad" id="ld-recover"><summary style="cursor:pointer">Oportunidades por recuperar</summary><section></section></details>':''}
+      ${ready?'<details class="card pad" id="ld-recover"><summary style="cursor:pointer">Oportunidades por recuperar</summary><section></section></details>':''}
       <div class="ops-legend">
         <span class="muted">🎯 Cadencia configurable desde la creación del lead · la entrega WA/correo requiere confirmación del proveedor · <span class="kmirror" style="position:static">🔗 en Ops</span> = el equipo lo está gestionando</span>
-        <span class="ops-sync">🔁 Sincronizado con Orbit Ops</span>
+        <span class="ops-sync">${ready&&C().boardReadState('gestiones')==='ready'?'Vinculado con Ops':'Sincronización por confirmar'}</span>
       </div>
       <div class="kanban">
         ${board.map(col => kcol(col, actionRanks)).join('')}

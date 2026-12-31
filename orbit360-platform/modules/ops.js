@@ -9,7 +9,7 @@ window.Orbit = window.Orbit || {};
 Orbit.modules = Orbit.modules || {};
 Orbit.modules.ops = (function () {
   const U = Orbit.ui, K = Orbit.kit, C = () => Orbit.ciclo;
-  let host, unsub;
+  let host, unsub, observedStore;
   const st = { q: '', fAseg: '', fAse: '', showAllTasks: false };
 
   function isAdvisor() {
@@ -17,16 +17,22 @@ Orbit.modules.ops = (function () {
   }
 
   function render(h) {
+    if(unsub && observedStore!==Orbit.store){unsub();unsub=null;}
     host = h;
     draw();
     if (!unsub) {
-      const re = () => { if (Orbit.route && Orbit.route.key === 'ops' && document.body.contains(host)) draw(); };
-      const u1 = Orbit.store.on(re);
+      const source=observedStore=Orbit.store;
+      const re = () => {
+        if(source!==observedStore || Orbit.route?.key!=='ops' || !document.body.contains(host))return;
+        if(source!==Orbit.store){render(host);return;}
+        draw();
+      };
+      const u1 = source.on(re);
       const f = () => re();
       document.addEventListener('orbit:ciclo', f);
       document.addEventListener('orbit:pais', f);
       document.addEventListener('orbit:session', f);
-       document.addEventListener('orbit:inbox-state', f);
+      document.addEventListener('orbit:inbox-state', f);
       unsub = () => { u1(); document.removeEventListener('orbit:ciclo', f); document.removeEventListener('orbit:pais', f); document.removeEventListener('orbit:session', f); document.removeEventListener('orbit:inbox-state', f); };
       // Reconcile a server snapshot that could have arrived between first draw and subscription.
       Promise.resolve().then(re);

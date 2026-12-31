@@ -13,7 +13,7 @@ Orbit.MODULE_TITLES = {
   inicio:        { icon: '🌅', title: 'Inicio', sub: 'Mi día', features: ['Metas del mes', 'Prioridades', 'Avance por asesor'] },
   cliente360:    { icon: '🧑‍💼', title: 'Cliente 360', sub: 'Base de asegurados', features: ['Expediente 360', 'Autogestionable', 'Importación inteligente'] },
   polizas:       { icon: '📑', title: 'Pólizas', sub: 'Cartera completa', features: ['Multi-aseguradora', 'Vigencias', 'Ramos y productos'] },
-  cobros:        { icon: '💳', title: 'Cobros', sub: 'Cartera y conciliación', features: ['Aging', 'Recibos', 'Conciliación pago↔póliza'] },
+  cobros:        { icon: '💳', title: 'Cobros', sub: 'Cartera y conciliación', features: ['Antigüedad de saldos', 'Recibos', 'Pagos por póliza'] },
   conciliaciones: { icon: '🔗', title: 'Conciliaciones', sub: 'Bandeja de propuestas', features: ['Score', 'Validación', 'No aplica pagos'] },
   renovaciones:  { icon: '🔄', title: 'Renovaciones', sub: 'Pipeline por vencer', features: ['90 días', 'Por urgencia', 'Gestión'] },
   cancelaciones: { icon: '✕', title: 'Cancelaciones', sub: 'Fuga de cartera', features: ['Motivos', 'Valor perdido', 'Tasa de fuga'] },

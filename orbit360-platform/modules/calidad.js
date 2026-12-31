@@ -36,6 +36,15 @@ Orbit.modules.calidad = (function () {
   function contactNumber(c){
     return [c.whatsapp,c.telefono].map(clean).find(v=>v!=='REQUIERE_VALIDACION' && /\d/.test(v)) || '';
   }
+  function contactTarget(c){
+    // A local telephone without a country cannot be used as an international destination.
+    const raw=clean(c.whatsapp);
+    if(!raw||raw==='REQUIERE_VALIDACION')return '';
+    const {code,number}=splitPhone(raw,c.pais);
+    if(!code || (!/^([+]|00)/.test(raw) && !validCountry(c.pais)))return '';
+    if(!['+502','+57','+1'].includes(code) && !/^(?:\+|00)/.test(raw))return '';
+    return combinePhone(code,number)?.slice(1)||'';
+  }
   function faltantes(c) {
     const f = [];
     const country = clean(c.pais).toUpperCase();
@@ -65,7 +74,7 @@ Orbit.modules.calidad = (function () {
   }
   function advisorOptions(clients) {
     const ids = Array.from(new Set(clients.map(c => c.asesorId).filter(Boolean)));
-    return ids.map(id => { const a = S().get('asesores', id) || {}; return { id, nombre: a.nombre || id }; }).sort((a,b) => a.nombre.localeCompare(b.nombre));
+    return ids.map(id => { const a = S().get('asesores', id) || {}; return { id, nombre: a.nombre && !/@/.test(a.nombre) && a.nombre!==id ? a.nombre : "Asesor sin nombre confirmado" }; }).sort((a,b) => a.nombre.localeCompare(b.nombre));
   }
   function financialIntegritySnapshot() {
     const store=S(), rm=Orbit.policyVehicleReadModelV1199c;
@@ -151,6 +160,11 @@ Orbit.modules.calidad = (function () {
   }
 
   function render(host) {
+    const signature=JSON.stringify([Orbit.auth?.productUser?.uid,Orbit.pais,A.dataScope?.('calidad'),Orbit.session?.rol?.()]);
+    if(st.signature!==signature){
+      clearTimeout(searchTimer);
+      Object.assign(st,{signature,q:'',pais:'',ffalta:'',soloVig:false,asesor:'',page:1});
+    }
     const clientsInScope = (S().all('clientes') || []).filter(inActiveCountry);
     const qaClientsExcluded = clientsInScope.filter(c => !commercialClient(c)).length;
     const clients = clientsInScope.filter(commercialClient);
@@ -170,12 +184,14 @@ Orbit.modules.calidad = (function () {
     const advisors = advisorOptions(clients);
     if (st.asesor && !advisors.some(a => a.id === st.asesor)) st.asesor = '';
     const query=fold(st.q);
+    const digits=/^[+0-9(). -]+$/.test(query)?query.replace(/\D/g,''):'';
+    const advisorNames=new Map(advisors.map(a=>[a.id,a.nombre]));
     const rows = all.filter(x => {
       if(st.soloVig&&!x.vig)return false;
       if(st.ffalta&&!x.f.some(f=>f.k===st.ffalta))return false;
       if(st.asesor&&x.c.asesorId!==st.asesor)return false;
       if(st.pais&&countryCode(x.c.pais)!==st.pais)return false;
-      if(query){const hay=fold([x.c.nombre,x.c.identificacion,x.c.documento,x.c.nit,x.c.dpi,x.c.email,x.c.telefono,x.c.whatsapp,x.c.ciudad,x.c.departamento,x.f.map(f=>f.label).join(' ')].join(' '));if(!hay.includes(query))return false;}
+      if(query){const hay=fold([x.c.nombre,advisorNames.get(x.c.asesorId),countryLabel(countryCode(x.c.pais)),x.c.identificacion,x.c.documento,x.c.nit,x.c.dpi,x.c.email,x.c.telefono,x.c.whatsapp,x.c.ciudad,x.c.departamento,x.f.map(f=>f.label).join(' ')].join(' '));if(!hay.includes(query)&&!(digits&&[x.c.telefono,x.c.whatsapp].some(v=>clean(v).replace(/\D/g,'').includes(digits))))return false;}
       return true;
     }).sort((a,b) => (b.vig - a.vig) || (Math.min(...a.f.map(f => f.pri)) - Math.min(...b.f.map(f => f.pri))));
     const pendingCountry = all.filter(x => x.f.some(f => f.k === 'pais')).length;
@@ -205,7 +221,7 @@ Orbit.modules.calidad = (function () {
       ${financialHealthHtml(financialIssues, clientsById, financialSnapshot.status)}
       <div class="card quality-workbench" data-quality-table-grammar="canonical" style="overflow:hidden">
         <div class="quality-section-head"><div><span class="quality-eyebrow">Calidad operativa</span><h3>Expedientes que requieren atención</h3><p>Corrige únicamente datos faltantes o inconsistentes con evidencia. Los casos determinísticos se agrupan para evitar trabajo manual repetitivo.</p></div></div><div class="quality-toolbar" style="display:flex;gap:10px;flex-wrap:wrap;padding:13px 14px;border-bottom:1px solid var(--line);align-items:center">
-          <div class="tb-search quality-search" data-quality-search="1"><span>⌕</span><input id="q-search" value="${U.esc(st.q)}" placeholder="Buscar cliente, documento, correo o teléfono" autocomplete="off"></div>
+          <div class="tb-search quality-search" data-quality-search="1"><span>⌕</span><input id="q-search" value="${U.esc(st.q)}" aria-label="Buscar expedientes" placeholder="Cliente, asesor, país, documento o contacto" autocomplete="off"></div>
           <select id="q-pais" class="o-sel"><option value="">Todos los países</option><option value="GT" ${st.pais==='GT'?'selected':''}>Guatemala</option><option value="CO" ${st.pais==='CO'?'selected':''}>Colombia</option></select>
           <label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer"><input type="checkbox" id="q-vig" ${st.soloVig ? 'checked' : ''} style="accent-color:var(--red)"> Solo con póliza vigente</label>
           <select id="q-falta" class="o-sel"><option value="">Falta cualquier dato</option>${[
@@ -213,18 +229,18 @@ Orbit.modules.calidad = (function () {
             ['departamento','Sin departamento'],['ciudad','Sin ciudad'],['direccion','Sin dirección'],['contactoPrincipal','Sin contacto principal'],['fechaNac','Sin fecha nac.']
           ].map(o => `<option value="${o[0]}" ${st.ffalta === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
           ${advisors.length > 1 && !ownScope ? `<select id="q-asesor" class="o-sel"><option value="">Todos los asesores</option>${advisors.map(a => `<option value="${U.esc(a.id)}" ${st.asesor === a.id ? 'selected' : ''}>${U.esc(a.nombre)}</option>`).join('')}</select>` : ''}
-          <span class="muted" style="margin-left:auto;font-size:12.5px">${rows.length} clientes${rows.length ? ' · mostrando ' + (pageStart + 1) + '–' + pageEnd : ''}</span>
+          <button type="button" id="q-reset" class="btn ghost sm">Limpiar filtros</button><span role="status" class="muted" style="margin-left:auto;font-size:12.5px">${rows.length} clientes${rows.length ? ' · mostrando ' + (pageStart + 1) + '–' + pageEnd : ''}</span>
         </div>
         <div class="quality-scroll-top" data-quality-scroll-top="1"><div></div></div>
-        <div class="quality-main-scroll" data-quality-scroll="1" data-quality-paged="true"><table class="tbl quality-main-table"><thead><tr><th>Cliente</th><th>Asesor</th><th>Faltan</th><th>País registrado</th><th>Cómo se determinó</th><th>Vigente</th><th>Medio de contacto</th><th>Acciones</th></tr></thead>
+        <div class="quality-main-scroll" role="region" aria-label="Expedientes y acciones" tabindex="0" data-quality-scroll="1" data-quality-paged="true"><table class="tbl quality-main-table"><thead><tr><th>Cliente</th><th>Asesor</th><th>Faltan</th><th>País registrado</th><th>Cómo se determinó</th><th>Vigente</th><th>Medio de contacto</th><th>Acciones</th></tr></thead>
           <tbody>${visibleRows.map(({ c, f, vig, evidence }) => {
-            const phone = contactNumber(c), wa = phone.replace(/[^0-9]/g, '');
-            const contacto = phone ? '<span class="badge ok">💬 WhatsApp disponible</span>' : c.email ? '<span class="badge info">✉ Correo disponible</span>' : '<span class="badge danger">Sin medio de contacto</span>';
+            const phone = contactNumber(c), wa = contactTarget(c);
+            const contacto = wa ? '<span class="badge ok">WhatsApp registrado</span>' : phone ? '<span class="badge info">Teléfono registrado · verificar WhatsApp</span>' : c.email ? '<span class="badge info">✉ Correo disponible</span>' : '<span class="badge danger">Sin medio de contacto</span>';
             const faltaTxt = f.sort((a,b) => a.pri - b.pri).map(x => `<span class="badge ${x.pri <= 2 ? 'danger' : x.pri <= 6 ? 'warn' : 'neutral'}">${x.label}</span>`).join(' ');
             const countryTxt=validCountry(c.pais)?'<span class="badge ok">'+U.esc(countryLabel(countryCode(c.pais)))+'</span>':'<span class="badge danger">Por validar</span>'; const provenance=c.calidad&&c.calidad.paisProvenance; const evidenceTxt=provenance&&provenance.mode?'<span class="badge ok">'+U.esc(provenance.mode==='USER_CONFIRMED'?'Confirmado manualmente':'Origen registrado')+'</span>':evidence&&evidence.conflict?'<span class="badge danger">Conflicto · revisar</span>':evidence&&evidence.suggestedCountry?`<span class="badge info">País propuesto: ${countryLabel(evidence.suggestedCountry)} · basado en ${evidence.sources.length} registro(s) vinculado(s)</span>`:'<span class="muted">Sin origen/evidencia registrada</span>'; const provenanceAction=!provenance?.mode&&validCountry(c.pais)?`<button class="btn ghost sm" style="margin-top:5px" onclick="event.stopPropagation();Orbit.modules.calidad.editarInline('${c.id}',{focus:'pais',forceProvenance:true})">Confirmar origen del país</button>`:'';
-            const accion = phone ? `<a class="btn ghost sm" style="color:#1f8a4c" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola ' + clean(c.nombre).split(' ')[0] + ', para mantener tu información al día necesitamos actualizar algunos datos. ¿Nos ayudás?')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬 Preparar WA</a>`
-              : `<button class="btn ghost sm" onclick="event.stopPropagation();Orbit.modules.calidad.editarInline('${c.id}',{focus:'telefono'})">Agregar teléfono / WhatsApp</button>`
-                + (c.email ? ` <button class="btn ghost sm" onclick="event.stopPropagation();window.__orbitCompose={para:'${U.esc(c.email)}',asunto:'Actualización de datos · ${U.esc(c.nombre)}',cuerpo:'',clienteId:'${c.id}',vinculo:{tipo:'cliente',id:'${c.id}',label:'${U.esc(c.nombre)}'}};location.hash='#/correo'">✉ Preparar correo</button>` : '');
+            const accion = wa ? `<a class="btn ghost sm" style="color:#1f8a4c" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola ' + clean(c.nombre).split(' ')[0] + ', para mantener tu información al día necesitamos actualizar algunos datos. ¿Nos ayudás?')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬 Preparar WA</a>`
+              : (phone ? '' : `<button class="btn ghost sm" onclick="event.stopPropagation();Orbit.modules.calidad.editarInline('${c.id}',{focus:'telefono'})">Agregar teléfono / WhatsApp</button>`)
+                + (c.email ? ` <button type="button" class="btn ghost sm" data-quality-mail="${U.esc(c.id)}">✉ Preparar correo</button>` : '');
             return `<tr class="clickable" data-quality-country="${U.esc(countryCode(c.pais))}" onclick="location.hash='#/cliente360?c=${c.id}&t=resumen'"><td data-label="Cliente">${financialClientCell(c,c.id)}</td><td data-label="Asesor">${K.asesorCell(c.asesorId)}</td><td data-label="Faltan">${faltaTxt}</td><td data-label="País">${countryTxt}</td><td data-label="Cómo se determinó">${evidenceTxt}${provenanceAction}</td><td data-label="Vigente">${vig ? '<span class="badge ok">Sí</span>' : '<span class="muted">Pendiente de pólizas / sin vigente</span>'}</td><td data-label="Medio de contacto">${contacto}</td><td data-label="Acciones" class="quality-actions"><button class="btn primary sm" onclick="event.stopPropagation();Orbit.modules.calidad.editarInline('${c.id}',{})">Completar faltantes</button> ${accion}</td></tr>`;
           }).join('') || `<tr><td colspan="8" class="muted" style="text-align:center;padding:30px">No hay expedientes incompletos con los filtros actuales.</td></tr>`}</tbody></table></div>
         ${rows.length > pageSize ? `<div data-quality-pagination="true" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line)"><button class="btn ghost sm" id="q-page-prev" ${st.page<=1?'disabled':''}>← Anterior</button><span class="muted" style="font-size:12px">Página ${st.page} de ${pageCount}</span><button class="btn ghost sm" id="q-page-next" ${st.page>=pageCount?'disabled':''}>Siguiente →</button></div>` : ''}
@@ -232,9 +248,37 @@ Orbit.modules.calidad = (function () {
       <div class="cfg-note" style="margin-top:14px">Prioridad: país/moneda › contacto › correo/documento › ubicación › datos complementarios. Completar vacíos no permite reasignar, fusionar, borrar ni modificar pólizas o cobros.</div>
     </div>`;
 
+    const renderedUid=Orbit.auth?.productUser?.uid;
+    host.querySelectorAll('[data-quality-mail]').forEach(button=>button.addEventListener('click',event=>{
+      event.stopPropagation();
+      const id=button.dataset.qualityMail, c=S().get('clientes',id);
+      if(renderedUid!==Orbit.auth?.productUser?.uid || !clientsById.has(id) ||
+         !commercialClient(c) || !inActiveCountry(c) || !clean(c.email))return;
+      window.__orbitCompose={para:c.email,asunto:'Actualización de datos · '+clean(c.nombre),cuerpo:'',
+        clienteId:id,vinculo:{tipo:'cliente',id,label:clean(c.nombre)}};
+      location.hash='#/correo';
+    }));
     const mainScroll=host.querySelector('[data-quality-scroll="1"]'),topScroll=host.querySelector('[data-quality-scroll-top="1"]');
     if(mainScroll&&topScroll){const spacer=topScroll.firstElementChild,syncWidth=()=>{if(spacer)spacer.style.width=mainScroll.scrollWidth+'px';};syncWidth();let lock=false;topScroll.addEventListener('scroll',()=>{if(lock)return;lock=true;mainScroll.scrollLeft=topScroll.scrollLeft;lock=false;});mainScroll.addEventListener('scroll',()=>{if(lock)return;lock=true;topScroll.scrollLeft=mainScroll.scrollLeft;lock=false;});setTimeout(syncWidth,0);}
-    const search=document.getElementById('q-search'); if(search)search.addEventListener('input',e=>{st.q=e.target.value;st.page=1;clearTimeout(searchTimer);searchTimer=setTimeout(()=>render(host),160);});
+    const search=host.querySelector('#q-search');
+    host.querySelector('#q-reset')?.addEventListener('click',()=>{
+      clearTimeout(searchTimer);
+      Object.assign(st,{q:'',pais:'',ffalta:'',soloVig:false,asesor:'',page:1});
+      render(host);
+      host.querySelector('#q-search')?.focus({preventScroll:true});
+    });
+    search?.addEventListener('input',e=>{
+      st.q=e.target.value;st.page=1;clearTimeout(searchTimer);
+      const uid=Orbit.auth?.productUser?.uid, route=Orbit.route?.key, country=Orbit.pais;
+      searchTimer=setTimeout(()=>{
+        if(!search.isConnected || !host.contains(search) || Orbit.route?.key!==route ||
+           Orbit.auth?.productUser?.uid!==uid || Orbit.pais!==country)return;
+        const focused=document.activeElement===search, pos=search.selectionStart;
+        render(host);
+        const next=host.querySelector('#q-search');
+        if(focused && next){next.focus({preventScroll:true});next.setSelectionRange(pos,pos);}
+      },160);
+    });
     const pais=document.getElementById('q-pais'); if(pais)pais.addEventListener('change',e=>{st.pais=e.target.value;st.page=1;render(host);});
     const vig = document.getElementById('q-vig'); if (vig) vig.addEventListener('change', e => { st.soloVig = e.target.checked; st.page=1; render(host); });
     const falta = document.getElementById('q-falta'); if (falta) falta.addEventListener('change', e => { st.ffalta = e.target.value; st.page=1; render(host); });
@@ -353,9 +397,9 @@ Orbit.modules.calidad = (function () {
 
   function campana() {
     const rows = (S().all('clientes') || []).filter(c => commercialClient(c) && inActiveCountry(c)).map(c => ({ c, f: faltantes(c) })).filter(x => x.f.length);
-    const wa = rows.filter(x => contactNumber(x.c)).length;
-    const mail = rows.filter(x => !contactNumber(x.c) && clean(x.c.email)).length;
-    U.toast('Actualización preparada:\n\n• ' + wa + ' por WhatsApp Web/canal pendiente de confirmación\n• ' + mail + ' por correo preparado\n• ' + (rows.length - wa - mail) + ' sin canal — requieren gestión.\n\nNo se ha confirmado ningún envío.');
+    const wa = rows.filter(x => contactTarget(x.c)).length;
+    const mail = rows.filter(x => !contactTarget(x.c) && clean(x.c.email)).length;
+    U.toast('Actualización preparada:\n\n• ' + wa + ' por WhatsApp Web/canal pendiente de confirmación\n• ' + mail + ' por correo preparado\n• ' + (rows.length - wa - mail) + ' sin canal validado — requieren gestión.\n\nNo se ha confirmado ningún envío.');
   }
   return { render, campana, editarInline, faltantes, financialIntegrityIssues, revisarDescuadre, version: '1.224-r20-human-quality' };
 })();

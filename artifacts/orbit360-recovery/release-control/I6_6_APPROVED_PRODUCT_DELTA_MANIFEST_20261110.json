@@ -5113,6 +5113,77 @@
           "gitBlobSha": "e278ed78442b3d8e3a9d4322a3c3456211e96a89"
         }
       ]
+    },
+    {
+      "id": "I6_6_GI_QUALITY_STAGE_20261231",
+      "approvedByDirection": false,
+      "sourceIntegrationAuthorized": true,
+      "sourceStatus": "ISOLATED_SOURCE_INTEGRATION_NOT_RELEASE_INPUT",
+      "scope": "Leads, Ops, quality of client data and Cobros heading. Native QA and release decision pending.",
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_GI_QUALITY_STAGE_20261231.json",
+      "receiptGitBlobSha": "637c8e880917c4d3edc36a49d2d29b4c2bbfdc8f",
+      "paths": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "gitBlobSha": "fe7d33a866705e91a60574fa60d1d345998393c1",
+          "replaces": {
+            "path": "orbit360-platform/core/ciclo.js",
+            "priorGitBlobSha": "2963b9de9cb7353ade26101bd9064a6df254c7ed",
+            "priorChangeId": "I6_6_GI_COMMERCIAL_OPERATIONS_20261230"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "gitBlobSha": "426f37f252395eba8474e99674bdb287a158606e",
+          "replaces": {
+            "path": "orbit360-platform/modules/calidad.js",
+            "priorGitBlobSha": "05dc63ab81da895e4658a3522fcf0ae7b9b77958",
+            "priorChangeId": "I6_6_GI_COMMERCIAL_OPERATIONS_20261230"
+          }
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "gitBlobSha": "2ec80ed1eef7b92af2829686bf36b9488e6b3618",
+          "replaces": {
+            "path": "orbit360-platform/styles/infra.css",
+            "priorGitBlobSha": "dd6fd02917ed2d7f4c61d9ebfa4301881d1b3b22",
+            "priorChangeId": "I6_6_GI_COMMERCIAL_OPERATIONS_20261230"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/config.js",
+          "gitBlobSha": "33be8df02c00b756b3f4d9ee2ae746de23ef9a8a",
+          "replaces": {
+            "path": "orbit360-platform/core/config.js",
+            "priorGitBlobSha": "f11082cfb60e5de3ed41b147a286cd264ce37fb3",
+            "priorChangeId": "I6_6_GI_COMMERCIAL_OPERATIONS_20261230"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/ops.js",
+          "gitBlobSha": "9e87b938c10efc714a5c36a91a793c91c3ecd723",
+          "replaces": {
+            "path": "orbit360-platform/modules/ops.js",
+            "priorGitBlobSha": "5923fe57baf85a799138c53aa671ef45c7dc761c",
+            "priorChangeId": "I6_6_GI_COMMERCIAL_OPERATIONS_20261230"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/leads.js",
+          "gitBlobSha": "6a69db2f27436410626e53770546c9ecba04d461",
+          "replaces": {
+            "path": "orbit360-platform/modules/leads.js",
+            "priorGitBlobSha": "67101d7a46bc3d6bb2ced3bf207f335ba1e473bd",
+            "priorChangeId": "I6_6_GI_COMMERCIAL_OPERATIONS_20261230"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-gi-quality-stage-20261231.test.cjs",
+          "gitBlobSha": "01831e8c65e17141d23cb050cd60f30fb7dbcd9a"
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

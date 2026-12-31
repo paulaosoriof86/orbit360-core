@@ -2223,3 +2223,22 @@ table.tbl tbody tr:hover{background:#fcebef;}
  #ciclo-modal>.ciclo-card{overflow:auto;overscroll-behavior:contain}
  #ciclo-modal .ciclo-body{flex:none;overflow:visible}
 }
+
+/* Calidad y Cobros · controles y lectura en pantallas estrechas */
+.quality-toolbar > *{min-width:0;max-width:100%}
+.quality-toolbar .quality-search{flex:1 1 260px}
+.quality-toolbar .quality-search input{width:100%;min-width:0}
+.quality-workbench .quality-main-scroll{overflow-x:auto}
+.quality-main-scroll:focus-visible{outline:2px solid var(--red);outline-offset:-3px}
+.quality-main-table .quality-actions .btn{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+[data-cobros-core-ready] .mod-band :is(.mb-tt,.mb-right,.mb-actions,.mb-feats){min-width:0;max-width:100%}
+[data-cobros-core-ready] .mod-band .mb-feats{letter-spacing:.04em;white-space:normal;line-height:1.6;color:rgba(255,255,255,.83)}
+[data-cobros-core-ready] .mod-band .mb-tt h2 em{color:#fff;font-size:16px;line-height:1.35}
+@media(max-width:720px){
+ .quality-toolbar :is(.o-sel,.quality-search){flex:1 1 100%;width:100%}
+ .quality-main-table td{overflow-wrap:anywhere}
+ .quality-main-table .quality-actions .btn{flex:1 1 100%;min-height:44px}
+ [data-cobros-core-ready] .mod-band .mb-tt h2 em{display:block;font-size:14px}
+ [data-cobros-core-ready] .mod-band .mb-right{width:100%;justify-content:flex-start}
+}
+.quality-workbench .quality-toolbar .tb-search.quality-search{display:flex!important;position:static!important;z-index:auto;box-shadow:none;align-items:center}
