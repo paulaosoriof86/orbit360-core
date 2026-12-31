@@ -1,0 +1,29 @@
+{
+  "schema": "GI_I66_FOCAL_PREVIEW_ORIGIN_SUCCESSION_V1",
+  "status": "PREVIEW_REATTACHMENT_READBACK_PASS_CERTIFICATION_PENDING",
+  "authority": "Direction decision card 2026-12-31T21:03:45Z: transfer writer and reattach Preview once, 7 days, no LIVE",
+  "cause": "The original channel expired on 2026-12-06; the provider assigned a new hash suffix when the channel was recreated. No product byte changed.",
+  "requestDigest": "a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880",
+  "packageBuildId": "6bc7eaf7-d93c-4d89-a57e-40c651d1c196",
+  "previewBuildId": "12ab0ca9-fe32-47ea-b047-c87e5337ccee",
+  "proofSha256": "4dcc8498d2acbc37820c222fda791692e2e16bccfb03f495f63959e12a5f7ac7",
+  "channel": "gi-i66-rc-e4-a04f3f676aba",
+  "hostingVersion": "sites/ays-orbit-360-lab/versions/af417d7dfa2e9358",
+  "liveHostingVersion": "sites/ays-orbit-360-lab/versions/332999a55b189108",
+  "priorOrigin": "https://ays-orbit-360-lab--gi-i66-rc-e4-a04f3f676aba-i84fu30n.web.app",
+  "origin": "https://ays-orbit-360-lab--gi-i66-rc-e4-a04f3f676aba-pzihsfoo.web.app",
+  "release": "sites/ays-orbit-360-lab/channels/gi-i66-rc-e4-a04f3f676aba/releases/1798752864089000",
+  "expireTime": "2027-01-07T21:34:10.507679753Z",
+  "files": 224,
+  "siteManifestSha256": "358aa9894165db0b00bf93724514e26d2504882338f8420195826d8b9ca93ffe",
+  "operator": {
+    "scriptCommit": "7f0f8af09b69214b034eace9c0a1e5aba85324ec",
+    "scriptSha256": "7258350c111cda302ab9d07c9506ebd3062ff9d29389d90546fce7aa089a3fbe",
+    "receipt": "receipt-640c68809dd14edd8373037c15c5ac31.json",
+    "finishedAt": "2026-12-31T21:34:55.671289+00:00",
+    "buildsDispatched": 0,
+    "liveWrites": 0
+  },
+  "certificationAccepted": false,
+  "productionAccepted": false
+}

@@ -213,3 +213,37 @@ test('focal protected origin selects the real runtime Preview transport and pres
   assert.throws(()=>owner.validatePlan({...p,channel:C.channel}),/FOCAL_CHANNEL/);
   assert.throws(()=>owner.validatePlan({...p,previousPreview:{...p.previousPreview,proofDigest:'bad'}}),/FOCAL_PRIOR_PROOF/);
 });
+
+function successionFixture(){
+  const f=scopedPreviewFixture(),proofSha='6'.repeat(64),origin=f.proof.origin.replace('-abc.','-def.');
+  const channel={...f.after.channels[2],url:origin,expireTime:'2027-01-07T21:34:10Z',release:{...f.after.channels[2].release,name:'sites/'+C.projectId+'/channels/'+f.p.channel+'/releases/2'}};
+  const record={schema:'GI_I66_FOCAL_PREVIEW_ORIGIN_SUCCESSION_V1',requestDigest:f.p.packagePlan.requestDigest,packageBuildId:f.p.packageBuildId,
+    previewBuildId:f.b.id,proofSha256:proofSha,channel:f.p.channel,hostingVersion:f.proof.hostingVersion,liveHostingVersion:f.p.packagePlan.baseline.hostingVersion,
+    priorOrigin:f.proof.origin,origin,release:channel.release.name,expireTime:channel.expireTime,files:224,siteManifestSha256:f.proof.siteManifestSha256};
+  return {...f,proofSha,channel,record,now:Date.parse('2027-01-01T00:00:00Z')};
+}
+test('a recreated focal channel succeeds the retained origin only through its exact sealed record',()=>{
+  const x=successionFixture();
+  assert.equal(owner.focalOriginSuccession(x.p,x.proof,x.proofSha,x.channel,x.record,x.now),x.record.origin);
+});
+for(const [name,modify] of Object.entries({
+  'another request':x=>x.record.requestDigest='0'.repeat(64),
+  'another retained proof':x=>x.proofSha='5'.repeat(64),
+  'another prior origin':x=>x.record.priorOrigin=x.record.priorOrigin.replace('-abc.','-xyz.'),
+  'another Hosting version':x=>x.channel.release.version={name:x.channel.release.version.name+'x'},
+  'a later release on the same channel':x=>x.channel.release.name+='9',
+  'an unrecorded provider host':x=>x.channel.url=x.channel.url.replace('-def.','-ghi.'),
+  'a foreign host':x=>{x.record.origin=x.channel.url='https://app.aysseguros.com';},
+  'a missing file count':x=>x.record.files--,
+  'an extended channel lifetime':x=>x.channel.expireTime='2028-01-01T00:00:00Z',
+  'an expired channel':x=>x.now=Date.parse('2027-01-08T00:00:00Z'),
+  'an absent channel':x=>x.channel=undefined
+}))test('focal origin succession rejects '+name,()=>{
+  const x=successionFixture();modify(x);
+  assert.throws(()=>owner.focalOriginSuccession(x.p,x.proof,x.proofSha,x.channel,x.record,x.now));
+});
+test('focal origin succession records stay sealed and unlisted requests keep the original origin guard',()=>{
+  const x=successionFixture();
+  assert.throws(()=>owner.sealedOriginSuccession(x.p),/FOCAL_INDEPENDENT_ORIGIN/);
+  for(const ref of owner.FOCAL_ORIGIN_SUCCESSIONS)assert.equal(pkg.sha(fs.readFileSync(path.join(__dirname,'..',ref.path))),ref.sha256);
+});

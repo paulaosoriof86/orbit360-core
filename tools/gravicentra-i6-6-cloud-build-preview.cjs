@@ -595,6 +595,27 @@ async function focalPreviewWorker(p){
     console.log('I66_FOCAL_PREVIEW_READBACK '+digest(proof));
   }finally{fs.rmSync(work,{recursive:true,force:true});}
 }
+// A recreated channel gets a new provider hostname. Only a sealed, exact record
+// may succeed the origin of a retained proof; bytes, version and release must
+// still match and every served file is read again from the new origin.
+const FOCAL_ORIGIN_SUCCESSIONS=Object.freeze([{path:'artifacts/orbit360-recovery/release-control/I6_6_FOCAL_PREVIEW_ORIGIN_SUCCESSION_A04F3F676ABA_20261231.json',
+  sha256:'b9d4ac06cb4207ebdfe1bd47e623f57f05b067c38438082199966cd1c1664513'}]);
+function focalOriginSuccession(p,proof,proofSha256,channel,record,now=Date.now()){
+  equal([record.schema,record.requestDigest,record.packageBuildId,record.previewBuildId,record.proofSha256,record.channel],
+    ['GI_I66_FOCAL_PREVIEW_ORIGIN_SUCCESSION_V1',p.packagePlan.requestDigest,p.packageBuildId,proof.executionBuildId,proofSha256,p.channel],'FOCAL_ORIGIN_SUCCESSION_BINDING');
+  equal([record.priorOrigin,record.hostingVersion,record.liveHostingVersion,record.siteManifestSha256,record.files],
+    [proof.origin,proof.hostingVersion,p.packagePlan.baseline.hostingVersion,proof.siteManifestSha256,p.packagePlan.baseline.files],'FOCAL_ORIGIN_SUCCESSION_PROOF');
+  need(record.origin!==record.priorOrigin&&new RegExp('^https://ays-orbit-360-lab--'+p.channel+'-[a-z0-9]+\\.web\\.app$').test(record.origin),'FOCAL_ORIGIN_SUCCESSION_HOST');
+  equal([channel?.name,channel?.url,channel?.release?.name,channel?.release?.version?.name,channel?.expireTime],
+    ['sites/'+C.projectId+'/channels/'+p.channel,record.origin,record.release,record.hostingVersion,record.expireTime],'FOCAL_ORIGIN_SUCCESSION_PHYSICAL');
+  need(Date.parse(record.expireTime)>now,'FOCAL_ORIGIN_SUCCESSION_EXPIRED');
+  return record.origin;
+}
+function sealedOriginSuccession(p,root=path.join(__dirname,'..')){
+  const rows=FOCAL_ORIGIN_SUCCESSIONS.map(ref=>{const raw=fs.readFileSync(path.join(root,ref.path));equal(sha(raw),ref.sha256,'FOCAL_ORIGIN_SUCCESSION_SEAL');return {ref,record:JSON.parse(raw)};})
+    .filter(row=>row.record.requestDigest===p.packagePlan.requestDigest);
+  equal(rows.length,1,'FOCAL_INDEPENDENT_ORIGIN');return rows[0];
+}
 async function verifyFocalOutcome(p,b,files,metadata,download,out){
   const obj=f=>JSON.parse(files[f]),proof=checkFocalProof(p,b,obj(F.proof),obj(F.before),obj(F.after),obj(F.readback));
   const ref=proof.claim,body=download(ref.uri+'#'+ref.generation,path.join(out,'preview-claim.json'));
@@ -618,13 +639,18 @@ async function verifyFocalOutcome(p,b,files,metadata,download,out){
   const token=execFileSync('gcloud',['auth','print-access-token','--project='+C.projectId],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   const getChannels=()=>pkg.requestJson('https://firebasehosting.googleapis.com/v1beta1/sites/'+C.projectId+'/channels?pageSize=100',
     {headers:{Authorization:'Bearer '+token}});
-  const current=focalInventory(p,await getChannels());
+  const channels=await getChannels(),current=focalInventory(p,channels);
   equal(current.target?.version,proof.hostingVersion,'FOCAL_INDEPENDENT_VERSION');
-  equal(current.target.url,proof.origin,'FOCAL_INDEPENDENT_ORIGIN');
+  let certified=proof,succession=null;
+  if(current.target.url!==proof.origin){
+    succession=sealedOriginSuccession(p);
+    const channel=channels.channels.find(row=>row.name.endsWith('/channels/'+p.channel));
+    certified={...proof,origin:focalOriginSuccession(p,proof,sha(files[F.proof]),channel,succession.record)};
+  }
   const observed=await readFiles(current.target.url,bundle,p);
-  equal(observed,obj(F.readback),'FOCAL_INDEPENDENT_SERVED_BYTES');
+  equal(observed,{...obj(F.readback),origin:certified.origin},'FOCAL_INDEPENDENT_SERVED_BYTES');
   equal(focalInventory(p,await getChannels()).target,current.target,'FOCAL_VERSION_AFTER_INDEPENDENT_READBACK');
-  const receipt={schema:'GI_I66_FOCAL_HOSTING_PREVIEW_RECEIPT_V1',status:'PREVIEW_DEPLOYED',proof,providerBuild:b.id,
+  const receipt={schema:'GI_I66_FOCAL_HOSTING_PREVIEW_RECEIPT_V1',status:'PREVIEW_DEPLOYED',proof:certified,...(succession?{originSuccession:{...succession.ref,priorOrigin:proof.origin}}:{}),providerBuild:b.id,
     packageBuildId:p.packageBuildId,packageArtifact:p.packageArtifact,authenticatedFunctionalQa:'PENDING',live:'PENDING'};
   write(path.join(out,'receipt.json'),receipt);return receipt;
 }
@@ -713,5 +739,5 @@ function main(args=process.argv.slice(2)){
   if(args[0]==='verify'&&args.length===4)return verify(json(args[1]),args[2],args[3]);
   throw new Error('I66_CLOUD_PREVIEW_USE_PREPARE_WORKER_OR_VERIFY');
 }
-module.exports={C,F,IMPORTS,makeFocalPreviewPlan,focalInventory,focalRecoveryAction,checkFocalProof,focalPreviewSchema,protectedPreviewSchema,isFocalPreview,verifyPreviousFocalPreview,objectRef,artifactIdentity,focalArtifactIdentity,validatePlan,prefix,lockName,configFor,validateBuild,cloudIo,operatorArtifactBytes,readPackage,safeUnpack,loadBundle,unpackHistorical,inventoryFromZip,readFiles,validateHistoricalMetadata,validateProof,assertOverwriteReady,reuseBasisRecord,providerReuseBasis,finalPredeployGate,deployExisting,validateExecutionLog,makePlan,worker,verify,main};
+module.exports={C,F,IMPORTS,makeFocalPreviewPlan,focalInventory,focalRecoveryAction,checkFocalProof,focalOriginSuccession,sealedOriginSuccession,FOCAL_ORIGIN_SUCCESSIONS,focalPreviewSchema,protectedPreviewSchema,isFocalPreview,verifyPreviousFocalPreview,objectRef,artifactIdentity,focalArtifactIdentity,validatePlan,prefix,lockName,configFor,validateBuild,cloudIo,operatorArtifactBytes,readPackage,safeUnpack,loadBundle,unpackHistorical,inventoryFromZip,readFiles,validateHistoricalMetadata,validateProof,assertOverwriteReady,reuseBasisRecord,providerReuseBasis,finalPredeployGate,deployExisting,validateExecutionLog,makePlan,worker,verify,main};
 if(require.main===module)Promise.resolve().then(()=>main()).catch(e=>{console.error(String(e?.message||'I66_CLOUD_PREVIEW_HOLD'));process.exitCode=1;});
