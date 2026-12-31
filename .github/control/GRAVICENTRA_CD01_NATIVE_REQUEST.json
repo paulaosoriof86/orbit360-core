@@ -1,12 +1,12 @@
 {
   "schemaVersion": "gravicentra.cd01.native-request.v1",
-  "requestId": "CD01-GI-20261129-DIAGNOSTIC-01",
+  "requestId": "CD01-GI-20261231-CERTIFY-EDITOR-01",
   "decisionId": "PORT-DEC-GI-20261129-CD01",
   "operation": "CERTIFY_RETAINED_EDITOR",
   "repository": "paulaosoriof86/orbit360-core",
   "branch": "recovery/fase-a-clean-20260831",
-  "expectedParentSha": "4ba40b2a1a25df1f51fdd771aac2fb89e21d563c",
-  "expectedParentTree": "30de37da7aba3ca5ced01742a197e1c87382489b",
+  "expectedParentSha": "eec1cdc9755ff77a58d7a9be92385b8202ab3fab",
+  "expectedParentTree": "92d8c2822dd8850eb2bdd23f24bfea024e386508",
   "project": "ays-orbit-360-lab",
   "triggerId": "cecfc017-3cfd-4f0c-9e92-0526d23a4bb4",
   "scope": {
@@ -29,7 +29,7 @@
   "releaseAuthorityHead": "53b431cb018b19e1d8e21829183a5bf0ba4b6cac",
   "authorizationBoundary": "READ_ONLY_CERTIFICATION_NOT_RELEASE_AUTHORITY",
   "retry": {
-    "attempt": 3,
-    "reason": "INLINE_PUBLISHER_INSTALLED_VERIFY_RETAINED_EDITOR_WITHOUT_BUILD_OR_DEPLOY"
+    "attempt": 4,
+    "reason": "PREVIEW_REATTACHED_AND_SEALED_ORIGIN_SUCCESSION_ADMITTED"
   }
 }
