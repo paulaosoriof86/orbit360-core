@@ -52,8 +52,16 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 def canonical(o): return json.dumps(o,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
 def version(c): return ((c or {}).get('release') or {}).get('version',{}).get('name')
 def timestamp(x): return dt.datetime.fromisoformat(re.sub(r'(\.\d{6})\d+Z$',r'\1Z',x).replace('Z','+00:00'))
+def command(args,windows=None,which=shutil.which):
+    # On Windows gcloud is a .cmd; call its Python entry point so cmd.exe never reparses arguments.
+    if not (os.name=='nt' if windows is None else windows):return list(args)
+    exe=which(args[0]);need(exe,'COMMAND_ABSENT_'+args[0])
+    if args[0]!='gcloud':return [exe,*args[1:]]
+    root=pathlib.Path(exe).resolve().parent.parent;entry=root/'lib'/'gcloud.py';need(entry.is_file(),'GCLOUD_ENTRY_ABSENT')
+    bundled=root/'platform'/'bundledpython'/'python.exe'
+    return [str(bundled) if bundled.is_file() else sys.executable,str(entry),*args[1:]]
 def run(*args,timeout=90):
-    p=subprocess.run(args,capture_output=True,timeout=timeout,check=False)
+    p=subprocess.run(command(args),capture_output=True,timeout=timeout,check=False)
     need(p.returncode==0,'COMMAND_FAILED_'+args[0]+'_'+args[1]); return p.stdout
 
 def origin_ok(s):
@@ -200,10 +208,13 @@ def persist_after(folder,name,value,rec):
             alt=pathlib.Path(tempfile.mkdtemp(prefix='gi-preview-receipts-'));return persist(alt,name,value)
         except OSError:return None
 
-def main(apply=False,operational_check=False):
+def main(apply=False,operational_check=False,account=None):
     need(apply and operational_check,'OPERATOR_MUST_CONFIRM_EXCLUSIVITY_AND_BUDGET')
     need(now()+dt.timedelta(minutes=10)<EXPIRY,'WINDOW_TOO_SHORT_OR_EXPIRED')
     os.environ['CLOUDSDK_CORE_DISABLE_FILE_LOGGING']='1'
+    if account:
+        # Process-only selection: the machine's active gcloud account is not changed.
+        need(sha(account.encode())==ACCOUNT_SHA256,'ACCOUNT_MISMATCH');os.environ['CLOUDSDK_CORE_ACCOUNT']=account
     folder=pathlib.Path.home()/'.gi-preview-recovery-20261231'
     try:
         try:folder.mkdir(mode=0o700,exist_ok=True)
@@ -293,10 +304,17 @@ class Tests(unittest.TestCase):
         with mock.patch(__name__+'.persist',side_effect=OSError(28,'full')):
             self.assertIsNone(persist_after(pathlib.Path('/x'),'a.json',{'a':1},rec))
         self.assertEqual(rec['receiptFallbacks'][0]['name'],'a.json')
+    def test_windows_gcloud_entry_point(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d).resolve();(root/'bin').mkdir();(root/'lib').mkdir();(root/'lib'/'gcloud.py').touch();(root/'bin'/'gcloud.cmd').touch()
+            c=command(('gcloud','x','--format=json(id,status)'),True,lambda n:str(root/'bin'/'gcloud.cmd'))
+            self.assertEqual(c[1:],[str(root/'lib'/'gcloud.py'),'x','--format=json(id,status)'])
+    def test_other_account_rejected(self):
+        with self.assertRaises(Hold):main(True,True,'other@example.com')
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--self-test',action='store_true');p.add_argument('--apply',action='store_true');p.add_argument('--owner-exclusive-budget-checked',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--self-test',action='store_true');p.add_argument('--apply',action='store_true');p.add_argument('--owner-exclusive-budget-checked',action='store_true');p.add_argument('--account');a=p.parse_args()
     if a.self_test:unittest.main(argv=[sys.argv[0]],verbosity=2)
     else:
-        try:sys.exit(main(a.apply,a.owner_exclusive_budget_checked))
+        try:sys.exit(main(a.apply,a.owner_exclusive_budget_checked,a.account))
         except Exception as e:print(json.dumps({'status':'HOLD_NO_WRITE_BEFORE_RECEIPT','reason':str(e) if isinstance(e,Hold) else type(e).__name__}));sys.exit(1)
