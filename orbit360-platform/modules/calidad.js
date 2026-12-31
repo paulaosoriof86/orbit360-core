@@ -40,7 +40,7 @@ Orbit.modules.calidad = (function () {
     if (!validCountry(country)) f.push({ k: 'pais', label: 'País por validar', pri: 1 });
     if (!currency || (validCountry(country) && currency !== expectedCurrency(country))) f.push({ k: 'moneda', label: 'Moneda por validar', pri: 2 });
     const phone = clean(c.telefono || c.whatsapp);
-    if (!phone) f.push({ k: 'telefono', label: 'Teléfono / WhatsApp', pri: 3 });
+    if (!phone || phone==='REQUIERE_VALIDACION') f.push({ k: 'telefono', label: 'Teléfono / WhatsApp', pri: 3 });
     if (!clean(c.email)) f.push({ k: 'email', label: 'Correo', pri: 4 });
     if (!clean(c.identificacion || c.documento || c.nit || c.dpi)) f.push({ k: 'identificacion', label: 'Documento', pri: 5 });
     if (!clean(c.departamento || c.provincia)) f.push({ k: 'departamento', label: 'Departamento / provincia', pri: 6 });
@@ -243,12 +243,22 @@ Orbit.modules.calidad = (function () {
   const PHONE_CODES=[
     ['GT','+502','Guatemala'],['CO','+57','Colombia'],['SV','+503','El Salvador'],['HN','+504','Honduras'],['NI','+505','Nicaragua'],['CR','+506','Costa Rica'],['PA','+507','Panamá'],['BZ','+501','Belice'],['MX','+52','México'],['US','+1','Estados Unidos / Canadá'],['DO','+1','Rep. Dominicana'],['ES','+34','España'],['IT','+39','Italia'],['BR','+55','Brasil'],['AR','+54','Argentina'],['CL','+56','Chile'],['PE','+51','Perú'],['EC','+593','Ecuador']
   ];
-  function phoneCodeFor(country){const row=PHONE_CODES.find(x=>x[0]===countryCode(country));return row?row[1]:'+502';}
+  function phoneCodeFor(country){const row=PHONE_CODES.find(x=>x[0]===countryCode(country));return row?row[1]:'';}
   function splitPhone(value,defaultCountry){
-    const raw=clean(value).replace(/[\s().-]/g,'');const known=PHONE_CODES.slice().sort((a,b)=>b[1].length-a[1].length).find(x=>raw.startsWith(x[1]));
-    return{code:known?known[1]:phoneCodeFor(defaultCountry),number:known?raw.slice(known[1].length):raw.replace(/^\+/,'')};
+    const raw=clean(value).replace(/^REQUIERE_VALIDACION$/,'').replace(/[\s().-]/g,'').replace(/^00/,'+');const known=PHONE_CODES.slice().sort((a,b)=>b[1].length-a[1].length).find(x=>raw.startsWith(x[1]));
+    return{code:known?known[1]:phoneCodeFor(defaultCountry),number:known?raw.slice(known[1].length):raw};
   }
-  function combinePhone(code,number){const digits=clean(number).replace(/\D/g,'');return digits?(clean(code)||'+502')+digits:'';}
+  function combinePhone(code,number){
+    if(!clean(number)) return '';
+    const prefix=clean(code), raw=clean(number).replace(/[\s().-]/g,'').replace(/^00/,'+');
+    if(!PHONE_CODES.some(row=>row[1]===prefix) || !/^\+?\d+$/.test(raw)) return null;
+    if(raw.startsWith('+') && !raw.startsWith(prefix)) return null;
+    let local=raw.startsWith('+')?raw.slice(prefix.length):raw;
+    const length={'+502':8,'+57':10,'+1':10}[prefix];
+    if(length && local.length===length+prefix.length-1 && !raw.startsWith('+') && local.startsWith(prefix.slice(1))) local=local.slice(prefix.length-1);
+    if((length && local.length!==length) || local.length<4 || prefix.length-1+local.length>15) return null;
+    return prefix+local;
+  }
 
   function geoOptions(country, department) {
     const geo = (Orbit.GEO || {})[country] || {};
@@ -272,7 +282,7 @@ Orbit.modules.calidad = (function () {
       if (x.k === 'fechaNac') return `<label class="ce-l">${x.label}<input id="qi-${x.k}" class="o-sel" type="date"></label>`;
       if (x.k === 'departamento') return `<label class="ce-l">${x.label}<select id="qi-departamento" class="o-sel"><option value="">— Seleccionar —</option>${geo.departments.map(v => `<option>${U.esc(v)}</option>`).join('')}<option value="REQUIERE_VALIDACION">Otro / requiere validación</option></select></label>`;
       if (x.k === 'ciudad') return `<label class="ce-l">${x.label}<select id="qi-ciudad" class="o-sel"><option value="">— Selecciona departamento —</option><option value="REQUIERE_VALIDACION">Otro / requiere validación</option></select></label>`;
-      if(x.k==='telefono'){const p=splitPhone(c.telefono||c.whatsapp,currentCountry||evidence.suggestedCountry);return `<label class="ce-l">Teléfono / WhatsApp<div class="quality-phone-row"><select id="qi-phone-code" class="o-sel">${PHONE_CODES.map(row=>'<option value="'+row[1]+'" '+(row[1]===p.code?'selected':'')+'>'+row[1]+' · '+U.esc(row[2])+'</option>').join('')}</select><input id="qi-telefono" class="o-sel" inputmode="tel" value="${U.esc(p.number)}" placeholder="Número sin código de país"></div><small class="muted">El código se propone según el país y puedes cambiarlo antes de guardar.</small></label>`;}
+      if(x.k==='telefono'){const p=splitPhone(c.telefono||c.whatsapp,currentCountry||evidence.suggestedCountry);return `<label class="ce-l">Teléfono / WhatsApp<div class="quality-phone-row"><select id="qi-phone-code" class="o-sel"><option value="">Selecciona el prefijo</option>${PHONE_CODES.map(row=>'<option value="'+row[1]+'" '+(row[1]===p.code?'selected':'')+'>'+row[1]+' · '+U.esc(row[2])+'</option>').join('')}</select><input id="qi-telefono" class="o-sel" inputmode="tel" value="${U.esc(p.number)}" placeholder="Número sin código de país"></div><small class="muted">El código se propone según el país y puedes cambiarlo antes de guardar.</small></label>`;}
       return `<label class="ce-l">${x.label}<input id="qi-${x.k}" class="o-sel" ${x.k === 'email' ? 'type="email"' : ''}></label>`;
     };
     let back = document.getElementById('q-inline'); if (back) back.remove();
@@ -284,7 +294,13 @@ Orbit.modules.calidad = (function () {
     back.addEventListener('click', e => { if (e.target === back) close(); });
     back.querySelector('#qi-x').addEventListener('click', close); back.querySelector('#qi-cancel').addEventListener('click', close);
     const pais = back.querySelector('#qi-pais'), moneda = back.querySelector('#qi-moneda');
+    const dial=back.querySelector('#qi-phone-code'), phoneInput=back.querySelector('#qi-telefono');
+    let manualPrefix=false;
+    dial?.addEventListener('change',()=>{ manualPrefix=true; });
     if (pais) {
+      pais.addEventListener('change',()=>{
+        if(dial && !manualPrefix && !clean(phoneInput?.value)) dial.value=phoneCodeFor(pais.value);
+      });
       if (!currentCountry && evidence.suggestedCountry && !evidence.conflict) pais.value = evidence.suggestedCountry;
       pais.addEventListener('change', () => { if (moneda) moneda.value = expectedCurrency(pais.value); });
       if (moneda && pais.value) moneda.value = expectedCurrency(pais.value);
@@ -294,6 +310,10 @@ Orbit.modules.calidad = (function () {
     if (dep) dep.addEventListener('change', fillCities);
     back.querySelector('#qi-ok').addEventListener('click', async () => {
       const save=back.querySelector('#qi-ok'),motivo=clean(back.querySelector('#qi-motivo').value);if(!motivo)return U.toast('Indica el motivo o fuente de la actualización.');
+      if(phoneInput && combinePhone(dial?.value,phoneInput.value)===null){
+        phoneInput.focus();
+        return U.toast('Verifica el prefijo, el país y la longitud del teléfono antes de guardar.');
+      }
       const before=JSON.parse(JSON.stringify(c)),patch={};
       ordered.forEach(x=>{const el=back.querySelector('#qi-'+x.k),value=x.k==='telefono'?combinePhone((back.querySelector('#qi-phone-code')||{}).value,el&&el.value):(el&&clean(el.value)),current=clean(c[x.k]),pending=!current||current==='REQUIERE_VALIDACION'||(x.k==='moneda'&&current!==expectedCurrency(currentCountry));if(value&&pending)patch[x.k]=value;});
       if(patch.pais&&validCountry(patch.pais))patch.moneda=expectedCurrency(patch.pais);

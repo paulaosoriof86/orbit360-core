@@ -4951,6 +4951,63 @@
           }
         }
       ]
+    },
+    {
+      "id": "GI_OPS_LEADS_QUALITY_RECEIPTS_20261230",
+      "approvedByDirection": false,
+      "sourceIntegrationAuthorized": true,
+      "sourceStatus": "ISOLATED_SOURCE_INTEGRATION_NOT_RELEASE_INPUT",
+      "scope": "Ops, Leads, client quality and receipt plan UI only. No release, IAM or financial mutation.",
+      "receipt": "artifacts/orbit360-recovery/release-control/GI_OPS_LEADS_QUALITY_RECEIPTS_20261230.json",
+      "receiptGitBlobSha": "96ba74bea33f4e20f4e1763c350fd154bfd13561",
+      "paths": [
+        {
+          "path": "orbit360-platform/modules/leads.js",
+          "gitBlobSha": "093234ded9b27942fa9efc276de169ffff964470",
+          "replaces": {
+            "path": "orbit360-platform/modules/leads.js",
+            "priorGitBlobSha": "95b66e0215f0cecbc40a903202ba08fa41358e8c",
+            "priorChangeId": "I6_6_OPS_LEADS_DIRECTED_COLLABORATION_QUEUE_20261119"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "gitBlobSha": "7eb664b3fd97166fcce0e8f3bb21ab5a2541c4e1",
+          "replaces": {
+            "path": "orbit360-platform/core/ciclo.js",
+            "priorGitBlobSha": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+            "priorChangeId": "GI_SOURCE_COMPOSITION_20261229_02"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "gitBlobSha": "8b099acf3cc58d11ed4d47891d4b71b14b8ecb09"
+        },
+        {
+          "path": "orbit360-platform/modules/ops.js",
+          "gitBlobSha": "491712ae4d04511f84d2d5bd083b66342b2e84a8",
+          "replaces": {
+            "path": "orbit360-platform/modules/ops.js",
+            "priorGitBlobSha": "f5c9d5b1029538999070a23c16fdc46000f64df9",
+            "priorChangeId": "I6_6_OPS_LEADS_DIRECTED_COLLABORATION_QUEUE_20261119"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "gitBlobSha": "2f95114bc0fc2ac6b927a520ecb99627e517e553",
+          "replaces": {
+            "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+            "priorGitBlobSha": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+            "priorChangeId": "I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gi-ops-leads-quality-20261230.test.cjs",
+          "gitBlobSha": "1d89f08bb4d0c61cd2b08d45897d26d0176dee50"
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

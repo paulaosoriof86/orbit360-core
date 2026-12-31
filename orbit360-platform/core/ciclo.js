@@ -235,12 +235,19 @@ Orbit.ciclo = (function () {
     return /^b4003qa(?:[_:-]|$)/i.test(id) ||
       /^B2 QA firme(?:\s|$)/i.test(String(row.sourceRef || '').trim());
   }
+  function boardReadState(collection) {
+    if (typeof S()._productStatus !== 'function') return 'ready';
+    try {
+      const status = S()._productStatus() || {};
+      if ((status.deniedCollections || []).includes(collection) || status.snapshotErrors?.[collection]) return 'blocked';
+      return Array.isArray(status.serverConfirmedCollections) && status.serverConfirmedCollections.includes(collection) ? 'ready' : 'loading';
+    } catch (_) { return 'blocked'; }
+  }
   function negocios(opts) {
     opts = opts || {};const surface=opts.surface||'ops';
     // A cached provisional advisor must not drive either Ops or Leads cards,
     // totals or role filters before the negocios snapshot is server confirmed.
-    const status=typeof S()._productStatus==='function'?S()._productStatus():null;
-    if(status&&(!Array.isArray(status.serverConfirmedCollections)||!status.serverConfirmedCollections.includes('negocios')))return[];
+    if(boardReadState('negocios')!=='ready')return[];
     const visible=S().all('negocios').filter(n =>
       (opts.incArchivado ? true : !n.archivado) &&
       (opts.includeSyntheticQa === true || !isSyntheticQaBusiness(n)) &&
@@ -251,6 +258,7 @@ Orbit.ciclo = (function () {
   }
   function gestiones(opts) {
     opts=opts||{};const surface=opts.surface||'ops';
+    if(boardReadState('gestiones')!=='ready')return[];
     const visible=S().all('gestiones').filter(g => !g.archivado &&
       (opts.includeBoardHidden === true || g.opsBoardHidden !== true) &&
       (() => { const c = S().get('clientes', g.clienteId); return !c || paisOK(c.pais); })() &&
@@ -374,10 +382,11 @@ Orbit.ciclo = (function () {
   /* ===================== tableros ===================== */
   function opsBoard() {
     const ng = negocios({surface:'ops'}).filter(n => collaborationOwner(n) !== 'advisor');
+    const management = gestiones({surface:'ops'}).filter(g => collaborationOwner(g) !== 'advisor');
     return opsListas().map(L => {
       let items;
       if (L.kind === 'negocio') items = ng.filter(n => n.etapa === L.etapa).map(n => ({ kind: 'negocio', rec: n }));
-      else items = gestiones({surface:'ops'}).filter(g => g.lista === L.nombre && collaborationOwner(g) !== 'advisor').map(g => ({ kind: 'gestion', rec: g }));
+      else items = management.filter(g => g.lista === L.nombre).map(g => ({ kind: 'gestion', rec: g }));
       return { def: L, items };
     });
   }
@@ -750,7 +759,7 @@ Orbit.ciclo = (function () {
     const paintCollabFile=()=>{const file=comFile&&comFile.files&&comFile.files[0];if(comFileName)comFileName.textContent=file?('Adjunto seleccionado: '+file.name+'. Puedes reemplazarlo o quitarlo antes de registrar.'):'Puedes adjuntar un documento de respaldo.';if(comFileAction)comFileAction.textContent=file?'↻ Reemplazar':'📎 Adjuntar';if(comFileRemove)comFileRemove.hidden=!file;};
     if(comFile)comFile.addEventListener('change',paintCollabFile);
     if(comFileRemove)comFileRemove.addEventListener('click',()=>{if(comFile)comFile.value='';paintCollabFile();});
-    back.querySelectorAll('[data-collab-doc]').forEach(btn=>btn.addEventListener('click',async(e)=>{e.preventDefault();e.stopPropagation();const ref=btn.dataset.collabDoc;if(!ref)return;const provider=Orbit.productDriveDocumentProviderP0;if(!provider||typeof provider.download!=='function')return U.toast('El documento no está disponible en este momento.');btn.disabled=true;try{const out=await provider.download(ref,{entidad:'negocio',entidadId:id,clienteId:n.clienteId,sourceModule:'ops-leads'});if(!out||out.ok!==true)U.toast('No fue posible abrir el documento.');}finally{btn.disabled=false;}}));
+    bindCommentDocuments(back,{entidad:'negocio',entidadId:id,clienteId:n.clienteId,sourceModule:'ops-leads'});
     const comadd = back.querySelector('#ng-com-add');
     if (comadd) comadd.addEventListener('click', async () => {
       const v = back.querySelector('#ng-com-new').value.trim(); if (!v) return;
@@ -1001,15 +1010,7 @@ Orbit.ciclo = (function () {
     };
     if(resolutionSelect){resolutionSelect.disabled=!!resolutionKind;resolutionSelect.addEventListener('change',setResolutionVisibility);setResolutionVisibility();}
     back.querySelectorAll('[data-gdoc]').forEach(btn => btn.addEventListener('click', () => openGestionDocument((g.adjuntos || [])[+btn.dataset.gdoc], g.id)));
-    back.querySelectorAll('[data-collab-doc]').forEach(btn=>btn.addEventListener('click',async(e)=>{
-      e.preventDefault();e.stopPropagation();
-      const ref=btn.dataset.collabDoc;if(!ref)return;
-      const provider=Orbit.productDriveDocumentProviderP0;
-      if(!provider||typeof provider.download!=='function')return U.toast('El documento no está disponible en este momento.');
-      btn.disabled=true;
-      try{const out=await provider.download(ref,{entidad:'gestion',entidadId:id,clienteId:g.clienteId,polizaId:g.polizaId,sourceModule:'ops-management-collab'});if(!out||out.ok!==true)U.toast('No fue posible abrir el documento.');}
-      finally{btn.disabled=false;}
-    }));
+    bindCommentDocuments(back,{entidad:'gestion',entidadId:id,clienteId:g.clienteId,polizaId:g.polizaId,sourceModule:'ops-management-collab'});
     const managementCommentAdd=back.querySelector('#gs-com-add');
     if(managementCommentAdd)managementCommentAdd.addEventListener('click',async()=>{
       const input=back.querySelector('#gs-com-new'),value=String(input&&input.value||'').trim();
@@ -1804,12 +1805,79 @@ Orbit.ciclo = (function () {
   }
   // One listener for mounted labels only: never rebuild a modal or discard a draft.
   document.addEventListener('orbit:inbox-state',refreshHumanAuthorLabels);
-  function comRow(c) { const a=c&&c.attachment||{},ref=a.documentRef||a.driveUrl||'',direction=String(c&&c.direction||''),stateClass=direction?' collab-'+direction:'';return `<div class="com-row${stateClass}"><div class="com-h"><b>${humanAuthorLabel(c)}</b><span class="muted">${U.esc(displayStamp(c.ts))}</span></div>${c.tipo?'<span class="badge info collab-type" style="font-size:10px;margin-bottom:5px">'+U.esc(c.tipo)+'</span>':''}<div class="collab-message">${U.esc(c.texto)}</div>${ref?'<button type="button" class="btn ghost sm collab-doc" data-collab-doc="'+U.esc(ref)+'" style="margin-top:7px">📎 '+U.esc(a.nombre||'Abrir adjunto')+'</button>':''}</div>`; }
+  function bindCommentDocuments(back, context) {
+    back.querySelectorAll('[data-collab-doc]').forEach(btn=>btn.addEventListener('click', async e=>{
+      e.preventDefault(); e.stopPropagation();
+      const ref=btn.dataset.collabDoc, provider=Orbit.productDriveDocumentProviderP0;
+      const preview=btn.hasAttribute('data-comment-preview');
+      const method=preview?'resolve':'download';
+      if(!ref || btn.disabled) return;
+      if(typeof provider?.[method]!=='function') return U.toast('Documento no disponible.');
+      btn.disabled=true;
+      const events=['orbit:session','orbit:pais'];
+      let invalid=false, url='', dialog, observer, unsubscribe;
+      const collection=context.entidad==='gestion'?'gestiones':'negocios';
+      const surface=Orbit.route?.key;
+      const allowed=()=>{
+        if(invalid || !btn.isConnected || !['ops','leads'].includes(surface) || Orbit.route?.key!==surface) return false;
+        const row=S().get(collection,context.entidadId);
+        return row && boardReadState(collection)==='ready' && Orbit.access?.canView?.(collection,row,surface);
+      };
+      function close(){
+        invalid=true;
+        observer?.disconnect();
+        if(typeof unsubscribe==='function') unsubscribe();
+        events.forEach(name=>document.removeEventListener(name,close));
+        window.removeEventListener('hashchange',close);
+        dialog?.remove();
+        if(url){ URL.revokeObjectURL(url); url=''; }
+        btn.disabled=false;
+      }
+      try {
+        if(!preview){
+          const download=await provider.download(ref,context);
+          if(download?.ok!==true) U.toast('No fue posible descargar el documento.');
+          return;
+        }
+        if(!allowed()) return U.toast('No se pudo verificar el acceso al adjunto.');
+        events.forEach(name=>document.addEventListener(name,close));
+        window.addEventListener('hashchange',close);
+        const out=await provider.resolve(ref,context);
+        if(typeof out?.previewUrl==='string' && out.previewUrl.startsWith('blob:')) url=out.previewUrl;
+        if(!url && typeof out?.downloadUrl==='string' && out.downloadUrl.startsWith('blob:')) URL.revokeObjectURL(out.downloadUrl);
+        if(!allowed()) return;
+        const mime=String(out?.mimeType||'').toLowerCase();
+        if(!url || out.ok!==true || out.previewAvailable!==true || !/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(mime))
+          return U.toast('Vista previa no disponible. Puedes solicitar la descarga.');
+        dialog=document.createElement('dialog');
+        dialog.setAttribute('aria-label','Vista previa del adjunto');
+        dialog.style.cssText='width:min(94vw,980px);border:0;border-radius:12px;padding:14px';
+        const exit=document.createElement('button');
+        exit.type='button'; exit.className='btn ghost'; exit.textContent='Cerrar vista previa';
+        exit.onclick=close;
+        const media=document.createElement(mime==='application/pdf'?'iframe':'img');
+        media.title='Documento de colaboración'; media.alt=media.title;
+        media.style.cssText='display:block;border:0;width:100%;height:72vh;object-fit:contain';
+        media.referrerPolicy='no-referrer';
+        media.src=url;
+        dialog.append(exit,media);
+        dialog.addEventListener('cancel',close);
+        document.body.append(dialog);
+        dialog.showModal();
+        observer=new MutationObserver(()=>{if(!btn.isConnected || !dialog.isConnected)close();});
+        observer.observe(document.body,{childList:true,subtree:true});
+        unsubscribe=S().on(()=>{if(!allowed())close();});
+      } catch (_) { close(); U.toast('No fue posible abrir el documento.'); }
+      finally { if(!dialog?.isConnected)close(); }
+    }));
+  }
+
+  function comRow(c) { const a=c&&c.attachment||{},ref=a.documentRef||a.driveUrl||'',direction=String(c&&c.direction||''),stateClass=direction?' collab-'+direction:'';return `<div class="com-row${stateClass}"><div class="com-h"><b>${humanAuthorLabel(c)}</b><span class="muted">${U.esc(displayStamp(c.ts))}</span></div>${c.tipo?'<span class="badge info collab-type" style="font-size:10px;margin-bottom:5px">'+U.esc(c.tipo)+'</span>':''}<div class="collab-message">${U.esc(c.texto)}</div>${ref?'<button type="button" class="btn ghost sm collab-doc" data-collab-doc="'+U.esc(ref)+'" style="margin-top:7px">Descargar '+U.esc(a.nombre||'adjunto')+'</button> <button type="button" class="btn ghost sm" data-comment-preview data-collab-doc="'+U.esc(ref)+'">Vista previa</button>':''}</div>`; }
   function bitRow(b) { return `<div class="bit-row"><span class="bit-dot ${b.origen === 'auto' ? 'auto' : ''}"></span><div><div class="bit-t"><b>${U.esc(b.campo)}</b> ${b.de ? '· ' + U.esc(b.de) + ' → ' : ''}${U.esc(b.a)}</div><div class="muted" style="font-size:10.5px">${U.esc(displayStamp(b.ts))} · ${humanAuthorLabel(b)}${b.origen === 'auto' ? ' · automático' : ''}</div></div></div>`; }
 
   return {
     ETAPAS, E, FLUJO, opsListas, leadsListas, etapaInfo, flag,
-    negocios, gestiones, opsBoard, leadsBoard, metricasLeads,
+    boardReadState, verifiedAdvisor, negocios, gestiones, opsBoard, leadsBoard, metricasLeads,
     cardNegocio, cardGestion, actionQueueRanks, collaborationOwner, collaborationState, wireCards, notify, gestionarListas,
     setEtapa, decidirCierre, perder, archivar, emitir, crearGestion, crearGestionDurable,
     openNegocio, openGestion, managementCreateModal, solicitarGestion, nuevaOportunidadCliente, nuevoNegocio, nuevaGestion, assignableAdvisors

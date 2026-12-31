@@ -1,0 +1,130 @@
+{
+  "id": "GI_OPS_LEADS_QUALITY_RECEIPTS_20261230",
+  "parent": "979d58cda4f03bee61d107d89c7d97e5c1e4ab93",
+  "ledger": "artifacts/orbit360-recovery/release-control/GI_FINDINGS_295_20261229_02.json",
+  "ledgerBlob": "ba27b3c127a173a51740b35c52c523e16f21a77e",
+  "changes": [
+    {
+      "id": "B3-CARRY-OPS-HYDRATION-EMPTY-FLASH-20260929",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Confirmed, loading and unavailable collections rendered independently",
+      "paths": [
+        "orbit360-platform/modules/ops.js",
+        "orbit360-platform/core/ciclo.js"
+      ],
+      "acceptance": "Refresh Ops with existing records; distinguish loading vs true empty; records appear without retry/data mutation."
+    },
+    {
+      "id": "B3-CARRY-RECEIPT-EDIT-GATE-AFFORDANCE-20260929",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Both plan edit actions check all receipts and payments for policy on render and click",
+      "paths": [
+        "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js"
+      ],
+      "acceptance": "Action availability exactly matches backend write gate when payment evidence exists."
+    },
+    {
+      "id": "B4-003-R20-V2-13-QUALITY-PHONE-PREFIX",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Explicit dialing code, pasted international numbers, validation before saving",
+      "paths": [
+        "orbit360-platform/modules/calidad.js"
+      ],
+      "acceptance": "Exact Preview machine proof + targeted Paula human UAT pass."
+    },
+    {
+      "id": "B4-003-UAT-20261011-06",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Scoped authenticated preview and separate download for collaboration attachments",
+      "paths": [
+        "orbit360-platform/core/ciclo.js"
+      ],
+      "acceptance": "Abrir PDF/imagen en visor seguro dentro de la plataforma, conservar descargar y permisos, no hacer público documento."
+    },
+    {
+      "id": "B4-003-UAT-20261011-07",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Scoped recoverable opportunities with date, country, advisor and reason filters using original business record",
+      "paths": [
+        "orbit360-platform/modules/leads.js",
+        "orbit360-platform/core/ciclo.js"
+      ],
+      "acceptance": "Sección Oportunidades por recuperar dentro de Leads: filtro por motivo/asesor/país/fecha, historial y documentos, reactivación mismo negocioId y nuevas acciones sin duplicados."
+    }
+  ],
+  "counts": {
+    "PUBLICADO_EN_ALCANCE": 3,
+    "CODIGO_INTEGRACION_POR_ACREDITAR": 25,
+    "INTEGRADO_QA_PENDIENTE": 6,
+    "CERTIFICADO_PUBLICACION_PENDIENTE": 0,
+    "CORRECCION_PENDIENTE": 46,
+    "DEPENDENCIA": 82,
+    "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL": 132,
+    "NO_DEFECTO": 1
+  },
+  "paths": [
+    {
+      "path": "orbit360-platform/modules/leads.js",
+      "gitBlobSha": "093234ded9b27942fa9efc276de169ffff964470",
+      "replaces": {
+        "path": "orbit360-platform/modules/leads.js",
+        "priorGitBlobSha": "95b66e0215f0cecbc40a903202ba08fa41358e8c",
+        "priorChangeId": "I6_6_OPS_LEADS_DIRECTED_COLLABORATION_QUEUE_20261119"
+      }
+    },
+    {
+      "path": "orbit360-platform/core/ciclo.js",
+      "gitBlobSha": "7eb664b3fd97166fcce0e8f3bb21ab5a2541c4e1",
+      "replaces": {
+        "path": "orbit360-platform/core/ciclo.js",
+        "priorGitBlobSha": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+        "priorChangeId": "GI_SOURCE_COMPOSITION_20261229_02"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/calidad.js",
+      "gitBlobSha": "8b099acf3cc58d11ed4d47891d4b71b14b8ecb09"
+    },
+    {
+      "path": "orbit360-platform/modules/ops.js",
+      "gitBlobSha": "491712ae4d04511f84d2d5bd083b66342b2e84a8",
+      "replaces": {
+        "path": "orbit360-platform/modules/ops.js",
+        "priorGitBlobSha": "f5c9d5b1029538999070a23c16fdc46000f64df9",
+        "priorChangeId": "I6_6_OPS_LEADS_DIRECTED_COLLABORATION_QUEUE_20261119"
+      }
+    },
+    {
+      "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+      "gitBlobSha": "2f95114bc0fc2ac6b927a520ecb99627e517e553",
+      "replaces": {
+        "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+        "priorGitBlobSha": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+        "priorChangeId": "I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "path": "tools/gi-ops-leads-quality-20261230.test.cjs",
+      "gitBlobSha": "1d89f08bb4d0c61cd2b08d45897d26d0176dee50"
+    }
+  ],
+  "regression": {
+    "type": "offline Chromium 131, synthetic fixtures, instrumented closures, no native services",
+    "assertionsPerWidth": 24,
+    "widths": [
+      390,
+      1366
+    ],
+    "result": "PASS",
+    "limitations": "No authenticated QA, historical data, live write, real PDF rendering, server persistence or UAT. Protected independent candidates unchanged."
+  },
+  "releaseAuthorized": false,
+  "productionClosures": 0
+}
