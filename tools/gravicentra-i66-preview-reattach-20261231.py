@@ -122,7 +122,7 @@ class Client:
             need((path==create and body=={'ttl':str(TTL)+'s'}) or (path==release and body=={'message':'GI authorized retained version recovery 2026-12-31'}),'WRITE_DESTINATION')
         else:need(method=='GET' and path.startswith(BASE+'/'),'GET_DESTINATION')
         try:
-            q=request.Request(HOST+path,data=None if body is None else canonical(body),headers={'Authorization':'Bearer '+self.token,'Accept':'application/json','Content-Type':'application/json'},method=method)
+            q=request.Request(HOST+path,data=None if body is None else canonical(body),headers={'Authorization':'Bearer '+self.token,'X-Goog-User-Project':SITE,'Accept':'application/json','Content-Type':'application/json'},method=method)
             with OPENER.open(q,timeout=45) as r:
                 raw=r.read(5000001);need(len(raw)<=5000000,'API_SIZE');return json.loads(raw)
         except error.HTTPError as e:
@@ -311,6 +311,11 @@ class Tests(unittest.TestCase):
             self.assertEqual(c[1:],[str(root/'lib'/'gcloud.py'),'x','--format=json(id,status)'])
     def test_other_account_rejected(self):
         with self.assertRaises(Hold):main(True,True,'other@example.com')
+    def test_hosting_calls_name_quota_project(self):
+        seen=[]
+        def fake(q,timeout):seen.append(q);return io.BytesIO(b'{}')
+        with mock.patch.object(OPENER,'open',side_effect=fake):Client('fixture').target()
+        self.assertEqual(seen[0].get_header('X-goog-user-project'),SITE);self.assertEqual(seen[0].get_method(),'GET')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--self-test',action='store_true');p.add_argument('--apply',action='store_true');p.add_argument('--owner-exclusive-budget-checked',action='store_true');p.add_argument('--account');a=p.parse_args()
