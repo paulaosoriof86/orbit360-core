@@ -32,7 +32,7 @@ TARGETS = {
     'pagos': dict(name='orbit360CobrosReconciliationCommand', file='cobros-reconciliation-domain.js',
                   before='5c53e31a1daf933a3e8cddacfe1af90c1e866f567c6b58491bf9a6a7c6c99e3c', after='3719b56496954ecf46c75a804b85a8f959d6be6c2ed7d25b78a5b00ea1feef98'),
     'configuracion': dict(name='orbit360TenantDomainConfig', file='tenant-domain-config.js',
-                          before='b9dbd2db95a8a8c8b256ca3d60b9b0f4ed95779271fcb2abb097676ee8bb1d28', after='d3de1a2a3af09dd369a4ba4c7c1372f9349a30de39454ecfe1cb041b3f2c1372'),
+                          before='85ec982a8dc979d74db3c76ab8943c593c1510f03d8f32bde0d362a5a7c77461', after='d3de1a2a3af09dd369a4ba4c7c1372f9349a30de39454ecfe1cb041b3f2c1372'),
 }
 FUNCTIONS = Path(__file__).resolve().parents[1] / 'functions'
 SOURCES = 'gcf-v2-sources-646761409743-us-central1'
