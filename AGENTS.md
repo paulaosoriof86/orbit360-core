@@ -55,6 +55,13 @@ La simplificación CD01 de Dirección sustituye la firma individual obligatoria 
 
 ## Trabajo paralelo sin interferencia
 
+**Reparto vigente (Dirección, 2026-12-31 y 2027-01-01): ChatGPT propone, Claude
+publica.** Claude es el único escritor de la rama canónica y el único que publica.
+ChatGPT entrega cada cambio en una rama aparte `chatgpt/<tema>`, creada desde la
+rama canónica, sin tocar el Control Plane, el transporte ni los recibos. Claude
+revisa, corrige, integra, prueba y publica. Cada publicación en producción pide
+la autorización de Dirección.
+
 Puede haber lectura, investigación y preparación local en paralelo. Las
 mutaciones de una release y las escrituras sobre la misma entidad se serializan
 por el mecanismo vigente. No abras otra rama de salida, otro repo o Firebase.
