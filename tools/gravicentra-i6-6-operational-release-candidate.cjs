@@ -265,6 +265,19 @@ function signedMatrixBinding(env,control) {
   assert.ok(origin===PREVIEW||origin===LIVE,'I66_SIGNED_MATRIX_UNKNOWN_ORIGIN');
   return {origin,preview:PREVIEW,phase:origin===LIVE?'live':'preview',candidate:null};
 }
+// A focal Hosting release replaces screen files only. A scoped Preview
+// authorization signed just before it keeps the predecessor it was signed
+// against; every function it names is still the same one. Nothing else counts.
+function scopedPhysicalPredecessor(control) {
+  const live=control.currentPhysicalHostingRelease,focal=control.lastConsumedFocalHostingRelease;
+  if(!live?.focalHosting)return live;
+  assert.equal(live.backendFunctionsChanged,0,'I66_SCOPED_FOCAL_BACKEND_CHANGED');
+  assert.deepEqual(focal?.focalHosting,live.focalHosting,'I66_SCOPED_FOCAL_SUCCESSION');
+  assert.deepEqual([focal.sourceSha,focal.artifactDigest,focal.receiptPath],[live.sourceSha,live.artifactDigest,live.receipt],'I66_SCOPED_FOCAL_SUCCESSION');
+  const previous=control.previousPhysicalHostingRelease;
+  assert.ok(previous&&!previous.focalHosting,'I66_SCOPED_FOCAL_PREDECESSOR');
+  return previous;
+}
 function candidateForPhase(control,phase) {
   assert.ok(['preview','live'].includes(phase),'I66_OPERATIONAL_PHASE_INVALID');
   // Preview-only exception inside the existing I6.6 gate. The canonical
@@ -289,12 +302,13 @@ function candidateForPhase(control,phase) {
     assert.equal(scoped.noRulesAuthIamWrites,!makeIngress);
     if(makeIngress){assert.equal(scoped.noRulesAuthMembershipWrites,true);assert.equal(scoped.onlyExactSecretIamDeltaAllowed,true);}
     assert.equal(scoped.sameImmutableArtifactOnly,true);
-    assert.equal(scoped.currentPhysicalLiveSourceSha,control.currentPhysicalHostingRelease?.sourceSha);
-    assert.equal(scoped.currentPhysicalLiveArtifactDigest,control.currentPhysicalHostingRelease?.artifactDigest);
+    const predecessor=scopedPhysicalPredecessor(control);
+    assert.equal(scoped.currentPhysicalLiveSourceSha,predecessor?.sourceSha);
+    assert.equal(scoped.currentPhysicalLiveArtifactDigest,predecessor?.artifactDigest);
     assert.equal(scoped.candidate?.sourceSha,scoped.sourceSha);
     assert.equal(scoped.candidate?.artifactDigest,scoped.artifactDigest);
     assert.equal(scoped.candidate?.opsLeadsComposite,true);
-    control={...control,status:'OPERATIONAL_BACKEND_PREVIEW_AUTHORIZED',
+    control={...control,currentPhysicalHostingRelease:predecessor,status:'OPERATIONAL_BACKEND_PREVIEW_AUTHORIZED',
       forbidBackendFunctionDeploy:false,backendFunctionPreviewOnly:true,
       forbidBackendLiveFunctionDeploy:true,livePromotionAuthorized:false,
       previewApproved:false,noHostingPromotion:true,operationalReleaseCandidate:scoped.candidate};

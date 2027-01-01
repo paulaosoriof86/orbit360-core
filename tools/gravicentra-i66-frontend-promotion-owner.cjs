@@ -563,7 +563,9 @@ async function verifyProspectiveChanges(h,changes){
       '-c','commit.gpgSign=false','commit','--quiet','-m','Verify prospective control transaction');
     const tree=git('-C',wt,'rev-parse','HEAD^{tree}');
     for(const [file,obj] of Object.entries(changes))assert.equal(git('-C',wt,'rev-parse',tree+':'+file),blob(serial(obj)),'PROSPECTIVE_TREE_DRIFT');
-    await runReleaseChild(process.execPath,[P.guard],{cwd:wt,stdio:'inherit',timeout:420000});
+    // The full guard takes about six minutes on four fast cores; a smaller worker
+    // must not turn a verified release into a rollback by running out of time.
+    await runReleaseChild(process.execPath,[P.guard],{cwd:wt,stdio:'inherit',timeout:1800000});
   }finally{if(fs.existsSync(wt))git('worktree','remove','--force',wt);fs.rmSync(scratch,{recursive:true,force:true});}
 }
 async function run(){
