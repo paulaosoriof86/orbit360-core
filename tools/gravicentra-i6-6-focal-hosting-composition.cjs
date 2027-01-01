@@ -108,9 +108,31 @@ function deployedBackendPins(repo, head, control) {
   assert.equal(live.bindingBlob,release.candidateBlob,'FOCAL_BACKEND_BINDING_DRIFT');
   const candidate = jsonAt(repo,head,release.candidatePath);
   assert.equal(live.target,candidate.targets.live);
-  return Object.fromEntries(candidate.owners.map(file=>{
+  const pins = Object.fromEntries(candidate.owners.map(file=>{
     assert.equal(oid(repo,live.sourceSha+':'+file),candidate.sourcePins[file],'FOCAL_BACKEND_SOURCE_DRIFT');
     return [file,candidate.sourcePins[file]];
+  }));
+  return {...pins,...updatedBackendPins(repo,head)};
+}
+
+// Functions that go out with these screens: package and Preview are admitted over
+// their exact prepared source, and the LIVE admission of the publication window
+// (--admitir) requires both functions to be serving it. The order is the one
+// Direction set: role tests first, then the functions, then the screens.
+const functionUpdates = 'artifacts/orbit360-recovery/release-control/I6_6_CORRECTIONS_FUNCTIONS_UPDATE_20270101.json';
+function updatedBackendPins(repo, head, update) {
+  if (!update) {
+    if (!git(repo,['ls-tree','--name-only',head,'--',functionUpdates]).toString().trim()) return {};
+    update = jsonAt(repo,head,functionUpdates);
+  }
+  assert.deepEqual([update.schema,update.project,update.order],
+    ['GI_I66_FUNCTION_OWNER_UPDATE_V1',C.projectId,'PREVIEW_ROLE_QA_THEN_FUNCTIONS_THEN_LIVE_SCREENS']);
+  git(repo,['merge-base','--is-ancestor',update.sourceSha,head]);
+  return Object.fromEntries(update.functions.map(row=>{
+    const bytes = read(repo,update.sourceSha,row.path);
+    assert.deepEqual([pkg.blob(bytes),pkg.sha(bytes)],[row.gitBlobSha,row.sha256],'FOCAL_BACKEND_UPDATE_SOURCE_DRIFT');
+    assert.notEqual(row.servedBeforeSha256,row.sha256);
+    return [row.path,row.gitBlobSha];
   }));
 }
 
@@ -183,6 +205,17 @@ function writeTree(repo, base, rows) {
   } finally { fs.rmSync(temp, {recursive:true, force:true}); }
 }
 
+function previousTree(repo, request, receipt) {
+  const tree = receipt.previous.compositionTree;
+  if (!tree) return receipt.previous.sourceTree;
+  // The release before this one was composed too: its own consumed request is
+  // the one that the transport carried in the source of this release.
+  const transport = jsonAt(repo,request.sourceSha,C.transport);
+  const earlier = jsonAt(repo,request.sourceSha,transport.currentPhysicalHostingRelease.receipt);
+  assert.equal(earlier.target.compositionTree,tree,'FOCAL_EARLIER_RELEASE_LINEAGE');
+  return servedTree(repo,transport,earlier);
+}
+
 // A focal release serves a composed tree that no commit holds, so a new clone
 // does not have it. It is rebuilt from the consumed request and accepted only
 // when the result is the exact tree that the release receipt names.
@@ -197,7 +230,7 @@ function servedTree(repo, transport, receipt) {
   const files = jsonAt(repo,request.sourceSha,C.manifest).changes.filter(row=>request.changes.includes(row.id))
     .flatMap(row=>row.paths.map(pin=>pin.path)).filter(file=>file.startsWith(product));
   const projected = new Map((request.servedOwnerProjections || []).map(row=>[row.path,row]));
-  const previous = receipt.previous.compositionTree || receipt.previous.sourceTree;
+  const previous = previousTree(repo,request,receipt);
   const rows = [...new Set(files)].map(file=>{
     const row = projected.get(file);
     if (!row) return {path:file,after:oid(repo,request.sourceSha+':'+file)};
@@ -433,4 +466,4 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }
 
-module.exports = {servedTree,earlierReceiptPins,deployedBackendPins,independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
+module.exports = {servedTree,earlierReceiptPins,deployedBackendPins,updatedBackendPins,independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
