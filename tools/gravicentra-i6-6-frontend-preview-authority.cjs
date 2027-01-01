@@ -568,7 +568,11 @@ function validateFunctionalUnitSuccessor(binding,current,readBlob) {
 
 // A focal Hosting request has its own identity. It cannot consume the claim or
 // replace the manifest of the composite backend request in the same transport.
-function admitFocalHostingRequest({request, control, transport, receipt, manifestChanges, pins}) {
+// Browser stores that an approved unit may carry. Everything else under data/
+// stays outside a Hosting-only release.
+const FOCAL_STORE_PATHS=Object.freeze(['orbit360-platform/data/store-firestore-product-operational-p0.js','orbit360-platform/data/store-firestore-product-readonly-p0.js']);
+
+function admitFocalHostingRequest({request, control, transport, receipt, manifestChanges, pins, backendPins={}}) {
   assert.equal(request.schema, 'GI_I66_FOCAL_HOSTING_REQUEST_V1');
   assert.equal(request.scope, 'HOSTING_ONLY');
   assert.equal(control.gateState.gates.I6.activeSubgate, 'I6.6');
@@ -589,19 +593,26 @@ function admitFocalHostingRequest({request, control, transport, receipt, manifes
   assert.ok(Array.isArray(request.changes) && request.changes.length > 0);
   assert.equal(new Set(request.changes).size, request.changes.length);
   assert.deepEqual(manifestChanges.map(row => row.id), request.changes);
-  const approved = new Map();
+  const approved = new Map(), backend = new Map();
   for (const change of manifestChanges) {
     assert.equal(change.approvedByDirection, true);
     for (const item of change.paths) {
       if (!item.path.startsWith('orbit360-platform/')) {
+        if (Object.hasOwn(backendPins,item.path)) {
+          if (backend.has(item.path)) assert.equal(item.replaces?.priorGitBlobSha, backend.get(item.path));
+          backend.set(item.path, item.gitBlobSha);
+          continue;
+        }
         assert.match(item.path, /^tools\//, 'FOCAL_BACKEND_DEPENDENCY');
         continue;
       }
-      assert.match(item.path, /^orbit360-platform\/(core|modules)\/[A-Za-z0-9_-]+\.js$/);
+      if (!FOCAL_STORE_PATHS.includes(item.path))
+        assert.match(item.path, /^orbit360-platform\/(core|modules)\/[A-Za-z0-9_-]+\.js$/);
       if (approved.has(item.path)) assert.equal(item.replaces?.priorGitBlobSha, approved.get(item.path));
       approved.set(item.path, item.gitBlobSha);
     }
   }
+  for (const [file,blob] of backend) assert.equal(blob,backendPins[file],'FOCAL_BACKEND_NOT_DEPLOYED_'+file);
   const projections = request.servedOwnerProjections || [];
   assert.ok(Array.isArray(projections),'FOCAL_PROJECTION_LIST');
   assert.equal(new Set(projections.map(row=>row.path)).size,projections.length,'FOCAL_PROJECTION_UNIQUE');

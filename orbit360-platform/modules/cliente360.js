@@ -1427,6 +1427,14 @@ Orbit.modules.cliente360 = (function () {
   }
 
   /* ---- Editar ficha (modal) ---- */
+  // A select without the stored value would show its first option and save it.
+  // Keep what the client record has, including an empty value.
+  function storedOptions(list, stored) {
+    const kept = stored == null ? '' : String(stored);
+    const rows = list.map(x => typeof x === 'object' ? { value: String(x.value), label: x.label } : { value: String(x), label: String(x) });
+    if (!rows.some(x => x.value === kept)) rows.unshift({ value: kept, label: kept || 'Sin registrar' });
+    return rows.map(x => `<option value="${U.esc(x.value)}" ${x.value === kept ? 'selected' : ''}>${U.esc(x.label)}</option>`).join('');
+  }
   function markPreviewClientActivity(client, activity, hostname) {
     if (!/^ays-orbit-360-lab--gi-i66-rc-[a-z0-9-]+\.web\.app$/i.test(hostname)) return;
     if (client.__syntheticQa !== true || !/^b4003qa_[A-Za-z0-9._:-]+$/.test(client.id)) return;
@@ -1455,19 +1463,19 @@ Orbit.modules.cliente360 = (function () {
         <label class="ce-l" style="flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="ce-cont-chk" ${c.contactoAlt ? 'checked' : ''}> El contacto es diferente al asegurado</label>
         <div id="ce-cont-wrap" style="${c.contactoAlt ? '' : 'display:none'}">${field('Contacto (nombre y teléfono)', 'ce-cont', c.contactoAlt || '')}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px">
-          <label class="ce-l">País<select id="ce-pais" class="o-sel" style="width:100%">${(Orbit.PAISES || []).filter(p => p.id !== 'TODOS').map(p => `<option value="${p.id}" ${p.id === c.pais ? 'selected' : ''}>${p.label}</option>`).join('')}</select></label>
+          <label class="ce-l">País<select id="ce-pais" class="o-sel" style="width:100%">${storedOptions((Orbit.PAISES || []).filter(p => p.id !== 'TODOS').map(p => ({ value: p.id, label: p.label })), c.pais)}</select></label>
           <label class="ce-l">Departamento<select id="ce-depto" class="o-sel" style="width:100%"></select></label>
           <label class="ce-l">Ciudad<select id="ce-ciudad" class="o-sel" style="width:100%"></select></label>
         </div>
         ${field('Dirección', 'ce-dir', c.direccion || '')}
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px">
-          <label class="ce-l">Canal<select id="ce-canal" class="o-sel" style="width:100%">${['Referido', 'Web', 'WhatsApp', 'Campaña', 'Telemarketing', 'Renovación', 'Ops', 'Leads'].map(s => `<option ${s === c.canal ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-          <label class="ce-l">Sexo<select id="ce-sexo" class="o-sel" style="width:100%"><option value="">—</option><option value="F" ${c.sexo === 'F' ? 'selected' : ''}>Femenino</option><option value="M" ${c.sexo === 'M' ? 'selected' : ''}>Masculino</option></select></label>
+          <label class="ce-l">Canal<select id="ce-canal" class="o-sel" style="width:100%">${storedOptions(['Referido', 'Web', 'WhatsApp', 'Campaña', 'Telemarketing', 'Renovación', 'Ops', 'Leads'], c.canal)}</select></label>
+          <label class="ce-l">Sexo<select id="ce-sexo" class="o-sel" style="width:100%">${storedOptions([{ value: '', label: '—' }, { value: 'F', label: 'Femenino' }, { value: 'M', label: 'Masculino' }], c.sexo)}</select></label>
           <label class="ce-l">Fecha nac.<input id="ce-nac" type="date" class="o-sel" style="width:100%" value="${c.fechaNac || ''}"></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">
           <label class="ce-l">Asesor<select id="ce-ase" class="o-sel" style="width:100%"><option value="">Consultando el equipo autorizado…</option></select></label>
-          <label class="ce-l">Segmento<select id="ce-seg" class="o-sel" style="width:100%">${['Premium', 'Recurrente', 'Estándar', 'Nuevo'].map(s => `<option ${s === c.segmento ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+          <label class="ce-l">Segmento<select id="ce-seg" class="o-sel" style="width:100%">${storedOptions(['Premium', 'Recurrente', 'Estándar', 'Nuevo'], c.segmento)}</select></label>
         </div>
         ${field('Referencia histórica de carpeta Drive (opcional)', 'ce-drive', c.driveLink || '')}
         <label class="ce-l">Notas<textarea id="ce-notas" class="o-sel" style="width:100%;min-height:62px;resize:vertical;padding:9px 11px">${U.esc(c.notas || '')}</textarea></label>
@@ -1508,33 +1516,36 @@ Orbit.modules.cliente360 = (function () {
     const selPais = back.querySelector('#ce-pais'), selDep = back.querySelector('#ce-depto'), selCiu = back.querySelector('#ce-ciudad');
     function fillDeptos(keepDep, keepCiu) {
       const geo = (Orbit.GEO && Orbit.GEO[selPais.value]) || {};
-      const deptos = Object.keys(geo);
-      selDep.innerHTML = deptos.map(d => `<option ${d === keepDep ? 'selected' : ''}>${d}</option>`).join('') || '<option>—</option>';
+      selDep.innerHTML = storedOptions(Object.keys(geo), keepDep);
       fillCiudades(keepCiu);
     }
     function fillCiudades(keepCiu) {
       const geo = (Orbit.GEO && Orbit.GEO[selPais.value]) || {};
-      const ciudades = geo[selDep.value] || ['—'];
-      selCiu.innerHTML = ciudades.map(ci => `<option ${ci === keepCiu ? 'selected' : ''}>${ci}</option>`).join('');
+      selCiu.innerHTML = storedOptions(geo[selDep.value] || [], keepCiu);
     }
     selPais.addEventListener('change', () => fillDeptos());
     selDep.addEventListener('change', () => fillCiudades());
     fillDeptos(c.departamento, c.ciudad);
+    const readForm = () => ({
+      nombre: val('ce-nombre') || c.nombre,
+      email: val('ce-email'), telefono: val('ce-tel'),
+      departamento: selDep.value, ciudad: selCiu.value, direccion: val('ce-dir'),
+      canal: val('ce-canal'), sexo: val('ce-sexo'), fechaNac: val('ce-nac'), segmento: val('ce-seg'),
+      driveLink: val('ce-drive'), notas: val('ce-notas'),
+      contactoAlt: chk.checked ? val('ce-cont') : ''
+    });
+    const opened = readForm();
     const advisorRoster=bindAssignableClientAdvisors(back,'ce-ase',selPais,'ce-save',
       {id:c.asesorId,country:c.pais});
     back.querySelector('#ce-save').addEventListener('click', async () => {
       if(!advisorRoster.allowed())return c360toast('Confirma un asesor habilitado desde Equipo antes de guardar.');
-      const patch = {
-        nombre: val('ce-nombre') || c.nombre,
-        email: val('ce-email'), telefono: val('ce-tel'),
-        pais: selPais.value, departamento: selDep.value, ciudad: selCiu.value, direccion: val('ce-dir'),
-        canal: val('ce-canal'), sexo: (document.getElementById('ce-sexo') || {}).value || '',
-        fechaNac: (document.getElementById('ce-nac') || {}).value || '',
-        asesorId: val('ce-ase'), segmento: val('ce-seg'),
-        moneda: selPais.value === 'CO' ? 'COP' : 'GTQ',
-        driveLink: val('ce-drive'), notas: val('ce-notas'),
-        contactoAlt: chk.checked ? val('ce-cont') : ''
-      };
+      // Country and advisor scope the write. Every other field travels only if
+      // the user changed it in this form.
+      const patch = { pais: selPais.value, asesorId: val('ce-ase') }, form = readForm();
+      Object.keys(form).forEach(key => { if (form[key] !== opened[key]) patch[key] = form[key]; });
+      if (patch.pais !== (c.pais || '')) patch.moneda = patch.pais === 'CO' ? 'COP' : 'GTQ';
+      if (Object.keys(patch).length === 2 && patch.pais === (c.pais || '') && patch.asesorId === (c.asesorId || ''))
+        return c360toast('No hay cambios para guardar.');
       const opId = 'cli_edit_' + cid + '_' + Date.now().toString(36), save = back.querySelector('#ce-save');
       const activity = { id: 'act_' + opId, clienteId: cid, pais: patch.pais, tenantId: c.tenantId || '', asesorId: patch.asesorId, tipo: 'sistema', icon: '✏', fecha: Orbit.ui.today(), titulo: 'Cliente actualizado', detalle: 'Actualización confirmada desde Cliente 360. Motivo: '+String(back.dataset.pendingAuditReason || 'Corrección operativa'), operacionId: opId };
       markPreviewClientActivity(c, activity, window.location.hostname);

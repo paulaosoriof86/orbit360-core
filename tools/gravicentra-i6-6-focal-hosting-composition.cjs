@@ -42,6 +42,12 @@ function projectedOwner(repo, file, source, served, projection) {
 
 function sourceReceiptPins(change, seal, source, readBlob, readJson) {
   if (change.receipt !== authority.DIRECT_FORMS_INSURER_EDITOR_RECEIPT_PATH) {
+    if (Object.hasOwn(earlierReceipts,change.id)) {
+      const [name,blob] = earlierReceipts[change.id];
+      assert.equal(path.posix.basename(change.receipt),name,'FOCAL_EARLIER_RECEIPT_PATH');
+      for (const revision of [source,'HEAD']) assert.equal(readBlob(revision,change.receipt),blob,'FOCAL_EARLIER_RECEIPT_DRIFT');
+      return earlierReceiptPins(change,seal);
+    }
     assert.equal(seal.changeId,change.id);
     return seal.pins;
   }
@@ -61,6 +67,51 @@ function sourceReceiptPins(change, seal, source, readBlob, readJson) {
   assert.deepEqual(change.tests.map(row=>[row.path,row.gitBlobSha,row.replaces?.priorGitBlobSha]),
     [[test.path,test.gitBlobSha,test.beforeGitBlobSha]],'FOCAL_INSURER_APPROVED_TEST');
   return [{path:product.path,beforeBlob:product.beforeGitBlobSha,gitBlobSha:product.gitBlobSha}];
+}
+
+const earlierReceipts = Object.freeze({
+  I6_6_CANONICAL_FUTURE_PENDING_BALANCE_PROOF_20261124: ['I6_6_FUTURE_PENDING_BALANCE_OWNER_CAUSAL_CORRECTION_20261124.json','c05769d469b0a5e88e72e9e946095cb47bfc9d32'],
+  I6_6_STARTUP_PENDING_READ_RETRY_20261124: ['I6_6_STARTUP_PENDING_READ_RETRY_CAUSAL_SOURCE_20261124.json','bdfbdb3a1764883579907797b0b198debda773e0'],
+  I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_ENTRY_20261124: ['I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_CAUSAL_SOURCE_20261124.json','844dac30f829bbac5b5a1b4f960cf2d41de03061'],
+  I6_6_R51_DOCUMENTARY_TOLERANCE_AND_CANONICAL_DOCUMENTARY_PAYMENT_UI_20261124: ['I6_6_DIRECTION_URGENT_COMPLETION_TOLERANCE_AND_DIRECT_RENEWAL_20261124.json','c1e69da9d018a75c0a73c5dbf3a3495e9afcd550'],
+  I6_6_SELECTED_PAYMENT_ATTACHMENT_PRESERVATION_20261124: ['I6_6_SELECTED_PAYMENT_ATTACHMENT_PRESERVATION_20261124_SOURCE.json','8432fe8a8be79c7e741a5dfd3cb52a8bdc0c0c79'],
+  I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124: ['I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_CAUSAL_SOURCE_20261124.json','4dc8fe03cee4545a5b93db9816222b6e50fad66c'],
+  I6_6_DOCUMENTED_HISTORICAL_PAYMENT_SCOPE_20261125: ['I6_6_SCOPED_FUNCTION_RELEASE.json','91cbaac0bec001ac4516f5fc0bd0462afb1a39f9'],
+});
+
+// Receipts sealed before the pins format record each owner in one of these
+// lists. The approved manifest names the blob each one replaces; the receipt
+// supplies it only where the manifest has none. plan() still requires the first
+// preimage of every owner to be the blob served in LIVE.
+function earlierReceiptPins(change, seal) {
+  const listed = [seal.sourcePaths,seal.productPaths,seal.files,seal.correction?.productPaths]
+    .find(Array.isArray) || [];
+  const rows = new Map(listed.map(row=>[row.path,{after:row.gitBlobSha,before:row.previousGitBlobSha}]));
+  if (seal.paths && !Array.isArray(seal.paths)) {
+    for (const [file,row] of Object.entries(seal.paths)) rows.set(file,{after:row.after.gitBlobSha,before:row.before.gitBlobSha});
+  }
+  return change.paths.filter(row=>row.path.startsWith(product)).map(row=>{
+    const sealed = rows.get(row.path), replaced = row.replaces?.priorGitBlobSha;
+    if (rows.size) assert.equal(sealed?.after,row.gitBlobSha,'FOCAL_RECEIPT_OWNER_'+row.path);
+    const before = replaced || sealed?.before;
+    assert.match(String(before),/^[a-f0-9]{40}$/,'FOCAL_RECEIPT_PREIMAGE_'+row.path);
+    return {path:row.path,beforeBlob:before,gitBlobSha:row.gitBlobSha};
+  });
+}
+
+// A screen that needs a callable is admitted only when that exact callable
+// source is already deployed in LIVE with all the traffic.
+function deployedBackendPins(repo, head, control) {
+  const release = control.i66ScopedFunctionRelease, live = release?.providerStages?.LIVE_DEPLOYED;
+  if (release?.status !== 'LIVE_DEPLOYED' || live?.trafficPercent !== 100) return {};
+  assert.equal(oid(repo,head+':'+release.candidatePath),release.candidateBlob,'FOCAL_BACKEND_CANDIDATE_DRIFT');
+  assert.equal(live.bindingBlob,release.candidateBlob,'FOCAL_BACKEND_BINDING_DRIFT');
+  const candidate = jsonAt(repo,head,release.candidatePath);
+  assert.equal(live.target,candidate.targets.live);
+  return Object.fromEntries(candidate.owners.map(file=>{
+    assert.equal(oid(repo,live.sourceSha+':'+file),candidate.sourcePins[file],'FOCAL_BACKEND_SOURCE_DRIFT');
+    return [file,candidate.sourcePins[file]];
+  }));
 }
 
 // A reservation has its own identity even when two attempts target the same
@@ -177,7 +228,8 @@ function planFromTransport(repo, head, transport) {
     assert.equal(after,projection.servedAfter);
     return {path:file,before,after,sha256:pkg.sha(output),projection};
   });
-  authority.admitFocalHostingRequest({request, control, transport, receipt, manifestChanges:changes, pins});
+  authority.admitFocalHostingRequest({request, control, transport, receipt, manifestChanges:changes, pins,
+    backendPins:deployedBackendPins(repo,head,control)});
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-focal-index-'));
   let compositionTree;
   try {
@@ -353,4 +405,4 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }
 
-module.exports = {independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
+module.exports = {earlierReceiptPins,deployedBackendPins,independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};

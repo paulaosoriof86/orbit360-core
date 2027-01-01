@@ -1,0 +1,19 @@
+{
+  "schema": "GI_I66_SOURCE_RECEIPT_V1",
+  "activeGate": "I6.6",
+  "changeId": "I6_6_DRIVE_CONNECTION_STAFF_ADDRESS_20270101",
+  "cause": "The function only accepted the two Firebase addresses, while the staff works on the custom domain.",
+  "change": "The tenant Drive can be connected from the exact staff address in LIVE.",
+  "pins": [
+    {
+      "path": "functions/document-drive-domain.js",
+      "beforeBlob": "928dc218aa09be4648552f84502e50f4c0d65227",
+      "afterBlob": "1b737ea0c55be3fca0ca0b23103843f5d093bb30"
+    }
+  ],
+  "tests": {
+    "tools/gravicentra-i6-6-drive-bootstrap-origin.test.cjs": "e99e857ff81dabe6da9d2b90bfd7fa632a896553"
+  },
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}

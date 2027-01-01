@@ -116,7 +116,7 @@ function oauthRedirectUri(value,previewOnly){
   let u;try{u=new URL(raw);}catch(e){throw new HttpsError('invalid-argument','Origen OAuth inválido.');}
   const host=String(u.hostname||'').toLowerCase();
   const preview=/^ays-orbit-360-lab--[a-z0-9-]+\.web\.app$/.test(host);
-  const live=host==='ays-orbit-360-lab.web.app'||host==='ays-orbit-360-lab.firebaseapp.com';
+  const live=host==='app.aysseguros.com'||host==='ays-orbit-360-lab.web.app'||host==='ays-orbit-360-lab.firebaseapp.com';
   if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||(previewOnly===true?!preview:!live)){
     throw new HttpsError('permission-denied','Origen OAuth fuera del entorno autorizado.');
   }

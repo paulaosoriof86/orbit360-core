@@ -4557,6 +4557,73 @@
           }
         }
       ]
+    },
+    {
+      "id": "I6_6_INSURER_HIDDEN_FIELDS_READER_20270101",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_INSURER_HIDDEN_FIELDS_READER_SOURCE_20270101.json",
+      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
+      "scope": "Protected insurer directory returns the operational fields it used to omit, so an edit no longer erases them.",
+      "paths": [
+        {
+          "path": "functions/b4-003-scoped-bootstrap-reader.js",
+          "gitBlobSha": "23fa5af3be3e0c5e4e16169d94551144fb189210",
+          "replaces": {
+            "path": "functions/b4-003-scoped-bootstrap-reader.js",
+            "priorGitBlobSha": "eea1d0569b0a441e525ea9237ba4870fdeac14c8",
+            "priorChangeId": "I6_6_INSURER_SELF_ADMINISTERED_FINANCIAL_RULES_OWNER_20261119"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-insurer-hidden-fields.test.cjs",
+          "gitBlobSha": "bf84d66e9d951d95356a6bf08534dbb74112de4f"
+        }
+      ]
+    },
+    {
+      "id": "I6_6_CLIENT_EDIT_STORED_VALUES_20270101",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_CLIENT_EDIT_STORED_VALUES_SOURCE_20270101.json",
+      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
+      "scope": "Saving one client field keeps every stored value the person did not change.",
+      "paths": [
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "gitBlobSha": "f6651a1bcdfdb3a10332cb9b1fcc9779c019c406",
+          "replaces": {
+            "path": "orbit360-platform/modules/cliente360.js",
+            "priorGitBlobSha": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+            "priorChangeId": "I6_6_STANDARD_MANAGEMENT_AND_CLIENT_COUNTRY_SCOPE_20261122"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-client-edit-stored-values.test.cjs",
+          "gitBlobSha": "0495d7886a259d448857908a9049aa21860ccb2e"
+        }
+      ]
+    },
+    {
+      "id": "I6_6_DRIVE_CONNECTION_STAFF_ADDRESS_20270101",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_DRIVE_CONNECTION_STAFF_ADDRESS_SOURCE_20270101.json",
+      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
+      "scope": "The tenant Drive can be connected from the exact staff address in LIVE.",
+      "paths": [
+        {
+          "path": "functions/document-drive-domain.js",
+          "gitBlobSha": "1b737ea0c55be3fca0ca0b23103843f5d093bb30"
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-drive-bootstrap-origin.test.cjs",
+          "gitBlobSha": "e99e857ff81dabe6da9d2b90bfd7fa632a896553"
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

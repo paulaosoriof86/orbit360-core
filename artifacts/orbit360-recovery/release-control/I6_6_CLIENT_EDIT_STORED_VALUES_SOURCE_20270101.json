@@ -1,0 +1,19 @@
+{
+  "schema": "GI_I66_SOURCE_RECEIPT_V1",
+  "activeGate": "I6.6",
+  "changeId": "I6_6_CLIENT_EDIT_STORED_VALUES_20270101",
+  "cause": "Opening and saving the client form stored the first option of each list for empty or unlisted values.",
+  "change": "Saving one client field keeps every stored value the person did not change.",
+  "pins": [
+    {
+      "path": "orbit360-platform/modules/cliente360.js",
+      "beforeBlob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+      "afterBlob": "f6651a1bcdfdb3a10332cb9b1fcc9779c019c406"
+    }
+  ],
+  "tests": {
+    "tools/gravicentra-i6-6-client-edit-stored-values.test.cjs": "0495d7886a259d448857908a9049aa21860ccb2e"
+  },
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}
