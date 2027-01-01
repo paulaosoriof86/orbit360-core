@@ -1,0 +1,74 @@
+{
+  "schema": "GI_I66_SIGNED_FRONTEND_RECEIPT_V1",
+  "verificationMethod": "NATIVE_AUTHENTICATED_CAS_V1",
+  "generation": 5,
+  "scopeId": "PAYMENTS_POLICIES_AND_CLIENT_SCREENS",
+  "authorization": "e9835ac728b2fc1446cb75befd46dfad5f010d52",
+  "target": {
+    "executionProvider": "CLOUD_BUILD",
+    "sourceSha": "360f9def33cbf6436cf2af29fcf641c6419f20bb",
+    "sourceTree": "f003ff35e3c030ba1dd64d08492a2fd365b050c7",
+    "manifestBlob": "0de3a9d8ab2ec0fa827ea82b978fb6d0de498c3f",
+    "compositionBlob": "33bf80768cb6cb311f2975d282a5f50935f680aa",
+    "compositionTree": "af90450612d72a14eb7927d7ce6930c5b0ebc771",
+    "focalHosting": {
+      "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
+      "generation": 5,
+      "requestDigest": "cbde3b0e923786618a9628e72fbcb2027a10d7dd782a2b1c4e75be0889bb6470",
+      "compositionTree": "af90450612d72a14eb7927d7ce6930c5b0ebc771"
+    },
+    "buildId": "gi-i66-360f9def33cb-af90450612d7",
+    "buildRunId": "3127328b-bbc6-472e-8acc-123f2f5ee67f",
+    "artifactId": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/cbde3b0e923786618a9628e72fbcb2027a10d7dd782a2b1c4e75be0889bb6470/360f9def33cbf6436cf2af29fcf641c6419f20bb/3127328b-bbc6-472e-8acc-123f2f5ee67f/gi-i66-exact-package.tar.gz#1798843028994359",
+    "artifactDigest": "sha256:5c016c273e90aeb3266d160cc016de1c22ae89bfdd1d95f344678fb4c6fd4021",
+    "previewChannel": "gi-i66-rc-e5-cbde3b0e9237",
+    "previewUrl": "https://ays-orbit-360-lab--gi-i66-rc-e5-cbde3b0e9237-y3qtwdwo.web.app",
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/7821984fe7fb08cb",
+    "files": 224
+  },
+  "previous": {
+    "executionProvider": "CLOUD_BUILD",
+    "sourceSha": "70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271",
+    "sourceTree": "0140b46ebb010f7f9e377d89e010df6c6b5835a0",
+    "manifestBlob": "9f77b707660dbd382ba2e70fec52a185f020ba16",
+    "compositionBlob": "33bf80768cb6cb311f2975d282a5f50935f680aa",
+    "compositionTree": "f84889ce0c143e25eca48b2919e2b13da6a8c98f",
+    "focalHosting": {
+      "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
+      "generation": 4,
+      "requestDigest": "a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880",
+      "compositionTree": "f84889ce0c143e25eca48b2919e2b13da6a8c98f"
+    },
+    "buildId": "gi-i66-70f5ea6ad1bf-f84889ce0c14",
+    "buildRunId": "6bc7eaf7-d93c-4d89-a57e-40c651d1c196",
+    "artifactId": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880/70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271/6bc7eaf7-d93c-4d89-a57e-40c651d1c196/gi-i66-exact-package.tar.gz#1795982546619032",
+    "artifactDigest": "sha256:042fdc0cfdf3813b91f779e36719171fc966da54cc39250ac63d0b7283912939",
+    "previewChannel": "gi-i66-rc-e4-a04f3f676aba",
+    "previewUrl": "https://ays-orbit-360-lab--gi-i66-rc-e4-a04f3f676aba-pzihsfoo.web.app",
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/af417d7dfa2e9358",
+    "files": 224
+  },
+  "preview": {
+    "files": 224,
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/7821984fe7fb08cb",
+    "artifactDigest": "sha256:5c016c273e90aeb3266d160cc016de1c22ae89bfdd1d95f344678fb4c6fd4021"
+  },
+  "physical": {
+    "firebase": 224,
+    "custom": 224,
+    "sourceSha": "360f9def33cbf6436cf2af29fcf641c6419f20bb",
+    "buildId": "gi-i66-360f9def33cb-af90450612d7",
+    "artifactDigest": "sha256:5c016c273e90aeb3266d160cc016de1c22ae89bfdd1d95f344678fb4c6fd4021",
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/7821984fe7fb08cb",
+    "manifestDigest": "sha256:5582d6fe83882b75ebaca1621e91a04edb4792f60dc8a89210e4ec5162c308e4"
+  },
+  "ui": {
+    "result": "PASS",
+    "buildId": "gi-i66-360f9def33cb-af90450612d7",
+    "receiptBlob": "8b704b279ad3d7bc9e0716832950ebcf469aa68b"
+  },
+  "runId": "sites/ays-orbit-360-lab/channels/live/releases/1798845932347000",
+  "hostingRelease": "sites/ays-orbit-360-lab/channels/live/releases/1798845932347000",
+  "previewBuild": "a8a09ae2-bca9-4312-9029-f765b285c8f2",
+  "packageBuild": "3127328b-bbc6-472e-8acc-123f2f5ee67f"
+}
