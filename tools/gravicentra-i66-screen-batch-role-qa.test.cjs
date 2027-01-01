@@ -33,3 +33,14 @@ test('only known reads pass through the browser',()=>{
     ['orbit360ProvisionTeamAccess',{operation:'invite'}],['orbit360CobrosReconciliationCommand',{}],['orbit360DocumentDriveUpload',{}],['orbit360ScopedPolicyRead',undefined]];
   for(const [n,d] of yes)assert.equal(qa.isRead(n,d),true,n);for(const [n,d] of no)assert.equal(qa.isRead(n,d),false,n);
 });
+const obs=require('./gravicentra-i66-screen-batch-role-observer.cjs'),pkg=require('./gravicentra-i6-6-cloud-build-package.cjs');
+const request={schema:'GI_I66_FOCAL_HOSTING_REQUEST_V1',generation:5,sourceSha:target.sourceSha,changes:[...owner.screenBatchUnit]};
+const observed={...target,previewBuildId:'12345678-1234-4234-8234-123456789abc',focalHosting:{requestDigest:pkg.digest(request)}};
+const read=(t,r=request)=>obs.targetFrom({GI_ROLE_QA_TARGET:JSON.stringify(t)},r);
+test('the observer accepts only the release that its own checkout requests',()=>{
+  const t=read(observed);assert.equal(t.generation,5);
+  assert.equal(obs.prefixOf(t),`i66/source-checkpoints/focal-hosting-package/${pkg.digest(request)}/runtime/${observed.previewBuildId}/`);
+  assert.equal(obs.attestation(t,'preview',null,{}).requestDigest,pkg.digest(request));
+  assert.throws(()=>read(observed,{...request,generation:6}));assert.throws(()=>read(observed,{...request,changes:request.changes.slice(1)}));
+  assert.throws(()=>read({...observed,previewBuildId:'../x'}));assert.throws(()=>read({...observed,sourceSha:'9'.repeat(40)}));assert.throws(()=>read(observed,null));
+});
