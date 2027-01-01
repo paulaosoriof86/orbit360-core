@@ -1,23 +1,23 @@
 {
   "schemaVersion": "gravicentra.cd01.native-request.v1",
-  "requestId": "CD01-GI-20261231-CERTIFY-EDITOR-01",
+  "requestId": "CD01-GI-20270101-PUBLISH-EDITOR-01",
   "decisionId": "PORT-DEC-GI-20261129-CD01",
-  "operation": "CERTIFY_RETAINED_EDITOR",
+  "operation": "PUBLISH_RETAINED_EDITOR",
   "repository": "paulaosoriof86/orbit360-core",
   "branch": "recovery/fase-a-clean-20260831",
-  "expectedParentSha": "eec1cdc9755ff77a58d7a9be92385b8202ab3fab",
-  "expectedParentTree": "92d8c2822dd8850eb2bdd23f24bfea024e386508",
+  "expectedParentSha": "1a2ffa4051da15c9891c1bfaef812b77f34fb498",
+  "expectedParentTree": "af3237c1a9c730fbd34653279ba5ded61ce9a3ab",
   "project": "ays-orbit-360-lab",
   "triggerId": "cecfc017-3cfd-4f0c-9e92-0526d23a4bb4",
   "scope": {
     "buildProduct": false,
-    "deploy": false,
-    "production": false,
+    "deploy": true,
+    "production": true,
     "businessDataWrites": false,
     "externalCommunications": false,
     "iamChanges": false,
-    "releaseAuthorityMutation": false,
-    "consumeClaim": false
+    "releaseAuthorityMutation": true,
+    "consumeClaim": true
   },
   "expectedProductSource": "70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271",
   "expectedExistingBuild": "8bace2f5-9ebe-4dd1-9a5b-36c11fa151d8",
@@ -27,9 +27,9 @@
   "expectedLiveHosting": "332999a55b189108",
   "expectedPreviewHosting": "af417d7dfa2e9358",
   "releaseAuthorityHead": "53b431cb018b19e1d8e21829183a5bf0ba4b6cac",
-  "authorizationBoundary": "READ_ONLY_CERTIFICATION_NOT_RELEASE_AUTHORITY",
+  "authorizationBoundary": "SINGLE_EDITOR_PUBLICATION_WITH_ROLLBACK",
   "retry": {
-    "attempt": 4,
-    "reason": "PREVIEW_REATTACHED_AND_SEALED_ORIGIN_SUCCESSION_ADMITTED"
+    "attempt": 1,
+    "reason": "FIRST_PUBLICATION_AFTER_ROLE_QA_ADMISSION"
   }
 }
