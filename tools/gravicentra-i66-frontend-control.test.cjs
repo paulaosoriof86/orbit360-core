@@ -638,7 +638,7 @@ test('E4 consumes its request and advances only current frontend views while ret
 function model(){
   const cp=read(P.cp),state=read(P.state),transport=read(P.transport);
   const head=cp.i66FrontendReleaseHead,receipt=read(head.receiptPath);
-  const journalPath=genName(head.generation,'JOURNAL'),journal=read(journalPath),ledger=read(P.ledger);
+  const journalPath=owner.releaseJournalPath(head.generation,head.focalHosting),journal=read(journalPath),ledger=read(P.ledger);
   const f={cp,state,transport,head,receipt,journal,ledger};
   f.verify=()=>{
     const receiptBytes=serial(receipt);

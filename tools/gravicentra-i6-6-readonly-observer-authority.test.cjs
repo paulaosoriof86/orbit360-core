@@ -29,9 +29,9 @@ function fixture(profile='fiveRoles'){
   const env={GITHUB_REPOSITORY:'paulaosoriof86/orbit360-core',GITHUB_REF_NAME:'recovery/fase-a-clean-20260831',GITHUB_SHA:head,GITHUB_RUN_ID:'10003'};
   const all=new Map([[owner.P.cp,owner.serial(control)],[owner.P.state,owner.serial(state)],[owner.P.transport,owner.serial(transport)],
     [owner.P.ledger,fs.readFileSync(owner.P.ledger,'utf8')]]);
-  for(const suffix of ['RECEIPT','JOURNAL',...(pin.scope==='COMPOSITE'?['LIVE_PROOF']:[])]){
-    const p=owner.genName(pin.generation,suffix);all.set(p,fs.readFileSync(p,'utf8'));
-  }
+  // A focal Hosting release keeps its journal under its own name.
+  for(const p of [owner.genName(pin.generation,'RECEIPT'),owner.releaseJournalPath(pin.generation,control.i66FrontendReleaseHead.focalHosting),
+    ...(pin.scope==='COMPOSITE'?[owner.genName(pin.generation,'LIVE_PROOF')]:[])])all.set(p,fs.readFileSync(p,'utf8'));
   const api=async route=>{
     model.calls.push(route);
     if(route==='actions/runs/10003')return{id:10003,path:owner.READONLY_PROFILES[profile].workflow,head_sha:head,head_branch:env.GITHUB_REF_NAME,status:'in_progress'};
