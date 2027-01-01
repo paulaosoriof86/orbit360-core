@@ -1,0 +1,46 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const qa=require('./gravicentra-i66-screen-batch-role-qa.cjs'),owner=require('./gravicentra-i66-frontend-promotion-owner.cjs');
+const target={previewUrl:'https://ays-orbit-360-lab--gi-i66-rc-qa.web.app',sourceSha:'1'.repeat(40),compositionTree:'2'.repeat(40),buildId:'gi-i66-'+'1'.repeat(12)+'-'+'2'.repeat(12),
+  artifactDigest:'sha256:'+'3'.repeat(64),hostingVersion:'sites/ays-orbit-360-lab/versions/qa',focalHosting:{requestDigest:'4'.repeat(64)}};
+const roles=(origin=target.previewUrl)=>['direccion','operativo'].map((role,i)=>{
+  const o={role,actorSha256:String(i+5).repeat(64),country:'GT',tenant:'alianzas-soluciones',authenticated:true,origin,buildId:target.buildId,...Object.fromEntries(qa.CHECKS.map(k=>[k,true]))};
+  return {role,actorSha256:o.actorSha256,beforeReload:{...o},afterReload:{...o},fixtureKind:'read-only',protectedReads:9,externalCommunications:0,businessWrites:0};});
+const LIVE='https://app.aysseguros.com',KEY='a'.repeat(64);
+
+test('the publisher accepts a complete report in Preview and in LIVE',()=>{
+  assert.equal(owner.focalRoleProof(qa.reportOf(target,'preview',null,roles()),'preview',target,null,qa.SCOPE).result,'PASS');
+  assert.equal(owner.focalRoleProof(qa.reportOf(target,'live',KEY,roles(LIVE)),'live',target,KEY,qa.SCOPE).result,'PASS');
+});
+test('one failed check, one attempted write or one missing role is refused',()=>{
+  for(const change of [...qa.CHECKS.map(k=>r=>{r[1].afterReload[k]=false;}),r=>{r[0].businessWrites=1;},r=>{r[0].protectedReads=0;},r=>{r.pop();}]){
+    const r=roles();change(r);const report=qa.reportOf(target,'preview',null,r);
+    assert.equal(report.result,'FAIL');assert.throws(()=>owner.focalRoleProof(report,'preview',target,null,qa.SCOPE));
+  }
+});
+test('evidence of one scope cannot certify another',()=>{
+  const report=qa.reportOf(target,'preview',null,roles());
+  for(const scope of ['INSURER_EDITOR_STATE_PRESERVATION','COTIZADOR_COMPARATIVO_DESTINATARIO','OTHER'])assert.throws(()=>owner.focalRoleProof(report,'preview',target,null,scope));
+});
+test('only the exact batch has this scope',()=>{
+  const batch=owner.screenBatchUnit;
+  assert.equal(owner.focalUnitScope(batch),qa.SCOPE);assert.equal(owner.focalUnitScope([...batch].reverse()),qa.SCOPE);
+  assert.throws(()=>owner.focalUnitScope(batch.slice(1)));assert.throws(()=>owner.focalUnitScope([...batch,'OTHER']));
+});
+test('only known reads pass through the browser',()=>{
+  const yes=[['orbit360ScopedPolicyRead',{mode:'list'}],['orbit360TenantDomainConfig',{action:'get'}],['orbit360GetAdvisorOpsInbox',{}],['orbit360ProvisionTeamAccess',{operation:'sync_self_auth_state'}]];
+  const no=[['orbit360ProductOperationalCommand',{mutations:[{}]}],['orbit360ProductOperationalCommandPreview',{}],['orbit360TenantDomainConfig',{action:'save'}],['orbit360TenantBranding',{}],['orbit360ScopedPolicyRead',{mutations:[]}],
+    ['orbit360ProvisionTeamAccess',{operation:'invite'}],['orbit360CobrosReconciliationCommand',{}],['orbit360DocumentDriveUpload',{}],['orbit360ScopedPolicyRead',undefined]];
+  for(const [n,d] of yes)assert.equal(qa.isRead(n,d),true,n);for(const [n,d] of no)assert.equal(qa.isRead(n,d),false,n);
+});
+const obs=require('./gravicentra-i66-screen-batch-role-observer.cjs'),pkg=require('./gravicentra-i6-6-cloud-build-package.cjs');
+const request={schema:'GI_I66_FOCAL_HOSTING_REQUEST_V1',generation:5,sourceSha:target.sourceSha,changes:[...owner.screenBatchUnit]};
+const observed={...target,previewBuildId:'12345678-1234-4234-8234-123456789abc',focalHosting:{requestDigest:pkg.digest(request)}};
+const read=(t,r=request)=>obs.targetFrom({GI_ROLE_QA_TARGET:JSON.stringify(t)},r);
+test('the observer accepts only the release that its own checkout requests',()=>{
+  const t=read(observed);assert.equal(t.generation,5);
+  assert.equal(obs.prefixOf(t),`i66/source-checkpoints/focal-hosting-package/${pkg.digest(request)}/runtime/${observed.previewBuildId}/`);
+  assert.equal(obs.attestation(t,'preview',null,{}).requestDigest,pkg.digest(request));
+  assert.throws(()=>read(observed,{...request,generation:6}));assert.throws(()=>read(observed,{...request,changes:request.changes.slice(1)}));
+  assert.throws(()=>read({...observed,previewBuildId:'../x'}));assert.throws(()=>read({...observed,sourceSha:'9'.repeat(40)}));assert.throws(()=>read(observed,null));
+});

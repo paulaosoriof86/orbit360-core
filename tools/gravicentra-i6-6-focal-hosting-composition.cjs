@@ -172,6 +172,42 @@ function independentSuccessor(repo, head, next) {
   return {transport:successorTransport, plan:prepared};
 }
 
+function writeTree(repo, base, rows) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-focal-index-'));
+  try {
+    const options = {env:{...process.env, GIT_INDEX_FILE:path.join(temp, 'index')}};
+    git(repo, ['read-tree', base], options);
+    const records = rows.map(row => '100644 ' + row.after + '\t' + row.path + '\0').join('');
+    git(repo, ['update-index', '-z', '--index-info'], {...options, input:records});
+    return git(repo, ['write-tree'], options).toString().trim();
+  } finally { fs.rmSync(temp, {recursive:true, force:true}); }
+}
+
+// A focal release serves a composed tree that no commit holds, so a new clone
+// does not have it. It is rebuilt from the consumed request and accepted only
+// when the result is the exact tree that the release receipt names.
+function servedTree(repo, transport, receipt) {
+  const target = receipt.target;
+  if (!target.compositionTree) return target.sourceTree;
+  assert.match(target.compositionTree,/^[a-f0-9]{40}$/);
+  const consumed = transport.lastConsumedFocalHostingRelease, request = consumed?.request;
+  assert.ok(request,'FOCAL_SERVED_REQUEST_REQUIRED');
+  assert.equal(pkg.digest(request),target.focalHosting.requestDigest,'FOCAL_SERVED_REQUEST_DRIFT');
+  assert.equal(request.sourceSha,target.sourceSha);
+  const files = jsonAt(repo,request.sourceSha,C.manifest).changes.filter(row=>request.changes.includes(row.id))
+    .flatMap(row=>row.paths.map(pin=>pin.path)).filter(file=>file.startsWith(product));
+  const projected = new Map((request.servedOwnerProjections || []).map(row=>[row.path,row]));
+  const previous = receipt.previous.compositionTree || receipt.previous.sourceTree;
+  const rows = [...new Set(files)].map(file=>{
+    const row = projected.get(file);
+    if (!row) return {path:file,after:oid(repo,request.sourceSha+':'+file)};
+    const output = projectedOwner(repo,file,read(repo,request.sourceSha,file),read(repo,previous,file),row);
+    return {path:file,after:git(repo,['hash-object','-w','--stdin'],{input:output}).toString().trim()};
+  });
+  assert.equal(writeTree(repo,previous,rows),target.compositionTree,'FOCAL_SERVED_TREE');
+  return target.compositionTree;
+}
+
 function planFromTransport(repo, head, transport) {
   assert.match(head, /^[a-f0-9]{40}$/);
   const request = transport.focalHostingRequest;
@@ -182,7 +218,7 @@ function planFromTransport(repo, head, transport) {
   const control = jsonAt(repo, head, C.control);
   const receipt = jsonAt(repo, head, request.previousReceiptPath);
   const target = receipt.target;
-  const baselineTree = target.compositionTree || target.sourceTree;
+  const baselineTree = servedTree(repo, transport, receipt);
   assert.match(baselineTree,/^[a-f0-9]{40}$/);
   git(repo, ['merge-base','--is-ancestor', target.sourceSha, source]);
   assert.equal(oid(repo, head + ':' + request.previousReceiptPath), request.previousReceiptBlob);
@@ -230,17 +266,9 @@ function planFromTransport(repo, head, transport) {
   });
   authority.admitFocalHostingRequest({request, control, transport, receipt, manifestChanges:changes, pins,
     backendPins:deployedBackendPins(repo,head,control)});
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-focal-index-'));
-  let compositionTree;
-  try {
-    const options = {env:{...process.env, GIT_INDEX_FILE:path.join(temp, 'index')}};
-    git(repo, ['read-tree', baselineTree], options);
-    const records = pins.map(row => '100644 ' + row.after + '\t' + row.path + '\0').join('');
-    git(repo, ['update-index', '-z', '--index-info'], {...options, input:records});
-    compositionTree = git(repo, ['write-tree'], options).toString().trim();
-    const diff = git(repo, ['diff-tree', '-r', '--name-only', '-z', baselineTree, compositionTree]).toString().split('\0').filter(Boolean);
-    assert.deepEqual(diff, files, 'FOCAL_EXACT_TREE_DELTA');
-  } finally { fs.rmSync(temp, {recursive:true, force:true}); }
+  const compositionTree = writeTree(repo, baselineTree, pins);
+  const diff = git(repo, ['diff-tree', '-r', '--name-only', '-z', baselineTree, compositionTree]).toString().split('\0').filter(Boolean);
+  assert.deepEqual(diff, files, 'FOCAL_EXACT_TREE_DELTA');
   return {schema, mechanismSha:head, sourceSha:source, sourceTreeSha:oid(repo, source + '^{tree}'),
     requestVersion:request.generation, requestDigest:pkg.digest(request), request, baseline:target,
     manifestDigest:receipt.physical.manifestDigest, compositionTree, pins};
@@ -405,4 +433,4 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }
 
-module.exports = {earlierReceiptPins,deployedBackendPins,independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
+module.exports = {servedTree,earlierReceiptPins,deployedBackendPins,independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
