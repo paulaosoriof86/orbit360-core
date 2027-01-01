@@ -1,0 +1,122 @@
+'use strict';
+// Role readback for the screen batch. Two disposable test accounts open the
+// improved screens over the data their role may read and close them unsaved.
+// Nothing is written: any call that is not a known read is stopped in the
+// browser and fails the evidence. The report holds no client or policy data.
+const assert=require('node:assert/strict');
+const {ROLES,TENANT,LIVE,commandFor,sha}=require('./gravicentra-i66-insurer-editor-role-qa.cjs');
+const SCOPE='PAYMENTS_POLICIES_AND_CLIENT_SCREENS',SCHEMA='GI_I66_FOCAL_SCREEN_BATCH_ROLE_READBACK_V1';
+const CHECKS=Object.freeze(['startupComplete','paymentsListReady','futureBalanceProven','receiptsNumberedInOrder','receiptBreakdownHonest',
+  'documentaryPaymentForm','policyDetailOpens','effectiveCancellationFormOpens','directEndorsementFormOpens','directRenewalFormOpens',
+  'unchangedClientWritesNothing','noScreenErrors','noWriteAttempted']);
+const READS=/^orbit360(ScopedPolicyRead|GetAdvisorOpsInbox|[A-Za-z]*(Status|Read|List|ListFolder|Directory|Roster|Context|Snapshot))(Preview)?$/;
+
+const SETTINGS=/^orbit360Tenant(Branding|DomainConfig)(Preview)?$/;
+// A call is a read when its name says so and it carries no mutation. The two
+// settings functions read and write under one name, so only "get" is a read.
+// Signing in also refreshes the test account's own session state.
+function isRead(name,data){
+  if(!data||typeof data!=='object'||data.mutations)return false;
+  if(name==='orbit360ProvisionTeamAccess')return data.operation==='sync_self_auth_state';
+  return SETTINGS.test(name)?data.action==='get':READS.test(name)&&(!data.action||/^(read|list|get|status)/i.test(data.action));
+}
+
+async function signIn(page,{origin,email,password}){
+  await page.addLocatorHandler(page.locator('[data-legal-gate]').first(),()=>page.evaluate(()=>{
+    document.querySelectorAll('[data-legal-gate]').forEach(n=>{Orbit.legal.dismiss?.(n.getAttribute('data-legal-gate'));n.remove();});}));
+  await page.goto(origin+'/#/inicio',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('login')).visibility==='visible',null,{timeout:60000});
+  await page.fill('#lg-user',email);await page.fill('#lg-pass',password);await page.press('#lg-pass','Enter');
+}
+async function ready(page){
+  await page.waitForFunction(()=>window.Orbit?.productAppP0?.status?.().started===true,null,{timeout:60000});
+  await page.waitForFunction(()=>['clientes','polizas','recibosEsperados','carteraPrimas'].every(c=>(window.Orbit.store.all(c)||[]).length>0),null,{timeout:90000});
+}
+// Selects records by shape, never by name or number.
+function pick(){
+  const S=Orbit.store,all=c=>S.all(c)||[],ctx=Orbit.q.portfolioAmountContext();
+  const future=all('carteraPrimas').filter(r=>/^futuro[_ ]pendiente$/i.test(String(ctx.receiptsById.get(String(r.reciboId||r.receiptId||''))?.estadoOperativo||'')));
+  const proven=future.find(r=>Orbit.q.portfolioAmountProof(r,ctx).source==='MATCHED_EXPECTED_RECEIPT_CONTRACTUAL_AMOUNT');
+  const policies=all('polizas').filter(p=>p.pais==='GT'&&p.estado==='Vigente'&&p.clienteId&&S.get('clientes',p.clienteId));
+  const receipts=id=>all('recibosEsperados').filter(r=>r.polizaId===id);
+  const policy=policies.find(p=>receipts(p.id).length>1)||null;
+  const own=proven&&S.get('recibosEsperados',proven.reciboId||proven.receiptId);
+  return {policyId:policy?.id||'',clientId:policy?.clienteId||'',receiptId:own?.id||''};
+}
+async function form(page,open,selector,arg){
+  await page.evaluate(open,arg);
+  await page.waitForSelector(selector,{state:'attached',timeout:20000});
+  const seen=await page.$(selector)!==null;
+  await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
+  return seen;
+}
+async function inspect(page,probe,phase,log){
+  const out={},step=async(name,run)=>{try{out[name]=await run()===true;}catch(e){out[name]=false;log(name+' '+String(e.message||e).split('\n')[0].replace(/[^\w .:#-]+/g,'_').slice(0,140));}};
+  const at=await page.evaluate(pick);
+  await step('startupComplete',()=>page.evaluate(()=>{const s=Orbit.productAppP0.status();return s.started===true&&!s.error;}));
+  await step('paymentsListReady',async()=>{
+    await page.evaluate(()=>{location.hash='#/cobros';});
+    await page.waitForSelector('[data-cobros-financial-readiness="ready"] table tbody tr.clickable',{timeout:45000});return true;});
+  await step('futureBalanceProven',async()=>at.receiptId!=='');
+  // Preview keeps real receipts read-only, so there the form must be refused.
+  await step('documentaryPaymentForm',async()=>{
+    if(phase==='live')return form(page,id=>Orbit.modules.cobros.aplicarPago(id),'#cob-pay #pm-source option[value="commission_statement"]',at.receiptId);
+    await page.evaluate(id=>Orbit.modules.cobros.aplicarPago(id),at.receiptId);
+    await page.waitForFunction(()=>/registros reales son solo lectura/.test(document.body.innerText),null,{timeout:10000});
+    return await page.$('#cob-pay')===null;});
+  await step('receiptBreakdownHonest',()=>page.evaluate(()=>{
+    // A component that the source does not report must never read as zero.
+    const c=(Orbit.store.all('cobros')||[]).find(x=>x.iva==null&&x.clienteId);if(!c)return true;
+    Orbit.modules.cobros.detalle(c.id);const text=document.body.textContent;document.querySelectorAll('.drawer-back').forEach(n=>n.remove());
+    return /No informado/.test(text);}));
+  await step('policyDetailOpens',async()=>{
+    await page.evaluate(id=>Orbit.modules.cliente360.verPoliza(id),at.policyId);
+    await page.waitForSelector('[data-policy-fullpage="1"]',{timeout:30000});return true;});
+  await step('receiptsNumberedInOrder',()=>page.evaluate(id=>{
+    const n=(Orbit.store.all('recibosEsperados')||[]).filter(r=>r.polizaId===id).length;
+    const labels=[...document.querySelectorAll('[data-policy-fullpage="1"] tr')].map(r=>/(?:^|\s)(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})(?:\s|$)/.exec(r.innerText)).filter(Boolean).map(m=>+m[1]);
+    return n>1&&labels.length>1&&labels.every((x,i)=>!i||x>=labels[i-1]);},at.policyId));
+  await step('effectiveCancellationFormOpens',()=>form(page,()=>document.querySelector('[data-policy-cancellation-effective]').click(),'[data-cancellation-context] [data-cancellation-policy]'));
+  await step('directEndorsementFormOpens',()=>form(page,id=>Orbit.modules.cliente360.endoso(id),'[data-direct]',at.policyId));
+  await step('directRenewalFormOpens',()=>form(page,id=>{Orbit.renewalDirect.open({sourcePolicyId:id,polizaId:id,workflowType:'renewal_accepted',acceptedConfirmed:false},{confirmAcceptance:async()=>{throw Error('QA_READ_ONLY');}});},'#rend-payments,#reni-payments',at.policyId));
+  await step('unchangedClientWritesNothing',async()=>{
+    const from=probe.stopped.length;
+    await page.evaluate(id=>Orbit.modules.cliente360.edit(id),at.clientId);
+    await page.click('#ce-save',{timeout:20000});
+    await page.waitForFunction(()=>/No hay cambios/.test(document.body.innerText),null,{timeout:10000});
+    await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
+    return probe.stopped.length===from;});
+  out.noScreenErrors=probe.errors.length===0;out.noWriteAttempted=probe.stopped.length===0;
+  return out;
+}
+async function runRole(context,{origin,role,email,password,buildId,log=()=>{}}){
+  const {phase}=commandFor(origin);const label=ROLES[role];assert.ok(label);
+  const probe={errors:[],stopped:[],reads:0},page=await context.newPage();
+  // The client form asks for a reason before it compares the fields.
+  page.on('dialog',d=>d.type()==='prompt'?d.accept('Prueba de solo lectura'):d.dismiss());
+  page.on('pageerror',e=>{probe.errors.push(1);log('screen-error '+String(e.message).replace(/[^\w .:-]+/g,'_').slice(0,120));});
+  await page.route(/\.cloudfunctions\.net\/|\.run\.app\//,async route=>{
+    const request=route.request();if(request.method()!=='POST')return route.fallback();
+    const name=new URL(request.url()).pathname.split('/').pop();let data;try{data=JSON.parse(request.postData()||'{}').data;}catch{}
+    if(isRead(name,data)){probe.reads++;return route.fallback();}
+    probe.stopped.push(name);log('stopped '+name);return route.abort();
+  });
+  try{
+    await signIn(page,{origin,email,password});await ready(page);log('signed-in');
+    const uid=await page.evaluate(()=>Orbit.auth.productUser.uid),actorSha256=sha(uid);
+    assert.equal(await page.evaluate(()=>Orbit.session.rol()),label,'SCREEN_QA_ACTIVE_ROLE');
+    const observe=async()=>({role,actorSha256,country:'GT',tenant:TENANT,authenticated:await page.evaluate(u=>Orbit.auth.productUser?.uid===u,uid),
+      origin,buildId,...await inspect(page,probe,phase,log)});
+    const beforeReload=await observe();await page.reload({waitUntil:'domcontentloaded'});await ready(page);
+    const afterReload=await observe();log('reloaded');
+    return {role,actorSha256,beforeReload,afterReload,fixtureKind:'read-only',protectedReads:probe.reads,externalCommunications:0,businessWrites:probe.stopped.length};
+  }finally{await page.close();}
+}
+function reportOf(binding,phase,physicalKey,roles){
+  const good=roles.length===2&&roles.every(r=>r.businessWrites===0&&r.protectedReads>0&&['beforeReload','afterReload'].every(s=>CHECKS.every(k=>r[s][k]===true)));
+  return {schema:SCHEMA,phase,result:good?'PASS':'FAIL',
+    requestDigest:binding.focalHosting.requestDigest,compositionTree:binding.compositionTree,artifactDigest:binding.artifactDigest,
+    hostingVersion:binding.hostingVersion,sourceSha:binding.sourceSha,buildId:binding.buildId,origin:phase==='live'?LIVE:binding.previewUrl,
+    physicalPhaseKey:physicalKey,externalCommunications:0,businessWrites:roles.reduce((n,r)=>n+r.businessWrites,0),backendChanges:0,roles};
+}
+module.exports={SCOPE,SCHEMA,CHECKS,isRead,runRole,reportOf};

@@ -13,18 +13,10 @@ const repo = path.join(__dirname,'..');
 const git = (...args) => execFileSync('git',args,{cwd:repo,maxBuffer:1<<28}).toString().trim();
 const json = file => JSON.parse(git('cat-file','blob','HEAD:'+file));
 const readBlob = (at,file) => git('rev-parse',at+':'+file);
-const SERVED = '65c825b2808a615ca4195bdde6689dbdbe3193b2';
-const BATCH = [
-  'I6_6_CANONICAL_FUTURE_PENDING_BALANCE_PROOF_20261124',
-  'I6_6_STARTUP_PENDING_READ_RETRY_20261124',
-  'I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_ENTRY_20261124',
-  'I6_6_R51_DOCUMENTARY_TOLERANCE_AND_CANONICAL_DOCUMENTARY_PAYMENT_UI_20261124',
-  'I6_6_SELECTED_PAYMENT_ATTACHMENT_PRESERVATION_20261124',
-  'I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124',
-  'I6_6_DOCUMENTED_HISTORICAL_PAYMENT_SCOPE_20261125',
-  'I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126',
-];
-const control = json(pkg.C.control);
+const BATCH = require('./gravicentra-i66-frontend-promotion-owner.cjs').screenBatchUnit;
+const control = json(pkg.C.control), transport = json(pkg.C.transport);
+const accepted = json(transport.currentPhysicalHostingRelease.receipt);
+const SERVED = focal.servedTree(repo,transport,accepted);
 const changes = json(pkg.C.manifest).changes.filter(row=>BATCH.includes(row.id));
 
 function admission() {
@@ -83,4 +75,17 @@ test('a receipt that seals another blob is refused',()=>{
   const sealed = json(change.receipt);
   assert.throws(()=>focal.sourceReceiptPins(change,sealed,'HEAD',()=>'0'.repeat(40)),/FOCAL_EARLIER_RECEIPT_DRIFT/);
   assert.throws(()=>focal.sourceReceiptPins({...change,id:'UNLISTED'},sealed,'HEAD',readBlob));
+});
+
+test('the served tree is rebuilt from the consumed request in a clone that lacks it',()=>{
+  const fs = require('node:fs'), os = require('node:os');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(),'gi-served-'));
+  try {
+    const clone = path.join(temp,'c');
+    execFileSync('git',['clone','-q','--no-checkout','--no-tags','--single-branch','file://'+repo,clone],{stdio:'ignore'});
+    assert.throws(()=>execFileSync('git',['-C',clone,'cat-file','-e',SERVED],{stdio:'ignore'}));
+    assert.equal(focal.servedTree(clone,transport,accepted),SERVED);
+  } finally { fs.rmSync(temp,{recursive:true,force:true}); }
+  const other = structuredClone(transport); other.lastConsumedFocalHostingRelease.request.changes.push('OTHER');
+  assert.throws(()=>focal.servedTree(repo,other,accepted),/FOCAL_SERVED_REQUEST_DRIFT/);
 });
