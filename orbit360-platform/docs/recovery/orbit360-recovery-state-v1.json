@@ -45,19 +45,19 @@
   "i66OwnerPlanContinuation20261115": {
     "schema": "GI_I66_ACTIVE_OWNER_PLAN_CONTINUATION_V1",
     "authorityPointer": "artifacts/orbit360-recovery/release-control/CONTROL_PLANE.json#i66OperationalContinuation20261115",
-    "generation": 3,
-    "latestProvenLiveSource": "65c825b2808a615ca4195bdde6689dbdbe3193b2",
-    "latestPhysicalFrontendLiveReceipt": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00003_RECEIPT.json",
+    "generation": 4,
+    "latestProvenLiveSource": "70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271",
+    "latestPhysicalFrontendLiveReceipt": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00004_RECEIPT.json",
     "currentPhysicalFrontend": {
-      "generation": 3,
-      "sourceSha": "65c825b2808a615ca4195bdde6689dbdbe3193b2",
-      "buildId": "gi-i66-65c825b2808a-57f234755dc1",
-      "artifactId": 14873426438,
-      "artifactDigest": "sha256:7cb782848a45083047c4899bc30c13bf5be46429607e42597d09342becfc9acc",
-      "hostingVersion": "sites/ays-orbit-360-lab/versions/332999a55b189108"
+      "generation": 4,
+      "sourceSha": "70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271",
+      "buildId": "gi-i66-70f5ea6ad1bf-f84889ce0c14",
+      "artifactId": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880/70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271/6bc7eaf7-d93c-4d89-a57e-40c651d1c196/gi-i66-exact-package.tar.gz#1795982546619032",
+      "artifactDigest": "sha256:042fdc0cfdf3813b91f779e36719171fc966da54cc39250ac63d0b7283912939",
+      "hostingVersion": "sites/ays-orbit-360-lab/versions/af417d7dfa2e9358"
     },
-    "evidencePath": "artifacts/orbit360-recovery/release-control/I6_6_CURRENT_EXECUTION_PROGRESS_20261124_R93.json",
-    "evidenceGitBlobSha": "9cc743fe512e9ea1bb833dc3eafee925ee61026d",
+    "evidencePath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00004_FOCAL_PROGRESS.json",
+    "evidenceGitBlobSha": "57e3215bec6586f380ad331ce96cbec09aff8dc8",
     "activeGate": "I6.6",
     "currentWork": "For request 35 only: Admit the exact compensated retry through the release owner, preserving the consumed claim. Coordinate Make scenario evidence in the protected window. Resume existing LIVE promotion only after signed Preview and readback. Preserve its certified package and Hosting bytes. Independently scoped functional releases proceed from the current physical composition and their own signed gates.",
     "nextAction": "For request 35 only: Admit the exact compensated retry through the release owner, preserving the consumed claim. Coordinate Make scenario evidence in the protected window. Resume existing LIVE promotion only after signed Preview and readback. Preserve its certified package and Hosting bytes. Independently scoped functional releases proceed from the current physical composition and their own signed gates.",
@@ -3089,68 +3089,36 @@
     "currentOperationalFullProof": "HOLD_GENUINE_CUSTOMER_ISSUANCE_RENEWAL_DRIVE_INVOICE_AUTOMATION_AND_FINANCIAL_DELTAS"
   },
   "currentPhysicalFrontend": {
-    "generation": 3,
+    "generation": 4,
     "gate": "I6.6",
-    "status": "COMPOSITE_LIVE_SIGNED_UI_VERIFIED",
-    "sourceSha": "65c825b2808a615ca4195bdde6689dbdbe3193b2",
-    "sourceTree": "e7f197675e7124caee45460fc131b526cd43dae1",
+    "scope": "FRONTEND_ONLY",
+    "executionProvider": "CLOUD_BUILD",
+    "status": "FOCAL_FRONTEND_LIVE_UI_VERIFIED",
+    "sourceSha": "70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271",
+    "sourceTree": "0140b46ebb010f7f9e377d89e010df6c6b5835a0",
     "compositionBlob": "33bf80768cb6cb311f2975d282a5f50935f680aa",
-    "manifestBlob": "7f693bd0e1a7faaa6cbc95794ef5123c91c5efa4",
-    "artifactId": 14873426438,
-    "artifactDigest": "sha256:7cb782848a45083047c4899bc30c13bf5be46429607e42597d09342becfc9acc",
-    "hostingVersion": "sites/ays-orbit-360-lab/versions/332999a55b189108",
-    "buildId": "gi-i66-65c825b2808a-57f234755dc1",
+    "manifestBlob": "9f77b707660dbd382ba2e70fec52a185f020ba16",
+    "artifactId": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880/70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271/6bc7eaf7-d93c-4d89-a57e-40c651d1c196/gi-i66-exact-package.tar.gz#1795982546619032",
+    "artifactDigest": "sha256:042fdc0cfdf3813b91f779e36719171fc966da54cc39250ac63d0b7283912939",
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/af417d7dfa2e9358",
+    "buildId": "gi-i66-70f5ea6ad1bf-f84889ce0c14",
     "hostedFilesEachOrigin": 224,
-    "previewUrl": "https://ays-orbit-360-lab--gi-i66-rc-45287432665-qxusovq3.web.app",
-    "buildRunId": 45287432665,
-    "rollback": "sites/ays-orbit-360-lab/versions/e4e8f31b02ba2aef",
-    "receiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00003_RECEIPT.json",
-    "receiptGitBlobSha": "11fdb3bee494541513482666d6215f45cbad0567",
-    "receiptCommit": "f80c37e174406ccb489569b3bc7dd6073c2c4273",
+    "previewUrl": "https://ays-orbit-360-lab--gi-i66-rc-e4-a04f3f676aba-pzihsfoo.web.app",
+    "buildRunId": "6bc7eaf7-d93c-4d89-a57e-40c651d1c196",
+    "rollback": "sites/ays-orbit-360-lab/versions/332999a55b189108",
+    "receiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00004_RECEIPT.json",
+    "receiptGitBlobSha": "1bd13290b860b46d87779dc2e3fc4776754fbbf7",
+    "receiptCommit": "0f2b50642b01de79ae6cdf7d47d326cd849e47a9",
     "fullI66ProductionAccepted": false,
-    "liveCloneRunId": 45292163934,
-    "scope": "COMPOSITE",
-    "backendFunctionsChanged": 4,
-    "backendRevisions": [
-      {
-        "name": "orbit360ProductOperationalCommand",
-        "region": "us-central1",
-        "service": "orbit360productoperationalcommand",
-        "previousRevision": "orbit360productoperationalcommand-00071-rax",
-        "currentRevision": "orbit360productoperationalcommand-00072-mab",
-        "trafficPercent": 100,
-        "ready": true
-      },
-      {
-        "name": "orbit360CobrosReconciliationCommand",
-        "region": "us-central1",
-        "service": "orbit360cobrosreconciliationcommand",
-        "previousRevision": "orbit360cobrosreconciliationcommand-00019-cux",
-        "currentRevision": "orbit360cobrosreconciliationcommand-00021-zex",
-        "trafficPercent": 100,
-        "ready": true
-      },
-      {
-        "name": "orbit360ScopedPolicyRead",
-        "region": "us-east1",
-        "service": "orbit360scopedpolicyread",
-        "previousRevision": "orbit360scopedpolicyread-00013-gen",
-        "currentRevision": "orbit360scopedpolicyread-00014-nec",
-        "trafficPercent": 100,
-        "ready": true
-      },
-      {
-        "name": "orbit360OpsLeadsCommand",
-        "region": "us-central1",
-        "service": "orbit360opsleadscommand",
-        "previousRevision": "orbit360opsleadscommand-00013-fad",
-        "currentRevision": "orbit360opsleadscommand-00014-vep",
-        "trafficPercent": 100,
-        "ready": true
-      }
-    ],
-    "liveProofPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00003_LIVE_PROOF.json",
-    "liveProofSha256": "4013a99719ba5f8bb3087a5e5f43c189a22daf55aabfcea37e8df5030bb5653c"
+    "liveCloneRunId": "sites/ays-orbit-360-lab/channels/live/releases/1798829957935000",
+    "focalHosting": {
+      "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
+      "generation": 4,
+      "requestDigest": "a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880",
+      "compositionTree": "f84889ce0c143e25eca48b2919e2b13da6a8c98f"
+    },
+    "compositionTree": "f84889ce0c143e25eca48b2919e2b13da6a8c98f",
+    "journalPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00004_FOCAL_HOSTING_JOURNAL.json"
   },
   "currentPhysicalBackend": {
     "generation": 3,
@@ -6226,6 +6194,37 @@
         },
         "evidencePath": "artifacts/orbit360-recovery/release-control/I6_6_CURRENT_EXECUTION_PROGRESS_20261124_R92.json",
         "evidenceGitBlobSha": "a3f4b1abef8268dd007fbc7f1fa8e433573f0f82",
+        "activeGate": "I6.6",
+        "currentWork": "For request 35 only: Admit the exact compensated retry through the release owner, preserving the consumed claim. Coordinate Make scenario evidence in the protected window. Resume existing LIVE promotion only after signed Preview and readback. Preserve its certified package and Hosting bytes. Independently scoped functional releases proceed from the current physical composition and their own signed gates.",
+        "nextAction": "For request 35 only: Admit the exact compensated retry through the release owner, preserving the consumed claim. Coordinate Make scenario evidence in the protected window. Resume existing LIVE promotion only after signed Preview and readback. Preserve its certified package and Hosting bytes. Independently scoped functional releases proceed from the current physical composition and their own signed gates.",
+        "frontendPreviewRequest": {
+          "version": 35,
+          "sourceQaHead": "d5ab4764fe234e5c2c95f05107022c0abae2568b",
+          "sourceQaRunId": 45548703476,
+          "guardRunId": 45548703495
+        }
+      }
+    },
+    {
+      "reason": "ACTIVE_OWNER_PLAN_SUMMARY_SUPERSEDED",
+      "priorGitBlobSha": "383b0e55d1dad8c981f142b3b80ec055b920f929",
+      "supersededByGeneration": 4,
+      "prior": {
+        "schema": "GI_I66_ACTIVE_OWNER_PLAN_CONTINUATION_V1",
+        "authorityPointer": "artifacts/orbit360-recovery/release-control/CONTROL_PLANE.json#i66OperationalContinuation20261115",
+        "generation": 3,
+        "latestProvenLiveSource": "65c825b2808a615ca4195bdde6689dbdbe3193b2",
+        "latestPhysicalFrontendLiveReceipt": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00003_RECEIPT.json",
+        "currentPhysicalFrontend": {
+          "generation": 3,
+          "sourceSha": "65c825b2808a615ca4195bdde6689dbdbe3193b2",
+          "buildId": "gi-i66-65c825b2808a-57f234755dc1",
+          "artifactId": 14873426438,
+          "artifactDigest": "sha256:7cb782848a45083047c4899bc30c13bf5be46429607e42597d09342becfc9acc",
+          "hostingVersion": "sites/ays-orbit-360-lab/versions/332999a55b189108"
+        },
+        "evidencePath": "artifacts/orbit360-recovery/release-control/I6_6_CURRENT_EXECUTION_PROGRESS_20261124_R93.json",
+        "evidenceGitBlobSha": "9cc743fe512e9ea1bb833dc3eafee925ee61026d",
         "activeGate": "I6.6",
         "currentWork": "For request 35 only: Admit the exact compensated retry through the release owner, preserving the consumed claim. Coordinate Make scenario evidence in the protected window. Resume existing LIVE promotion only after signed Preview and readback. Preserve its certified package and Hosting bytes. Independently scoped functional releases proceed from the current physical composition and their own signed gates.",
         "nextAction": "For request 35 only: Admit the exact compensated retry through the release owner, preserving the consumed claim. Coordinate Make scenario evidence in the protected window. Resume existing LIVE promotion only after signed Preview and readback. Preserve its certified package and Hosting bytes. Independently scoped functional releases proceed from the current physical composition and their own signed gates.",
