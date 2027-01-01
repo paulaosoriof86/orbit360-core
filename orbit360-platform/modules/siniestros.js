@@ -171,11 +171,23 @@ Orbit.modules.siniestros = (function () {
     back = document.createElement('div'); back.id = 'si-new-dr'; back.className = 'drawer-back open';
     back.style.display = 'grid'; back.style.placeItems = 'center';
     function pols(cid) { return S().where('polizas', p => p.clienteId === cid); }
+    // Renewals share number and line: the coverage dates and the insured risk tell
+    // one edition from another, so the claim is opened on the right one.
+    function polOptions(cid) {
+      const start = p => String(p.vigenciaInicio || p.vigenciaIni || '');
+      return pols(cid).slice().sort((a, b) => start(b).localeCompare(start(a))).map(p => {
+        const v = S().where('vehiculos', x => x.polizaId === p.id && String(x.estado || '').toLowerCase() !== 'historico')[0] || {};
+        const insurer = S().get('aseguradoras', p.aseguradoraId) || {};
+        const risk = [v.marca, v.linea, v.anio].filter(Boolean).join(' ') + (v.placa ? ' (' + v.placa + ')' : '');
+        const dates = start(p) || p.vigenciaFin ? 'Vigencia ' + (start(p) ? U.fmtDate(start(p)) : 'sin inicio') + ' a ' + (p.vigenciaFin ? U.fmtDate(p.vigenciaFin) : 'sin fin') : 'Sin vigencia registrada';
+        return `<option value="${U.esc(p.id)}">${U.esc([p.numero || 'Sin número', p.ramo, dates, risk.trim(), insurer.nombre, p.estado].filter(Boolean).join(' · '))}</option>`;
+      }).join('') || '<option value="">— sin pólizas —</option>';
+    }
     back.innerHTML = `<div class="card" style="width:min(520px,94vw);padding:0">
       <div style="padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center"><b style="font-family:var(--f-display);font-size:16px">🚨 Nuevo reclamo</b><button class="imp-x" id="sn-x">✕</button></div>
       <div style="padding:18px 20px;display:grid;gap:12px">
         <label class="ce-l">Cliente<select id="sn-cli" class="o-sel">${clientes.map(c => `<option value="${c.id}" ${c.id === cid0 ? 'selected' : ''}>${U.esc(c.nombre)}</option>`).join('')}</select></label>
-        <label class="ce-l">Póliza<select id="sn-pol" class="o-sel">${pols(cid0).map(p => `<option value="${p.id}">${p.numero} · ${p.ramo}</option>`).join('') || '<option value="">— sin pólizas —</option>'}</select></label>
+        <label class="ce-l">Póliza<select id="sn-pol" class="o-sel">${polOptions(cid0)}</select></label>
         <div class="cgrid">
           <label class="ce-l">Tipo de siniestro<input id="sn-tipo" class="o-sel" placeholder="Colisión, Robo, Incendio…"></label>
           <label class="ce-l">Monto reclamado<input id="sn-monto" class="o-sel" type="number" value="0"></label>
@@ -188,7 +200,7 @@ Orbit.modules.siniestros = (function () {
     const close = () => back.remove();
     back.addEventListener('click', e => { if (e.target === back) close(); });
     $('#sn-x').addEventListener('click', close); $('#sn-cancel').addEventListener('click', close);
-    $('#sn-cli').addEventListener('change', () => { $('#sn-pol').innerHTML = pols($('#sn-cli').value).map(p => `<option value="${p.id}">${p.numero} · ${p.ramo}</option>`).join('') || '<option value="">— sin pólizas —</option>'; });
+    $('#sn-cli').addEventListener('change', () => { $('#sn-pol').innerHTML = polOptions($('#sn-cli').value); });
     $('#sn-ok').addEventListener('click', async () => {
       const cid = $('#sn-cli').value, polId = $('#sn-pol').value, p = polId ? S().get('polizas', polId) : null, cli = S().get('clientes', cid);
       if (!cli || (polId && (!p || String(p.clienteId) !== String(cid)))) return U.toast('La relación entre cliente y póliza no está verificada.');

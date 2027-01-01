@@ -453,6 +453,21 @@
           return Promise.reject(new Error('PROTECTED_READ_POLICY_ANCHOR_REQUIRED'));
         return protectedLoad(collection,text(policyId),protectedEpoch).then(function(rows){return rows.map(clone);});
       };
+      // Protected collections have no live listener. After a confirmed server
+      // command, read again only the rows of that policy so the open screen
+      // never keeps showing, or saving over, a superseded receipt or payment.
+      api._refreshPolicyRelated=function(policyId,names){
+        var id=text(policyId),epoch=protectedEpoch,policy=(cache.polizas||[]).find(function(p){return rowId(p)===id;});
+        if(!id)return Promise.reject(new Error('PROTECTED_READ_POLICY_ANCHOR_REQUIRED'));
+        var country=text(policy&&(policy.pais||policy.country)).toUpperCase();
+        var wanted=unique(names||['recibosEsperados','cobros','carteraPrimas']).filter(function(c){return state.serverConfirmedCollections.indexOf(c)>=0;});
+        return Promise.all(wanted.map(function(c){return protectedLoad(c,id,epoch,country||undefined);})).then(function(batches){
+          if(epoch!==protectedEpoch)throw new Error('PROTECTED_READ_CONTEXT_CHANGED');
+          batches.forEach(function(rows,i){if(rows.some(function(r){return text(r.polizaId||r.policyId)!==id;}))throw new Error('PROTECTED_READ_POLICY_MISMATCH_'+wanted[i]);});
+          wanted.forEach(function(c,i){acceptRows(c,(cache[c]||[]).filter(function(r){return text(r.polizaId||r.policyId)!==id;}).concat(batches[i]),{fromCache:false});});
+          return {ok:true,policyId:id,collections:wanted};
+        });
+      };
       api._protectedCandidate=true;
     }
     return api;

@@ -67,7 +67,7 @@
       }
       var paymentId=String(paymentPayload&&(paymentPayload.receiptId||paymentPayload.reciboId||paymentPayload.polizaId||paymentPayload.policyId)||'');
       if(String(data&&data.tenantId||'')!=='alianzas-soluciones'||
-         !['preview_policy','apply_payment','reconcile_payment'].includes(paymentOp)||
+         !['preview_policy','apply_payment','reverse_payment','reconcile_payment'].includes(paymentOp)||
          !/^(?:b3004qa|b3005qa|b3004human|b3005human)_[a-z0-9._:-]+$/i.test(paymentId)||
          !paymentPayload||typeof paymentPayload!=='object')return 'I66_PREVIEW_MUTATION_CALLABLE_DENIED';
       return '';

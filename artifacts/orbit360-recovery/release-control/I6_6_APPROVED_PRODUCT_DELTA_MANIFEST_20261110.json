@@ -4624,6 +4624,170 @@
           "gitBlobSha": "e99e857ff81dabe6da9d2b90bfd7fa632a896553"
         }
       ]
+    },
+    {
+      "id": "I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_PAYMENT_AND_PLAN_CORRECTION_SOURCE_20270101.json",
+      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
+      "scope": "Correct an applied payment, the receipts plan, tax by line and endorsements from the screen, keeping every real payment and its trace.",
+      "paths": [
+        {
+          "path": "functions/cobros-reconciliation-domain.js",
+          "gitBlobSha": "95aa09066ba1e748f994c8ccb9d7f588806bd6db",
+          "replaces": {
+            "path": "functions/cobros-reconciliation-domain.js",
+            "priorGitBlobSha": "f673af776484431295aa7e4b20ae26d3b09eab7e",
+            "priorChangeId": "I6_6_DOCUMENTED_HISTORICAL_PAYMENT_SCOPE_20261125"
+          }
+        },
+        {
+          "path": "functions/tenant-domain-config.js",
+          "gitBlobSha": "4fdfea3c0b8e307fa4166f27f33234c35c561434",
+          "replaces": {
+            "path": "functions/tenant-domain-config.js",
+            "priorGitBlobSha": "225014974d79cf4618f59918c3b8ee7afe12b215",
+            "priorChangeId": "I6_6_OWNER_APPROVED_SOURCE_LINEAGE_SUCCESSOR_20261119"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "gitBlobSha": "10179a26616dc2ca6639db6e3a0dff9c858ac863",
+          "replaces": {
+            "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+            "priorGitBlobSha": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+            "priorChangeId": "I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/cobros-reconciliation-domain-client.js",
+          "gitBlobSha": "74ea4fc8331a1433a86eeec7b2741e528f2921ab",
+          "replaces": {
+            "path": "orbit360-platform/core/cobros-reconciliation-domain-client.js",
+            "priorGitBlobSha": "1e4b42f2096d6f89de2eae63e98ea5e775db0917",
+            "priorChangeId": "I6_6_AUTHENTICATED_INCREMENTAL_SOURCE_INTAKE_V2_20261117"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/config.js",
+          "gitBlobSha": "3d5d6458dc02a5cafb3f0a1cb307bd040755191b"
+        },
+        {
+          "path": "orbit360-platform/core/endorsement-workflow-v1201.js",
+          "gitBlobSha": "8ae0a6611dcb3d88cf9cb878af21bedf93cf966b"
+        },
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "gitBlobSha": "9a4146abbefebaf95a41a7e7519e3d3e25a95b5a",
+          "replaces": {
+            "path": "orbit360-platform/core/policy-receipts-engine.js",
+            "priorGitBlobSha": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+            "priorChangeId": "I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/primas.js",
+          "gitBlobSha": "40779e136d5ee2f8ec83321cfbea6da275c1be33",
+          "replaces": {
+            "path": "orbit360-platform/core/primas.js",
+            "priorGitBlobSha": "0d5d343ef11760312092314b719fc82da0eaa147",
+            "priorChangeId": "I6_6_R51_DOCUMENTARY_TOLERANCE_AND_CANONICAL_DOCUMENTARY_PAYMENT_UI_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/product-runtime-browser-providers-p0.js",
+          "gitBlobSha": "5749ab0882307cde73df91b51d3989d2b1a5016d",
+          "replaces": {
+            "path": "orbit360-platform/core/product-runtime-browser-providers-p0.js",
+            "priorGitBlobSha": "1c5e1dff60af7fea53a14276aeecc7273c26ad81",
+            "priorChangeId": "I6_6_OWNER_APPROVED_SOURCE_LINEAGE_SUCCESSOR_20261119"
+          }
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "gitBlobSha": "44134028edf2a514d26bbf47e20fa8a0ef02fa28",
+          "replaces": {
+            "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+            "priorGitBlobSha": "d9b6806958da950f7a3aff28ca8b164220f827d6",
+            "priorChangeId": "I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-readonly-p0.js",
+          "gitBlobSha": "d8b95988f010d443759b67b68d333d415086782c",
+          "replaces": {
+            "path": "orbit360-platform/data/store-firestore-product-readonly-p0.js",
+            "priorGitBlobSha": "fa8e507c03aba7bc7e99214c3b4e695f2c5fe222",
+            "priorChangeId": "I6_6_STARTUP_PENDING_READ_RETRY_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/cobros.js",
+          "gitBlobSha": "ee936feaa892a33134bb694578b973d4b2e48a48",
+          "replaces": {
+            "path": "orbit360-platform/modules/cobros.js",
+            "priorGitBlobSha": "65aae3301eb3f0727389c6874b1f12d9f699d320",
+            "priorChangeId": "I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/configuracion.js",
+          "gitBlobSha": "acbdfd2177883911fcfd3e01663b28c256d63b7d"
+        },
+        {
+          "path": "orbit360-platform/modules/cotizador.js",
+          "gitBlobSha": "d839dfd5be1be43aa5d5e29ae7113243563efb47",
+          "replaces": {
+            "path": "orbit360-platform/modules/cotizador.js",
+            "priorGitBlobSha": "37351dfc4c22b27cce0e854370d77e2be4510f14",
+            "priorChangeId": "I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+          "gitBlobSha": "fac52a14bfc34375c7e85f35eb05ff7ef77a6606",
+          "replaces": {
+            "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+            "priorGitBlobSha": "6dabc32d0a012566eb7840ef8774aee3beb17817",
+            "priorChangeId": "I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_ENTRY_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "gitBlobSha": "b76fa89a630c1ff990b9c85b76af51b17a362dcf",
+          "replaces": {
+            "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+            "priorGitBlobSha": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+            "priorChangeId": "I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/siniestros.js",
+          "gitBlobSha": "5904998bec613f59bc7137b356a8ad85dfe14958"
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-endorsement-closure.test.cjs",
+          "gitBlobSha": "cca2476d136782c1563a5e4cb1be70a4b4b48e98"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-payment-refresh.test.cjs",
+          "gitBlobSha": "7a0b891f03c8b939f6b7cb33119738f99e2872d4"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-payment-reversal.test.cjs",
+          "gitBlobSha": "61415fe706140c414262d07d38c10aeb4088bdbd"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-plan-correction-with-payments.test.cjs",
+          "gitBlobSha": "e3bcba005fb5b594aef57d8d717a98c65a6e1a2a"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-tax-by-line.test.cjs",
+          "gitBlobSha": "d8dcb83e6ce560bb97ae361221b21f6639066fa6"
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

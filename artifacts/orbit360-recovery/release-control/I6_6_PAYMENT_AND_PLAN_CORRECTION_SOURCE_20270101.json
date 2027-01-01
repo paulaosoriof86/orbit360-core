@@ -1,0 +1,103 @@
+{
+  "schema": "GI_I66_SOURCE_RECEIPT_V1",
+  "activeGate": "I6.6",
+  "changeId": "I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101",
+  "cause": "Applied payments could not be reversed, a policy plan was frozen after one payment, tax ignored the line of business, and the open screen kept superseded receipts after a payment.",
+  "change": "Correct an applied payment, the receipts plan, tax by line and endorsements from the screen, keeping every real payment and its trace.",
+  "pins": [
+    {
+      "path": "functions/cobros-reconciliation-domain.js",
+      "beforeBlob": "f673af776484431295aa7e4b20ae26d3b09eab7e",
+      "afterBlob": "95aa09066ba1e748f994c8ccb9d7f588806bd6db"
+    },
+    {
+      "path": "functions/tenant-domain-config.js",
+      "beforeBlob": "225014974d79cf4618f59918c3b8ee7afe12b215",
+      "afterBlob": "4fdfea3c0b8e307fa4166f27f33234c35c561434"
+    },
+    {
+      "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+      "beforeBlob": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+      "afterBlob": "10179a26616dc2ca6639db6e3a0dff9c858ac863"
+    },
+    {
+      "path": "orbit360-platform/core/cobros-reconciliation-domain-client.js",
+      "beforeBlob": "1e4b42f2096d6f89de2eae63e98ea5e775db0917",
+      "afterBlob": "74ea4fc8331a1433a86eeec7b2741e528f2921ab"
+    },
+    {
+      "path": "orbit360-platform/core/config.js",
+      "beforeBlob": "5245748330e410a1acf5749955f908aff30fcdcd",
+      "afterBlob": "3d5d6458dc02a5cafb3f0a1cb307bd040755191b"
+    },
+    {
+      "path": "orbit360-platform/core/endorsement-workflow-v1201.js",
+      "beforeBlob": "99b298e121546f8974970a6c5e1bb305702fdb8b",
+      "afterBlob": "8ae0a6611dcb3d88cf9cb878af21bedf93cf966b"
+    },
+    {
+      "path": "orbit360-platform/core/policy-receipts-engine.js",
+      "beforeBlob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+      "afterBlob": "9a4146abbefebaf95a41a7e7519e3d3e25a95b5a"
+    },
+    {
+      "path": "orbit360-platform/core/primas.js",
+      "beforeBlob": "0d5d343ef11760312092314b719fc82da0eaa147",
+      "afterBlob": "40779e136d5ee2f8ec83321cfbea6da275c1be33"
+    },
+    {
+      "path": "orbit360-platform/core/product-runtime-browser-providers-p0.js",
+      "beforeBlob": "1c5e1dff60af7fea53a14276aeecc7273c26ad81",
+      "afterBlob": "5749ab0882307cde73df91b51d3989d2b1a5016d"
+    },
+    {
+      "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+      "beforeBlob": "d9b6806958da950f7a3aff28ca8b164220f827d6",
+      "afterBlob": "44134028edf2a514d26bbf47e20fa8a0ef02fa28"
+    },
+    {
+      "path": "orbit360-platform/data/store-firestore-product-readonly-p0.js",
+      "beforeBlob": "fa8e507c03aba7bc7e99214c3b4e695f2c5fe222",
+      "afterBlob": "d8b95988f010d443759b67b68d333d415086782c"
+    },
+    {
+      "path": "orbit360-platform/modules/cobros.js",
+      "beforeBlob": "65aae3301eb3f0727389c6874b1f12d9f699d320",
+      "afterBlob": "ee936feaa892a33134bb694578b973d4b2e48a48"
+    },
+    {
+      "path": "orbit360-platform/modules/configuracion.js",
+      "beforeBlob": "868d4eaa4c0072b892dae2441e45242d1f8e722e",
+      "afterBlob": "acbdfd2177883911fcfd3e01663b28c256d63b7d"
+    },
+    {
+      "path": "orbit360-platform/modules/cotizador.js",
+      "beforeBlob": "37351dfc4c22b27cce0e854370d77e2be4510f14",
+      "afterBlob": "d839dfd5be1be43aa5d5e29ae7113243563efb47"
+    },
+    {
+      "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+      "beforeBlob": "6dabc32d0a012566eb7840ef8774aee3beb17817",
+      "afterBlob": "fac52a14bfc34375c7e85f35eb05ff7ef77a6606"
+    },
+    {
+      "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+      "beforeBlob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+      "afterBlob": "b76fa89a630c1ff990b9c85b76af51b17a362dcf"
+    },
+    {
+      "path": "orbit360-platform/modules/siniestros.js",
+      "beforeBlob": "b32cfcd9594ad116a8bb6135d80ce7142441bbd3",
+      "afterBlob": "5904998bec613f59bc7137b356a8ad85dfe14958"
+    }
+  ],
+  "tests": {
+    "tools/gravicentra-i6-6-endorsement-closure.test.cjs": "cca2476d136782c1563a5e4cb1be70a4b4b48e98",
+    "tools/gravicentra-i6-6-payment-refresh.test.cjs": "7a0b891f03c8b939f6b7cb33119738f99e2872d4",
+    "tools/gravicentra-i6-6-payment-reversal.test.cjs": "61415fe706140c414262d07d38c10aeb4088bdbd",
+    "tools/gravicentra-i6-6-plan-correction-with-payments.test.cjs": "e3bcba005fb5b594aef57d8d717a98c65a6e1a2a",
+    "tools/gravicentra-i6-6-tax-by-line.test.cjs": "d8dcb83e6ce560bb97ae361221b21f6639066fa6"
+  },
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}

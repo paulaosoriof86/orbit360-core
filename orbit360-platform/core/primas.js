@@ -110,9 +110,10 @@ Orbit.primas = (function () {
   }
 
   /* ---- País → tasas (configurables al dar de alta el país) ---- */
-  function cfgPais(pais) {
+  function cfgPais(pais, ramo) {
     const c = (Orbit.paisCfg ? Orbit.paisCfg(pais) : null) || {};
-    return { iva: c.iva != null ? c.iva : 12, recargoFinanciero: c.recargoFinanciero != null ? c.recargoFinanciero : 5, gastosEmision: c.gastosEmision || 0 };
+    const exento = !!(ramo && Orbit.cat && typeof Orbit.cat.ramoSinIva === 'function' && Orbit.cat.ramoSinIva(pais, ramo));
+    return { iva: exento ? 0 : c.iva != null ? c.iva : 12, recargoFinanciero: c.recargoFinanciero != null ? c.recargoFinanciero : 5, gastosEmision: c.gastosEmision || 0 };
   }
 
   /**
@@ -123,7 +124,7 @@ Orbit.primas = (function () {
    */
   function desglose(primaNeta, pais, o) {
     o = o || {};
-    const cfg = cfgPais(pais);
+    const cfg = cfgPais(pais, o.ramo);
     const neta = +primaNeta || 0;
     const gastosEmision = +(o.gastosEmision != null ? o.gastosEmision : cfg.gastosEmision) || 0;
     const otros = +o.otros || 0;

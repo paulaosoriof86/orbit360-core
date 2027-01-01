@@ -456,7 +456,7 @@ Orbit.modules = Orbit.modules || {};
           b.remove();toast(result.reused?'Ya existe una gestión activa de este tipo.':'Endoso confirmado en Ops.');
           location.hash='#/ops';window.__orbitOpenGestion=result.request.id;return;
         }
-        const applied=await E.apply(result.request.id,{referenciaAseguradora:ref,documentRef:doc,fechaEfectiva:date,motivo:note});
+        const applied=await E.apply(result.request.id,{documentedOnly:true,referenciaAseguradora:ref,documentRef:doc,fechaEfectiva:date,motivo:note});
         if(!applied.ok){
           return toast('El endoso aún no quedó confirmado. La ficha conserva tus datos para reintentar la misma operación sin duplicar la gestión.');
         }
@@ -469,15 +469,25 @@ Orbit.modules = Orbit.modules || {};
     if(direct)direct.onclick=()=>submit(true);
   }
 
+  const ENDORSEMENT_ERRORS = {
+    permiso_endoso_denegado: 'Tu rol activo no puede aplicar endosos.', poliza_no_encontrada: 'La póliza de esta gestión no está disponible.', poliza_fuera_alcance: 'La póliza está fuera de tu alcance.',
+    aprobacion_documental_endoso_incompleta: 'Completa la referencia de la aseguradora, el documento aprobado y la fecha efectiva.', endoso_documental_requiere_confirmacion: 'Confirma que el endoso ya fue emitido y que este registro no cambia datos de la póliza.',
+    tipo_endoso_requiere_flujo_configurado: 'Este tipo de endoso ya no existe en la configuración.', campos_no_financieros_requeridos: 'La solicitud no trae datos del riesgo para cambiar.',
+    correccion_pago_fuera_del_plan: 'El plan nuevo tiene menos recibos que los ya pagados.', correccion_pagos_superan_prima: 'Los pagos aplicados superan la prima total del plan nuevo.',
+    correccion_saldo_sin_recibo: 'El plan nuevo no deja recibos abiertos para el saldo que falta.', correccion_recibos_abiertos_sin_saldo: 'Los pagos aplicados ya cubren la prima: el plan nuevo dejaría recibos en cero.',
+    correccion_recibos_pagados_repetidos: 'Hay dos recibos pagados con el mismo número de orden. Retira el pago repetido con «Corregir pago».', aplicacion_endoso_no_confirmada: 'El servidor no confirmó la aplicación. Revisa la póliza antes de repetirla.'
+  };
+  const endorsementErrorText = errors => [].concat(errors || []).map(x => ENDORSEMENT_ERRORS[String(x).split(':')[0]] || 'No fue posible confirmar el endoso (' + String(x).replace(/[^\w:,-]/g, '').slice(0, 80) + ').').join(' ');
   function openApplyEndorsement(request) {
-    const body = `<div class="cfg-note" style="margin-bottom:12px">Aplica únicamente con aprobación real. El documento y la referencia quedan vinculados a la gestión y a la auditoría.</div><div class="cgrid"><label class="ce-l">Referencia de aseguradora *<input id="enda-ref" class="o-sel"></label><label class="ce-l">Documento de endoso aprobado *<input id="enda-doc" class="o-sel" value="${esc(request.documentRef || '')}"></label><label class="ce-l">Fecha efectiva *<input id="enda-date" type="date" class="o-sel" value="${esc(request.fechaEfectiva || today())}"></label></div><label class="ce-l" style="margin-top:12px">Motivo de aplicación *<textarea id="enda-mot" class="o-sel" style="min-height:64px"></textarea></label>`;
-    const b = modal('endorsement-apply-v1201','Aplicar endoso aprobado',body,'<button class="btn primary" data-apply>Aplicar cambio</button>',620);
+    const documented = !(E.typeDef(request.endorsementType) || {}).apply;
+    const body = `<div class="cfg-note" style="margin-bottom:12px">${documented ? 'Este tipo de endoso no cambia datos de la póliza de forma automática. Se registra el documento emitido en su historial y la gestión se cierra.' : ''} Aplica únicamente con aprobación real. El documento y la referencia quedan vinculados a la gestión y a la auditoría.</div><div class="cgrid"><label class="ce-l">Referencia de aseguradora *<input id="enda-ref" class="o-sel"></label><label class="ce-l">Documento de endoso aprobado *<input id="enda-doc" class="o-sel" value="${esc(request.documentRef || '')}"></label><label class="ce-l">Fecha efectiva *<input id="enda-date" type="date" class="o-sel" value="${esc(request.fechaEfectiva || today())}"></label></div><label class="ce-l" style="margin-top:12px">Motivo de aplicación *<textarea id="enda-mot" class="o-sel" style="min-height:64px"></textarea></label>`;
+    const b = modal('endorsement-apply-v1201',documented ? 'Registrar endoso emitido' : 'Aplicar endoso aprobado',body + (documented ? '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input id="enda-documented" type="checkbox"><span>Confirmo que la aseguradora ya emitió este endoso. Los datos de la póliza que cambien se corrigen aparte.</span></label>' : ''),'<button class="btn primary" data-apply>' + (documented ? 'Registrar y cerrar gestión' : 'Aplicar cambio') + '</button>',620);
     const apply = b.querySelector('[data-apply]');
     apply.onclick = async () => {
       apply.disabled = true;
       try {
-        const result = await E.apply(request.id, { referenciaAseguradora: b.querySelector('#enda-ref').value.trim(), documentRef: b.querySelector('#enda-doc').value.trim(), fechaEfectiva: b.querySelector('#enda-date').value, motivo: b.querySelector('#enda-mot').value.trim() });
-        if (!result.ok) return toast('No se aplicó: ' + (result.errors || []).join(', '));
+        const result = await E.apply(request.id, { documentedOnly: documented && b.querySelector('#enda-documented').checked === true, referenciaAseguradora: b.querySelector('#enda-ref').value.trim(), documentRef: b.querySelector('#enda-doc').value.trim(), fechaEfectiva: b.querySelector('#enda-date').value, motivo: b.querySelector('#enda-mot').value.trim() });
+        if (!result.ok) return toast('No se aplicó. ' + endorsementErrorText(result.errors));
         b.remove(); const base = document.getElementById('ciclo-modal'); if (base) base.remove();
         toast(result.alreadyApplied ? 'El endoso ya estaba aplicado.' : 'Endoso confirmado y auditado.');
         Orbit.modules.cliente360.verPoliza(result.policy.id);
@@ -608,7 +618,7 @@ Orbit.modules = Orbit.modules || {};
       <label class="ce-l">Gastos financieros<input id="rend-gfin" type="number" step="0.01" class="o-sel" value="${+source.gastosFinan||0}"></label>
       <label class="ce-l">Otros / asistencias<input id="rend-other" type="number" step="0.01" class="o-sel" value="${+source.otros||0}"></label>
       ${documentedFieldsHtml('rend', source, true)}
-      <label class="ce-l">IVA / impuestos %<input id="rend-iva" type="number" step="0.01" class="o-sel" value="${source.ivaPct!=null?+source.ivaPct:((Orbit.primas&&Orbit.primas.cfgPais&&Orbit.primas.cfgPais(source.pais).iva)||0)}"></label>
+      <label class="ce-l">IVA / impuestos %<input id="rend-iva" type="number" step="0.01" class="o-sel" value="${source.ivaPct!=null?+source.ivaPct:((Orbit.primas&&Orbit.primas.cfgPais&&Orbit.primas.cfgPais(source.pais,source.ramo).iva)||0)}"></label>
       <label class="ce-l">Prima total calculada<input id="rend-total" class="o-sel" readonly></label>
       <label class="ce-l">Referencia aseguradora<input id="rend-source" class="o-sel" placeholder="N.º propuesta, correo o referencia"></label>
       <label class="ce-l">Soporte de renovación en firme *
@@ -756,8 +766,10 @@ Orbit.modules = Orbit.modules || {};
       const policyBtn = panel.querySelector('[data-policy]'); if (policyBtn) policyBtn.onclick = () => { back.remove(); Orbit.modules.cliente360.verPoliza(g.policyCreatedId); };
     } else if (g.workflowType === 'endorsement_request') {
       const def = E.typeDef(g.endorsementType);
-      panel.innerHTML = `<div class="ciclo-sec-t">📜 Endoso / modificación</div><div class="vp-tags"><span class="badge info">${esc(g.endorsementStage)}</span>${g.requiereValidacion ? '<span class="badge warn">Documento pendiente</span>' : ''}</div><div class="vp-grid" style="margin-top:10px"><div class="vp-row"><span class="vp-l">Tipo</span><span class="vp-v">${esc(g.endorsementLabel)}</span></div><div class="vp-row"><span class="vp-l">Referencia</span><span class="vp-v">${esc(g.referenciaAseguradora || 'Pendiente')}</span></div><div class="vp-row"><span class="vp-l">Aplicación automática</span><span class="vp-v">${def && def.apply ? 'Disponible con aprobación' : 'Requiere flujo configurado'}</span></div></div>${E.canManage() && g.endorsementStage !== 'APLICADO' ? '<div style="margin-top:11px"><button class="btn primary sm" data-end-apply>Aplicar endoso aprobado</button></div>' : ''}`;
+      panel.innerHTML = `<div class="ciclo-sec-t">📜 Endoso / modificación</div><div class="vp-tags"><span class="badge info">${esc(g.endorsementStage)}</span>${g.requiereValidacion ? '<span class="badge warn">Documento pendiente</span>' : ''}</div><div class="vp-grid" style="margin-top:10px"><div class="vp-row"><span class="vp-l">Tipo</span><span class="vp-v">${esc(g.endorsementLabel)}</span></div><div class="vp-row"><span class="vp-l">Referencia</span><span class="vp-v">${esc(g.referenciaAseguradora || 'Pendiente')}</span></div><div class="vp-row"><span class="vp-l">Aplicación automática</span><span class="vp-v">${def && def.apply ? 'Disponible con aprobación' : 'No cambia datos: se registra el documento emitido'}</span></div></div>${E.canManage() && g.endorsementStage !== 'APLICADO' ? '<div style="margin-top:11px"><button class="btn primary sm" data-end-apply>'+(def && def.apply ? 'Aplicar endoso aprobado' : 'Registrar endoso emitido y cerrar')+'</button><p class="muted" style="margin:8px 0 0;font-size:12px">La gestión se cierra con este paso. Si el endoso no procede, usa Eliminar y escribe el motivo.</p></div>' : ''}`;
       const apply = panel.querySelector('[data-end-apply]'); if (apply) apply.onclick = () => openApplyEndorsement(g);
+      // The server never resolves or archives an endorsement outside its own flow.
+      if (g.endorsementStage !== 'APLICADO') back.querySelectorAll('[data-gact="resolver"],[data-gact="archivar"]').forEach(el => { el.style.display = 'none'; });
     } else return;
     main.insertBefore(panel, main.firstChild);
   }

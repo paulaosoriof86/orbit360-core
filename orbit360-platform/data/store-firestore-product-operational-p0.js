@@ -852,6 +852,15 @@
       // Otherwise Aseguradoras can misreport an invalidated role cache as 0/0.
       _protectedCandidate:base._protectedCandidate===true,
       _operationalWriteStatus:status,
+      _refreshPolicyRelated:typeof base._refreshPolicyRelated!=='function'?undefined:function(policyId,names){
+        return base._refreshPolicyRelated(policyId,names).then(function(out){
+          // The server rows just read replace this screen's earlier local copies.
+          out.collections.forEach(function(c){
+            var mine=Object.keys(pending[c]||{}).filter(function(id){return text((pending[c][id]||{}).polizaId)===text(policyId);});
+            mine.forEach(function(id){clearPending(c,id);});if(mine.length)emit(c);
+          });return out;
+        });
+      },
       _ensureCollections:function(names){if(typeof base._ensureCollections!=='function')error('PRODUCT_READ_HYDRATION_ENSURE_MISSING');return base._ensureCollections(names);},
       __productHydrationRequiredOptionalP0:base.__productHydrationRequiredOptionalP0||null,
       _detachSnapshots:base._detachSnapshots?base._detachSnapshots.bind(base):function(){},
