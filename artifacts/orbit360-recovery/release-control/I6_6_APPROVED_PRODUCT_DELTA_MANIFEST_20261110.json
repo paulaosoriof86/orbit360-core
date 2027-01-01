@@ -4557,30 +4557,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "I6_6_INSURER_HIDDEN_FIELDS_READER_20270101",
-      "approvedByDirection": true,
-      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_INSURER_HIDDEN_FIELDS_READER_SOURCE_20270101.json",
-      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
-      "scope": "Protected insurer directory returns the operational fields it used to omit, so an edit no longer erases them.",
-      "paths": [
-        {
-          "path": "functions/b4-003-scoped-bootstrap-reader.js",
-          "gitBlobSha": "23fa5af3be3e0c5e4e16169d94551144fb189210",
-          "replaces": {
-            "path": "functions/b4-003-scoped-bootstrap-reader.js",
-            "priorGitBlobSha": "eea1d0569b0a441e525ea9237ba4870fdeac14c8",
-            "priorChangeId": "I6_6_INSURER_SELF_ADMINISTERED_FINANCIAL_RULES_OWNER_20261119"
-          }
-        }
-      ],
-      "tests": [
-        {
-          "path": "tools/gravicentra-i6-6-insurer-hidden-fields.test.cjs",
-          "gitBlobSha": "bf84d66e9d951d95356a6bf08534dbb74112de4f"
-        }
-      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

@@ -122,13 +122,11 @@ const viewDirectory=(coll,row,id,country,tenantId)=>{
  const base={id,canonicalDocumentId:id,tenantId,pais:country};
  if(coll==='asesores')return Object.assign(sanitize(pick(row,['nombre','displayName','name','activo','active','inactivo','estado','status','paises','countries','paisDefault','countryDefault','teamId','equipoId','roles','rol','rolDefault','tipo','tipoVinculacion','participaMetas','metaPrima','metaRecaudo','email','telefono','tel','cargo','color','foto','avatar','scopeDatos','dataScopes','modulosExtra','modulosRestringidos','modulesExtra','modulesRestricted','comModo','shareCom','comValor','accessProvisioned','invitacionEstado','authUid','uid','userId','equipoAsesorIds'])),base);
  const a=pick(row,['nombre','canonicalName','displayName','nit','codigoIntermediario','web','portal','logo','logoAssetRef','logoContentHash','color','responsable','telGeneral','emergencia','observaciones','ultimaRevision','vinculada','ramos','ramosHabilitados','ramosDetalle','cotTasas','cotTasasValidadas','comisionDefault','comisiones','comisionesProd','condicionesPrimas','drive','docs','docsRequeridos','estado','activo','actualizado']);
- // The editor sends a whole list back when one row changes, so every operational
- // field left out here is erased from the record on the next save.
  const schema={
   facturacion:['razonSocial','dirFiscal','regimen','correo','nit','documento'],
-  contactos:['nombre','area','email','tel','ext','cargo','pais','canal','vigencia','gestionPreferida','principal','id','observaciones','sourceRowId','provenance','fuenteTraza'],
-  portales:['id','nombre','tipo','url','usuario','user','login','pais','estadoAcceso','responsable','ultimaVerificacion','credentialRef','urlHint','urlRef','usuarioHint','estadoCredencial','fuenteTraza'],
-  cuentas:['id','banco','tipo','numero','moneda','titular','linkPago','ultimaVerificacion','pais','numeroHint','accountRef','url','urlHint','urlRef','uso','estado','fuenteTraza']
+  contactos:['nombre','area','email','tel','ext','cargo','pais','canal','vigencia','gestionPreferida','principal'],
+  portales:['id','nombre','tipo','url','usuario','user','login','pais','estadoAcceso','responsable','ultimaVerificacion','credentialRef'],
+  cuentas:['id','banco','tipo','numero','moneda','titular','linkPago','ultimaVerificacion','pais']
  };
  for(const [key,keys] of Object.entries(schema)){
   if(Array.isArray(row[key]))a[key]=row[key].map(x=>pick(x,keys));
