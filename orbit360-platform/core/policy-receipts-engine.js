@@ -27,7 +27,20 @@ Orbit.policyReceipts = (function () {
     'fechaEmision','cashRequirementMode'
   ]);
 
+  // What a payment was recorded against. These change only after the payment is
+  // removed ("Corregir pago"); the plan itself can be corrected around it.
+  const PAYMENT_IDENTITY = new Set(['clienteId','asesorId','aseguradoraId','pais','moneda']);
+  const NUMERIC_FIELDS = new Set(['cuotas','primaNeta','gastosEmision','gastosFinan','otros','ivaPct','ivaMonto','primaTotal','cargoNoGravadoMonto','cashGraceDays']);
+
   function clean(v) { return String(v == null ? '' : v).trim(); }
+  // A stored "1200" and 1200, or a missing charge and 0, are the same datum.
+  function sameDatum(key, a, b) {
+    if (NUMERIC_FIELDS.has(key)) return Math.abs((+a || 0) - (+b || 0)) < 0.005;
+    const empty = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+    if (empty(a) && empty(b)) return true;
+    if (typeof a === 'object' || typeof b === 'object') return JSON.stringify(a) === JSON.stringify(b);
+    return clean(a) === clean(b);
+  }
   function norm(v) {
     if (A() && A().norm) return A().norm(v);
     return clean(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
@@ -227,6 +240,9 @@ Orbit.policyReceipts = (function () {
     if (Object.prototype.hasOwnProperty.call(base, 'vencimientosDocumentados')) {
       base.vencimientosDocumentados = Orbit.primas.calendarioDocumentado(base.vencimientosDocumentados, base.cuotas);
     }
+    // A new policy takes the rate of its country and line of business unless the
+    // source states one; a registered policy is never re-rated here.
+    if (!existing && (base.ivaPct == null || base.ivaPct === '') && !(+base.ivaMonto > 0)) base.ivaPct = Orbit.primas.cfgPais(base.pais, base.ramo).iva;
     const d = premiumBreakdown(base, base.pais);
     base.primaNeta = d.neta;
     base.gastosEmision = d.gastosEmision;
@@ -457,22 +473,56 @@ Orbit.policyReceipts = (function () {
   }
 
   function activityRow(policy,title,detail,opId){return{id:'act_'+clean(opId),tenantId:policy.tenantId,clienteId:policy.clienteId,asesorId:policy.asesorId,pais:policy.pais,tipo:'poliza',icon:'📑',fecha:today(),titulo:title,detalle:detail,operacionId:opId};}
-  function planReceipts(policy,opId,mutations){
-    const existing=(S().where('recibosEsperados',c=>c.polizaId===policy.id)||[]).slice().sort((a,b)=>sequenceOf(a)-sequenceOf(b)),expected=expectedReceipts(policy),used=new Set(),finalRows=new Map(existing.map(x=>[x.id,clone(x)]));
+  // Receipts that already carry money or a report of it. They are never rewritten.
+  function settledReceipts(policyId){
+    const paidIds=new Set((S().where('cobros',c=>c.polizaId===policyId)||[]).filter(isPaidReceipt).map(c=>clean(c.reciboId||c.receiptId)).filter(Boolean));
+    return(S().where('recibosEsperados',c=>c.polizaId===policyId)||[]).filter(c=>norm(c.estado)!=='anulado'&&(receiptEditLocked(c)||paidIds.has(clean(c.id))));
+  }
+  // Correct the plan around the receipts already paid: what is left of the new
+  // total is spread over the open receipts, keeping each tax and charge apart.
+  function openTargets(policy,expected,settled){
+    const cents=v=>Math.round((+v||0)*100),parts=['neta','gastosEmision','gastosFinan','otros','iva','cargoNoGravadoMonto'];
+    const alias={gastosEmision:'gastosExpedicion',gastosFinan:'gastosFinanciamiento',iva:'impuestosIVA',neta:'primaNeta'};
+    const seqs=settled.map(c=>sequenceOf(c)),outside=settled.filter(c=>sequenceOf(c)>expected.length);
+    if(new Set(seqs).size!==seqs.length)throw new RangeError('correccion_recibos_pagados_repetidos');
+    if(outside.length)throw new RangeError('correccion_pago_fuera_del_plan:'+outside.map(c=>sequenceOf(c)).sort((a,b)=>a-b).join(','));
+    const open=expected.filter((_,i)=>!seqs.includes(i+1)),amount=c=>cents(c.monto!=null?c.monto:(c.montoTotal!=null?c.montoTotal:c.primaTotal));
+    const total=expected.reduce((n,t)=>n+cents(t.monto),0),rest=total-settled.reduce((n,c)=>n+amount(c),0);
+    if(rest<-1)throw new RangeError('correccion_pagos_superan_prima');
+    if(!open.length){if(Math.abs(rest)>1)throw new RangeError('correccion_saldo_sin_recibo');return expected;}
+    if(rest<=1)throw new RangeError('correccion_recibos_abiertos_sin_saldo');
+    const planned=open.reduce((n,t)=>n+cents(t.monto),0);if(Math.abs(planned-rest)<=1)return expected;
+    const read=(c,k)=>cents(c[k]!=null?c[k]:c[alias[k]]),wanted={};
+    parts.forEach(k=>{wanted[k]=expected.reduce((n,t)=>n+cents(t[k]),0)-settled.reduce((n,c)=>n+read(c,k),0);});
+    // A paid receipt without its breakdown cannot be subtracted by concept.
+    if(parts.some(k=>wanted[k]<0)||parts.reduce((n,k)=>n+wanted[k],0)!==rest){
+      parts.forEach(k=>{wanted[k]=Math.round(open.reduce((n,t)=>n+cents(t[k]),0)*rest/planned);});
+      wanted.neta+=rest-parts.reduce((n,k)=>n+wanted[k],0);
+    }
+    const used=Object.fromEntries(parts.map(k=>[k,0])),bases=Object.fromEntries(parts.map(k=>[k,open.reduce((n,x)=>n+cents(x[k]),0)]));
+    open.forEach((t,i)=>{const last=i===open.length-1;let sum=0;
+      parts.forEach(k=>{const base=bases[k],share=last?wanted[k]-used[k]:Math.round(wanted[k]*(base?cents(t[k])/base:1/open.length));used[k]+=share;sum+=share;
+        if(k!=='cargoNoGravadoMonto'||share||t[k]!=null)t[k]=share/100;if(alias[k])t[alias[k]]=share/100;});
+      t.monto=t.montoTotal=t.primaTotal=sum/100;
+      t.comAseguradora=Orbit.primas.r2(t.neta*(+policy.comAseguradoraPct||0)/100);t.comVendedor=Orbit.primas.r2(t.comAseguradora*(+policy.comVendedorPct||0)/100);});
+    return expected;
+  }
+  function planReceipts(policy,opId,mutations,correction){
+    const existing=(S().where('recibosEsperados',c=>c.polizaId===policy.id)||[]).slice().sort((a,b)=>sequenceOf(a)-sequenceOf(b)),settled=correction?settledReceipts(policy.id):[],settledIds=new Set(settled.map(c=>c.id)),keepReceipt=c=>isPaidReceipt(c)||settledIds.has(c.id),expected=settled.length?openTargets(policy,expectedReceipts(policy),settled):expectedReceipts(policy),used=new Set(),finalRows=new Map(existing.map(x=>[x.id,clone(x)]));
     const result={inserted:[],updated:[],preserved:[],annulled:[],expected:expected.length,operationId:opId,collection:'recibosEsperados'};
     const addUpdate=(id,patch)=>{mutations.push({action:'update',collection:'recibosEsperados',id,payload:patch});finalRows.set(id,Object.assign({},finalRows.get(id)||{},clone(patch)));};
-    expected.forEach((target,index)=>{const seq=index+1,candidates=existing.filter(c=>!used.has(c.id)&&sequenceOf(c)===seq),paid=candidates.find(isPaidReceipt),reusable=paid||candidates[0];
-      if(reusable){used.add(reusable.id);if(isPaidReceipt(reusable))result.preserved.push(reusable.id);else{const patch=Object.assign({},preserveOperationalLimit(target,reusable),{id:reusable.id,estado:norm(reusable.estado)==='vencido'||String(target.vence)<today()?'Vencido':'Pendiente',reportado:reusable.reportado||null,validadoReporte:!!reusable.validadoReporte,soporteNombre:reusable.soporteNombre||'',operationId:opId,actualizado:now()});addUpdate(reusable.id,patch);result.updated.push(reusable.id);}candidates.filter(x=>x.id!==reusable.id&&!isPaidReceipt(x)).forEach(x=>{used.add(x.id);addUpdate(x.id,{estado:'Anulado',carteraActiva:false,anuladoMotivo:'duplicado_recibo_misma_secuencia',operationId:opId,actualizado:now()});result.annulled.push(x.id);});}
+    expected.forEach((target,index)=>{const seq=index+1,candidates=existing.filter(c=>!used.has(c.id)&&sequenceOf(c)===seq),paid=candidates.find(keepReceipt),reusable=paid||candidates[0];
+      if(reusable){used.add(reusable.id);if(keepReceipt(reusable))result.preserved.push(reusable.id);else{const patch=Object.assign({},preserveOperationalLimit(target,reusable),{id:reusable.id,estado:norm(reusable.estado)==='vencido'||String(target.vence)<today()?'Vencido':'Pendiente',reportado:reusable.reportado||null,validadoReporte:!!reusable.validadoReporte,soporteNombre:reusable.soporteNombre||'',operationId:opId,actualizado:now()});addUpdate(reusable.id,patch);result.updated.push(reusable.id);}candidates.filter(x=>x.id!==reusable.id&&!keepReceipt(x)).forEach(x=>{used.add(x.id);addUpdate(x.id,{estado:'Anulado',carteraActiva:false,anuladoMotivo:'duplicado_recibo_misma_secuencia',operationId:opId,actualizado:now()});result.annulled.push(x.id);});}
       else{const row=Object.assign({},target,{operationId:opId,creado:now(),actualizado:now()});mutations.push({action:'insert',collection:'recibosEsperados',id:row.id,payload:row});finalRows.set(row.id,clone(row));used.add(row.id);result.inserted.push(row.id);}
     });
-    existing.filter(c=>!used.has(c.id)&&!isPaidReceipt(c)&&norm(c.estado)!=='anulado').forEach(c=>{addUpdate(c.id,{estado:'Anulado',carteraActiva:false,anuladoMotivo:isActiveState(policy.estado)?'plan_pago_reemplazado':'poliza_sin_cartera',operationId:opId,actualizado:now()});result.annulled.push(c.id);});
-    result.expectedTotal=Orbit.primas.r2(expected.reduce((s,c)=>s+(+c.monto||0),0));result.policyTotal=Orbit.primas.r2(+policy.primaTotal||+policy.prima||0);result.totalMatches=Math.abs(result.expectedTotal-result.policyTotal)<0.02;
+    existing.filter(c=>!used.has(c.id)&&!keepReceipt(c)&&norm(c.estado)!=='anulado').forEach(c=>{addUpdate(c.id,{estado:'Anulado',carteraActiva:false,anuladoMotivo:isActiveState(policy.estado)?'plan_pago_reemplazado':'poliza_sin_cartera',operationId:opId,actualizado:now()});result.annulled.push(c.id);});
+    result.expectedTotal=Orbit.primas.r2(expected.reduce((s,c)=>{const kept=settled.find(x=>sequenceOf(x)===c.secuencia);return s+(+(kept||c).monto||0);},0));result.policyTotal=Orbit.primas.r2(+policy.primaTotal||+policy.prima||0);result.totalMatches=Math.abs(result.expectedTotal-result.policyTotal)<0.02;
     return{result,rows:[...finalRows.values()]};
   }
   function planPortfolio(policy,receipts,opId,mutations){
     const activeReceipts=[].concat(receipts||[]).filter(r=>norm(r.estado)!=='anulado'),existing=(S().where('carteraPrimas',r=>r.polizaId===policy.id)||[]).slice(),byReceipt=new Map(existing.filter(x=>clean(x.reciboId)).map(x=>[clean(x.reciboId),x])),keep=new Set(),result={inserted:[],updated:[],closed:[],expected:0,operationId:opId,collection:'carteraPrimas'};
     const update=(id,patch)=>mutations.push({action:'update',collection:'carteraPrimas',id,payload:patch});
-    activeReceipts.forEach(receipt=>{const prior=byReceipt.get(clean(receipt.id));if(isPaidReceipt(receipt)||!isActiveState(policy.estado)||receipt.carteraActiva===false){if(prior&&prior.carteraActiva!==false){update(prior.id,{carteraActiva:false,estado:'Cerrada',estadoOperativo:'cerrado_sin_saldo',exigibilidad:'cerrada',operationId:opId,actualizado:now()});result.closed.push(prior.id);}return;}
+    activeReceipts.forEach(receipt=>{const prior=byReceipt.get(clean(receipt.id));if(isPaidReceipt(receipt)||!isActiveState(policy.estado)||receipt.carteraActiva===false){if(prior)keep.add(prior.id);if(prior&&prior.carteraActiva!==false){update(prior.id,{carteraActiva:false,estado:'Cerrada',estadoOperativo:'cerrado_sin_saldo',exigibilidad:'cerrada',operationId:opId,actualizado:now()});result.closed.push(prior.id);}return;}
       const st=portfolioState(receipt),id=prior?prior.id:portfolioId(receipt.id),row=Object.assign({},prior||{},{id,tenantId:policy.tenantId,polizaId:policy.id,reciboId:receipt.id,clienteId:policy.clienteId,asesorId:policy.asesorId,aseguradoraId:policy.aseguradoraId,pais:policy.pais,moneda:policy.moneda,secuencia:receipt.secuencia,cuota:receipt.cuota,monto:receipt.monto,montoTotal:receipt.montoTotal,primaTotal:receipt.montoTotal||receipt.monto,vence:receipt.vence,fechaLimite:receipt.fechaLimite||receipt.vence,fechaVencimiento:receipt.fechaLimite||receipt.vence,estado:st.estado,estadoOperativo:st.estadoOperativo,exigibilidad:st.exigibilidad,carteraTipo:'cartera_activa',historicalExigible:false,carteraActiva:true,fuente:receipt.fuente||policy.fuente,operationId:opId,actualizado:now()});
       Object.assign(row,documentedReceiptProjection(receipt));
       if(!prior){row.creado=now();row.saldoConciliado=false;row.estadoConciliacionSaldo='pendiente_conciliacion';row.requiereValidacion=false;mutations.push({action:'insert',collection:'carteraPrimas',id,payload:row});result.inserted.push(id);}else{update(id,row);result.updated.push(id);}keep.add(id);result.expected+=1;
@@ -480,7 +530,7 @@ Orbit.policyReceipts = (function () {
     existing.filter(x=>!keep.has(x.id)&&x.carteraActiva!==false).forEach(x=>{update(x.id,{carteraActiva:false,estado:'Cerrada',estadoOperativo:isActiveState(policy.estado)?'cerrado_plan_reemplazado':'cerrado_poliza_no_activa',exigibilidad:'cerrada',operationId:opId,actualizado:now()});result.closed.push(x.id);});
     return result;
   }
-  function buildAtomicWritePlan(prepared,raw,existing,opId,activityTitle,activityDetail){
+  function buildAtomicWritePlan(prepared,raw,existing,opId,activityTitle,activityDetail,correction){
     const mutations=[{action:existing?'update':'insert',collection:'polizas',id:prepared.id,payload:prepared}];let vehicle=null;
     if(raw&&raw.vehiculo&&Object.keys(raw.vehiculo).some(k=>k!=='id'&&clean(raw.vehiculo[k]))){
       const prior=existing?(
@@ -495,8 +545,8 @@ Orbit.policyReceipts = (function () {
       if(!prior)vehicle.creado=now();
       mutations.push({action:prior?'update':'insert',collection:'vehiculos',id:vehicle.id,payload:vehicle});
     }
-    const receiptPlan=planReceipts(prepared,opId,mutations),portfolio=planPortfolio(prepared,receiptPlan.rows,opId,mutations),activity=activityRow(prepared,activityTitle,activityDetail,opId);mutations.push({action:'insert',collection:'actividades',id:activity.id,payload:activity});
-    return{mutations,receipts:receiptPlan.result,portfolio,vehicle,activity};
+    const receiptPlan=planReceipts(prepared,opId,mutations,correction),portfolio=planPortfolio(prepared,receiptPlan.rows,opId,mutations),activity=activityRow(prepared,activityTitle,activityDetail,opId);mutations.push({action:'insert',collection:'actividades',id:activity.id,payload:activity});
+    return{mutations,receiptRows:receiptPlan.rows,receipts:receiptPlan.result,portfolio,vehicle,activity};
   }
 
   function updateClientState(clientId) {
@@ -532,7 +582,7 @@ Orbit.policyReceipts = (function () {
   }
 
   function documentedValidationError(error) {
-    return !!(error && /^(cargo_no_gravado_|calendario_documentado_)[a-z_]+(?![\s\S])/.test(error.message || ''));
+    return !!(error && /^(?:(cargo_no_gravado_|calendario_documentado_)[a-z_]+|correccion_[a-z_]+(?::[\d,]+)?)(?![\s\S])/.test(error.message || ''));
   }
 
   // Renewal classification is metadata, never a financial re-materialization.
@@ -645,6 +695,13 @@ Orbit.policyReceipts = (function () {
     }
   }
 
+  // Someone may have registered a payment after this screen loaded. Read the
+  // receipts again before rewriting them; without that proof nothing is saved.
+  async function receiptsConfirmed(policyId) {
+    const store=S();if(!store||typeof store._refreshPolicyRelated!=='function')return true;
+    try{await store._refreshPolicyRelated(policyId);return true;}catch(ignore){return false;}
+  }
+
   async function updatePolicy(id, patch, options) {
     options=options||{};if(!canManagePolicies())return{ok:false,errors:['permiso_poliza_denegado']};if(!S()||typeof S().batchDurable!=='function')return{ok:false,errors:['contrato_atomico_no_disponible']};
     const current=S().get('polizas',id);if(!current)return{ok:false,errors:['poliza_no_encontrada']};
@@ -728,11 +785,19 @@ Orbit.policyReceipts = (function () {
       }catch(error){return{ok:false,errors:['operacion_atomica_no_confirmada'],
         error:String(error&&(error.code||error.message||error)),operationId:opId};}
     }
+    if(!await receiptsConfirmed(id))return{ok:false,errors:['recibos_actuales_no_confirmados'],operationId:opId};
     let merged;try{merged=preparePolicy(Object.assign({},current,patch||{},{id}),current,opId);}catch(error){if(documentedValidationError(error))return{ok:false,errors:[error.message],operationId:opId};throw error;}
-    const changedCritical=Object.keys(patch||{}).filter(k=>CRITICAL_FIELDS.has(k)&&JSON.stringify(before[k])!==JSON.stringify(merged[k])),paidReceipts=[...(S().where('cobros',c=>c.polizaId===id)||[]).filter(isPaidReceipt),...(S().where('recibosEsperados',c=>c.polizaId===id)||[]).filter(receiptEditLocked)],lockedChanges=changedCritical.filter(k=>LOCKED_AFTER_PAYMENT.has(k)),reactivatingWithPayments=paidReceipts.length&&!isActiveState(before.estado)&&isActiveState(merged.estado);
-    if(paidReceipts.length&&(lockedChanges.length||reactivatingWithPayments))return{ok:false,errors:['pagos_existentes_requieren_endoso'],lockedChanges,paidReceipts:paidReceipts.map(c=>c.id)};if(!clean(options.motivo))return{ok:false,errors:['motivo_requerido'],changedCritical};
+    const changedCritical=Object.keys(patch||{}).filter(k=>CRITICAL_FIELDS.has(k)&&!sameDatum(k,before[k],merged[k])),paidReceipts=[...(S().where('cobros',c=>c.polizaId===id)||[]).filter(isPaidReceipt),...(S().where('recibosEsperados',c=>c.polizaId===id)||[]).filter(receiptEditLocked)],lockedChanges=changedCritical.filter(k=>LOCKED_AFTER_PAYMENT.has(k)),reactivatingWithPayments=paidReceipts.length&&!isActiveState(before.estado)&&isActiveState(merged.estado);
+    // With payments applied the plan changes only as an explicit correction that
+    // keeps every paid receipt; whom and where the money belongs to does not.
+    const correcting=paidReceipts.length>0&&(lockedChanges.length>0||reactivatingWithPayments),identityChanges=lockedChanges.filter(k=>PAYMENT_IDENTITY.has(k));
+    if(correcting&&identityChanges.length)return{ok:false,errors:['correccion_requiere_retirar_pago'],lockedChanges:identityChanges,correctable:false,paidReceipts:paidReceipts.map(c=>c.id)};
+    if(correcting&&options.correctPlanWithPayments!==true)return{ok:false,errors:['pagos_existentes_requieren_endoso'],lockedChanges,correctable:true,paidReceipts:paidReceipts.map(c=>c.id)};
+    if(correcting&&clean(options.motivo).length<5)return{ok:false,errors:['motivo_requerido'],changedCritical,operationId:opId};
+    if(!clean(options.motivo))return{ok:false,errors:['motivo_requerido'],changedCritical};
     const check=validatePolicy(merged,id);if(!check.ok)return Object.assign({ok:false,policy:merged},check);merged.policyKey=check.key;merged.policyVersionKey=check.versionKey;merged.requiereValidacion=check.warnings.length>0;merged.validacion={estado:merged.requiereValidacion?'REQUIERE_VALIDACION':'VALIDADA_EN_CAPTURA',alertas:check.warnings,fecha:now()};merged.historial=[].concat(current.historial||[],[{icon:'✏',fecha:today(),t:'Actualización de póliza',d:(options.motivo||'Actualización')+(changedCritical.length?' · '+changedCritical.join(', '):'')}]);
-    let plan;try{plan=buildAtomicWritePlan(merged,patch||{},current,opId,'Póliza actualizada: '+merged.numero,options.motivo||'Actualización operativa');}catch(error){if(documentedValidationError(error))return{ok:false,errors:[error.message],operationId:opId};throw error;}
+    let plan;try{plan=buildAtomicWritePlan(merged,patch||{},current,opId,(correcting?'Plan corregido conservando los pagos: ':'Póliza actualizada: ')+merged.numero,options.motivo||'Actualización operativa',correcting);}catch(error){if(documentedValidationError(error))return{ok:false,errors:[error.message],operationId:opId};throw error;}
+    if(options.previewOnly===true)return{ok:true,preview:true,correcting,policy:merged,before,receipts:plan.receipts,receiptsBefore:clone((S().where('recibosEsperados',c=>c.polizaId===id)||[]).filter(c=>norm(c.estado)!=='anulado').sort((a,b)=>sequenceOf(a)-sequenceOf(b))),receiptsAfter:clone(plan.receiptRows.filter(c=>norm(c.estado)!=='anulado').sort((a,b)=>sequenceOf(a)-sequenceOf(b))),warnings:check.warnings,operationId:opId};
     try{await S().batchDurable(plan.mutations,{requestId:opId,timeoutMs:25000});try{await updateClientState(before.clienteId);if(merged.clienteId!==before.clienteId)await updateClientState(merged.clienteId);}catch(ignore){}try{if(A()&&A().audit)A().audit('actualizar_con_recibos','polizas',id,before,merged,options.motivo,{operacionId:opId,recibos:plan.receipts,cartera:plan.portfolio,camposCriticos:changedCritical,atomicServerCommit:true});}catch(ignore){}return{ok:true,policy:merged,receipts:plan.receipts,portfolio:plan.portfolio,vehicle:plan.vehicle,warnings:check.warnings,operationId:opId,atomicServerCommit:true};}
     catch(error){return{ok:false,errors:['operacion_atomica_no_confirmada'],error:String(error&&(error.code||error.message||error)),operationId:opId};}
   }
@@ -745,8 +810,10 @@ Orbit.policyReceipts = (function () {
     options=options||{};patch=patch||{};
     if(!canManagePolicies())return{ok:false,errors:['permiso_poliza_denegado']};
     if(!S()||typeof S().batchDurable!=='function')return{ok:false,errors:['contrato_atomico_no_disponible']};
-    const id=clean(receiptIdValue),current=S().get('recibosEsperados',id);
-    if(!current)return{ok:false,errors:['recibo_no_encontrado']};
+    const id=clean(receiptIdValue),shown=S().get('recibosEsperados',id);
+    if(!shown)return{ok:false,errors:['recibo_no_encontrado']};
+    if(!await receiptsConfirmed(shown.polizaId))return{ok:false,errors:['recibos_actuales_no_confirmados']};
+    const current=S().get('recibosEsperados',id);if(!current)return{ok:false,errors:['recibo_no_encontrado']};
     if(receiptEditLocked(current))return{ok:false,errors:['recibo_con_evidencia_pago_protegido']};
     const reason=clean(options.motivo||options.reason);if(reason.length<5)return{ok:false,errors:['motivo_requerido']};
     const policy=S().get('polizas',current.polizaId);if(!policy)return{ok:false,errors:['poliza_no_encontrada']};

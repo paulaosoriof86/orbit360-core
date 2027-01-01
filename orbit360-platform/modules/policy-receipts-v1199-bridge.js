@@ -45,8 +45,15 @@ Orbit.modules = Orbit.modules || {};
     poliza_sin_cambios: 'No se detectaron cambios para guardar. La póliza y sus recibos se conservaron.',
     permiso_poliza_denegado: 'Tu rol activo no puede modificar pólizas.', permiso_cobro_denegado: 'Tu rol activo no puede aplicar cobros.',
     reporte_cliente_requiere_validacion: 'Valida primero el pago reportado por el cliente.', poliza_sin_cartera_activa: 'La póliza no tiene cartera activa.',
-    pagos_existentes_requieren_endoso: 'La póliza tiene pagos aplicados. Los cambios financieros o de asignación requieren un endoso/gestión controlada.',
+    pagos_existentes_requieren_endoso: 'La póliza tiene pagos aplicados. Dirección puede corregir el asesor con respaldo documental desde esta misma ficha.',
+    correccion_requiere_retirar_pago: 'El pago aplicado pertenece a este cliente, asesor, aseguradora, país y moneda. Para cambiar uno de esos datos, abre el recibo, usa «Corregir pago» para retirarlo y vuelve a aplicarlo después del cambio.',
+    correccion_pago_fuera_del_plan: 'El plan nuevo tiene menos recibos que los ya pagados.',
+    correccion_pagos_superan_prima: 'Los pagos ya aplicados suman más que la prima total nueva. Revisa el importe o retira el pago mal aplicado con «Corregir pago».',
+    correccion_saldo_sin_recibo: 'Todos los recibos del plan nuevo ya están pagados y aún queda prima por cobrar. Agrega recibos o revisa el importe.',
+    correccion_recibos_abiertos_sin_saldo: 'Los pagos aplicados ya cubren la prima total nueva y quedarían recibos en cero. Reduce la cantidad de recibos o revisa el importe.',
+    correccion_recibos_pagados_repetidos: 'Hay dos recibos pagados con el mismo número de orden. Retira el pago repetido con «Corregir pago» antes de cambiar el plan.',
     operacion_incompleta: 'La operación quedó marcada para revisión; no la repitas sin verificar.',
+    recibos_actuales_no_confirmados: 'No se pudo comprobar si los recibos cambiaron desde que abriste esta pantalla. No se guardó nada; inténtalo de nuevo.',
     operacion_atomica_no_confirmada: 'No fue posible confirmar el guardado en el servidor. Ningún cambio debe darse por aplicado hasta obtener readback.',
     permiso_cancelacion_denegado: 'El rol activo no puede registrar una cancelación efectiva. Puedes crear una solicitud en Gestión.',
     cancelacion_identidad_fuera_alcance: 'Confirma el cliente, país y póliza dentro de tu alcance antes de registrar la cancelación.',
@@ -70,7 +77,7 @@ Orbit.modules = Orbit.modules || {};
     CORRECTION_READBACK_MISMATCH: 'La verificación posterior necesita revisión; no se declara aplicada la corrección.',
     CORRECTION_SERVER_PROOF_REQUIRED: 'Falta la confirmación canónica del servidor.'
   };
-  function errorText(errors) { return (errors || []).map(x => (/fecha_emision_requerida_contado/.test(String(x)) ? ERROR_LABELS.fecha_emision_requerida_contado : null) || ERROR_LABELS[String(x).split(':')[0]] ||
+  function errorText(errors) { return (errors || []).map(x => (/^correccion_pago_fuera_del_plan:/.test(String(x)) ? 'El recibo '+String(x).split(':')[1].replace(/,/g,', ')+' ya tiene un pago y no cabe en el plan nuevo. Deja al menos esa cantidad de recibos o retira el pago con «Corregir pago».' : null) || (/fecha_emision_requerida_contado/.test(String(x)) ? ERROR_LABELS.fecha_emision_requerida_contado : null) || ERROR_LABELS[String(x).split(':')[0]] ||
     (/^recargo_financiero_requiere_confirmacion/.test(x) ? 'Selecciona el recargo financiero documentado de la aseguradora para este plan, o registra explícitamente 0 si está exento.' :
     (/^cargo_no_gravado_/.test(x) ? 'Revisa el cargo no gravado: importe no negativo con dos decimales, concepto y documento de respaldo.' :
       /^calendario_documentado_/.test(x) ? 'Revisa los vencimientos del documento: una línea por recibo, secuencia desde 1, fecha válida y referencia. El límite operativo se valida como una fecha independiente.' :
@@ -79,6 +86,27 @@ Orbit.modules = Orbit.modules || {};
     const host=String(location&&location.hostname||''),runtime=Orbit.productRuntimeBrowserProvidersP0;
     const releasePreview=runtime&&typeof runtime.protectedHostMode==='function'&&runtime.protectedHostMode()==='preview';
     return (releasePreview||/^ays-orbit-360-lab--gi-i65-b4-/i.test(host))&&!/^(?:b3004qa_|b4003qa_)/i.test(String(id||''));
+  }
+  // The plan of a policy with payments changes only after the person sees, receipt
+  // by receipt, what stays and what moves. Resolves true when they confirm it.
+  function confirmPlanCorrection(result, reason) {
+    return new Promise(resolve => {
+      const cur=result.policy.moneda,kept=new Set(result.receipts.preserved),num=c=>+c.secuencia||0,when=c=>c?esc(c.fechaVencimientoContractual||c.vence||'sin fecha'):'—',
+        amount=c=>c?esc(money(cur,+(c.monto!=null?c.monto:c.montoTotal)||0)):'—',sum=rows=>rows.reduce((n,c)=>n+(+(c.monto!=null?c.monto:c.montoTotal)||0),0),
+        before=result.receiptsBefore,after=result.receiptsAfter,count=Math.max(0,...before.concat(after).map(num)),rows=[];
+      for(let i=1;i<=count;i++){
+        const a=before.find(c=>num(c)===i),z=after.find(c=>num(c)===i);if(!a&&!z)continue;
+        const state=z&&kept.has(z.id)?['ok','Pagado · se conserva']:!z?['danger','Se retira']:!a?['info','Nuevo']:when(a)===when(z)&&amount(a)===amount(z)?['neutral','Sin cambio']:['warn','Cambia'];
+        rows.push(`<tr><td><b>${i}</b></td><td>${when(a)}</td><td style="text-align:right">${amount(a)}</td><td>${when(z)}</td><td style="text-align:right">${amount(z)}</td><td><span class="badge ${state[0]}">${state[1]}</span></td></tr>`);
+      }
+      const b=modal('policy-plan-correction',`<div style="padding:20px 22px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3 style="margin:0">Corregir el plan conservando los pagos</h3><p class="muted" style="margin:6px 0 0">Póliza ${esc(result.policy.numero)}. Los recibos pagados no se tocan; la diferencia se reparte en los que siguen abiertos.</p></div><button type="button" class="btn ghost sm" data-close aria-label="Cerrar">✕</button></div>
+        <div style="overflow:auto;margin:14px 0"><table class="tbl" style="width:100%"><thead><tr><th>Recibo</th><th>Vencía</th><th style="text-align:right">Importe</th><th>Vence</th><th style="text-align:right">Importe</th><th>Qué pasa</th></tr></thead><tbody>${rows.join('')}</tbody>
+        <tfoot><tr><td><b>Total</b></td><td></td><td style="text-align:right"><b>${esc(money(cur,sum(before)))}</b></td><td></td><td style="text-align:right"><b>${esc(money(cur,sum(after)))}</b></td><td></td></tr></tfoot></table></div>
+        <p class="cfg-note">Motivo que quedará en el historial: ${esc(reason)}</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" data-close>Volver a la póliza</button><button type="button" class="btn primary" data-confirm-plan>Guardar corrección</button></div></div>`,820);
+      b.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',()=>resolve(false)));
+      b.querySelector('[data-confirm-plan]').addEventListener('click',()=>{b.remove();resolve(true);});
+    });
   }
   async function requestCorrection(client, policyId, action) {
     if (!client) return toast('Cliente no disponible');
@@ -138,12 +166,20 @@ Orbit.modules = Orbit.modules || {};
     return explicitCommission(advisor.shareCom);
   }
 
-  function countryTaxPct(country) {
+  function countryTaxPct(country, ramo) {
     try {
+      if (ramo && Orbit.cat && typeof Orbit.cat.ramoSinIva === 'function' && Orbit.cat.ramoSinIva(country, ramo)) return 0;
       const cfg = Orbit.paisCfg ? (Orbit.paisCfg(country) || {}) : {};
       if (cfg.iva != null && Number.isFinite(+cfg.iva)) return +cfg.iva;
     } catch (e) {}
     return String(country || '').toUpperCase() === 'CO' ? 19 : 12;
+  }
+  // A registered policy keeps the tax it was issued with; the rule by line of
+  // business only proposes the rate of a new one.
+  function storedTaxPct(policy) {
+    const rate = policy.ivaPct;
+    if (rate != null && rate !== '' && Number.isFinite(+rate) && !(+rate === 0 && +policy.ivaMonto > 0)) return +rate;
+    return countryTaxPct(policy.pais, +policy.ivaMonto > 0 ? '' : policy.ramo);
   }
   function installB2VisualContract() {
     if (document.getElementById('gi-b2-policy-visual-contract')) return;
@@ -299,7 +335,7 @@ Orbit.modules = Orbit.modules || {};
           <label class="ce-l">Conducto<select class="o-sel" data-conduct><option value="" ${!existing || !existing.conducto ? 'selected' : ''}>Pendiente de validar</option>${conducts.map(x => `<option ${existing && x === existing.conducto ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
         </div>
         <details class="card pad" data-contractual-calendar-panel ${existing && existing.vencimientosDocumentados && existing.vencimientosDocumentados.length ? "open" : ""}><summary style="cursor:pointer;font-weight:700">Vencimientos excepcionales según documento (opcional)</summary><div class="muted" style="font-size:12px;margin:8px 0">Normalmente no necesitas escribir nada aquí: la plataforma genera todos los recibos según el inicio de vigencia y la periodicidad. Solo ábrelo si el documento trae fechas distintas.</div><label class="ce-l">Una línea por recibo, únicamente si existe calendario especial<textarea class="o-sel" data-documented-calendar rows="3" placeholder="Ejemplo: 1 | 2026-11-18 | requerimiento 123">${esc(Orbit.primas.formatCalendarioDocumentado(existing && existing.vencimientosDocumentados))}</textarea><small>Formato: cuota | AAAA-MM-DD | referencia del documento. Si no tienes esas fechas, deja el campo vacío y utiliza el calendario calculado.</small></label></details>
-        <div class="gi-form-section-title"><span>💰</span><div>Prima y condiciones<small data-tax-note>IVA ${countryTaxPct(country)}% según país. Emisión, asistencia y recargo continúan editables para conservar excepciones reales.</small></div></div>
+        <div class="gi-form-section-title"><span>💰</span><div>Prima y condiciones<small data-tax-note>IVA según país y ramo. Emisión, asistencia y recargo continúan editables para conservar excepciones reales.</small></div></div>
         <div class="cgrid">
           <label class="ce-l">Prima neta *<input type="number" min="0" step="0.01" class="o-sel" data-net value="${esc(existing && existing.primaNeta || 0)}"></label>
           <label class="ce-l">Gastos de emisión<input type="number" min="0" step="0.01" class="o-sel" data-issue value="${esc(existing ? (existing.gastosEmision || 0) : '')}"></label>
@@ -307,6 +343,7 @@ Orbit.modules = Orbit.modules || {};
           <label class="ce-l">Cargo documentado no gravado con IVA<input type="number" min="0" step="0.01" class="o-sel" data-nonvat value="${esc(existing && existing.cargoNoGravadoMonto || 0)}"></label>
           <label class="ce-l">Concepto del cargo no gravado<input class="o-sel" data-nonvat-concept value="${esc(existing && existing.cargoNoGravadoConcepto || '')}" placeholder="Concepto indicado por la aseguradora"></label>
           <label class="ce-l">Documento del cargo no gravado<input class="o-sel" data-nonvat-ref value="${esc(existing && existing.cargoNoGravadoDocumentRef || '')}" placeholder="Referencia verificable del documento"></label>
+          <label class="ce-l">IVA %<input type="number" min="0" max="100" step="0.01" class="o-sel" data-tax value="${esc(existing ? storedTaxPct(existing) : '')}"></label>
           <label class="ce-l">Recargo financiero %<input type="number" min="0" step="0.01" class="o-sel" data-surcharge value="${esc(existing && existing.recargoFinPct != null ? existing.recargoFinPct : '')}"></label>
           <label class="ce-l">Suma asegurada<input type="number" min="0" step="0.01" class="o-sel" data-sum value="${esc(existing && existing.sumaAsegurada || 0)}"></label>
         </div><div class="muted" data-financial-rule-note style="font-size:12px">Los importes automáticos se sujetan a la aseguradora, ramo y modalidad; puedes corregirlos con respaldo.</div>
@@ -379,7 +416,7 @@ Orbit.modules = Orbit.modules || {};
       currencyEl.innerHTML = '<option value="">— Seleccionar —</option>'+currencies.map(value => '<option value="'+esc(value)+'">'+esc(value)+'</option>').join('');
       currencyEl.value = currency2;
       $('[data-country]').value = country2;
-      const taxNote = $('[data-tax-note]'); if (taxNote) taxNote.textContent = 'IVA ' + countryTaxPct(country2) + '% según país. Emisión, asistencia y recargo continúan editables para conservar excepciones reales.';
+      const taxNote = $('[data-tax-note]'); if (taxNote) taxNote.textContent = 'IVA según país y ramo. Emisión, asistencia, IVA y recargo continúan editables para conservar excepciones reales.';
       const availableInsurers = linkedInsurers(country2);
       insurerEl.innerHTML = '<option value="">— Seleccionar aseguradora —</option>' + availableInsurers.map(a => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
       insurerEl.value = existing && availableInsurers.some(a => a.id === existing.aseguradoraId) ? existing.aseguradoraId : '';
@@ -448,7 +485,7 @@ Orbit.modules = Orbit.modules || {};
         ramo: ramoEl.value, subramo: productEl.value, producto: productEl.value, renovable: $('[data-renewable]').value==='yes' ? true : ($('[data-renewable]').value==='no' ? false : null), vigenciaInicio: $('[data-start]').value, vigenciaFin: $('[data-end]').value,
         fechaEmision: $('[data-issue-date]').value,
         frecuencia: $('[data-frequency]').value, formaPago: $('[data-payment-form]').value, conducto: $('[data-conduct]').value,
-        cuotas: +$('[data-installments]').value || 1, ivaPct: countryTaxPct(country2), primaNeta: +$('[data-net]').value || 0, gastosEmision: +$('[data-issue]').value || 0,
+        cuotas: +$('[data-installments]').value || 1, ivaPct: $('[data-tax]').value.trim() === '' ? countryTaxPct(country2, ramoEl.value) : +$('[data-tax]').value, primaNeta: +$('[data-net]').value || 0, gastosEmision: +$('[data-issue]').value || 0,
         otros: +$('[data-other]').value || 0, recargoFinPct: +$('[data-surcharge]').value || 0,
         recargoFinBase:financialRule?.recargoFinBase||'neta', sumaAsegurada: +$('[data-sum]').value || 0,
         comAseguradoraPct: existing ? existing.comAseguradoraPct || 0 : explicitCommission($('[data-commission-insurer]').value),
@@ -459,11 +496,12 @@ Orbit.modules = Orbit.modules || {};
     }
     // I6.6: never overwrite a documented human premium override or an old policy.
     // Only the owner-confirmed GT vehicle rules are eligible for automatic defaults.
-    let issueManuallyEdited=!!existing, assistanceManuallyEdited=!!existing, surchargeManuallyEdited=!!existing, endManuallyEdited=!!existing;
+    let issueManuallyEdited=!!existing, assistanceManuallyEdited=!!existing, surchargeManuallyEdited=!!existing, taxManuallyEdited=!!existing, endManuallyEdited=!!existing;
     function syncFinancialDefaults(){
       if(existing)return;
       const insurer=S().get('aseguradoras',insurerEl.value)||{};
       const country2=String(client().pais||'').toUpperCase(),vehicle=/auto|veh/i.test(ramoEl.value);
+      if(!taxManuallyEdited)$('[data-tax]').value=String(countryTaxPct(country2,ramoEl.value));
       const rule=insurerPremiumRule(insurerEl.value,ramoEl.value),other=$('[data-other]');
       if(vehicle&&!assistanceManuallyEdited&&rule?.asistenciaAutosMonto!=null)other.value=String(Number(rule.asistenciaAutosMonto));
       const net=Number($('[data-net]').value)||0,assistance=Number(other.value)||0;
@@ -522,6 +560,7 @@ Orbit.modules = Orbit.modules || {};
     $('[data-start]').addEventListener('change', () => { if(!endManuallyEdited) $('[data-end]').value=plusYear($('[data-start]').value); preview(); });
     $('[data-issue]').addEventListener('input',()=>{issueManuallyEdited=true;});
     $('[data-other]').addEventListener('input',()=>{assistanceManuallyEdited=true;});
+    $('[data-tax]').addEventListener('input',()=>{taxManuallyEdited=true;});
     $('[data-surcharge]').addEventListener('input',()=>{surchargeManuallyEdited=true;});
     [insurerEl,ramoEl,productEl,$('[data-payment-form]'),$('[data-frequency]')].forEach(el=>el.addEventListener('change',()=>{syncFinancialDefaults();preview();}));
     $('[data-frequency]').addEventListener('change', syncInstallments);
@@ -678,9 +717,15 @@ Orbit.modules = Orbit.modules || {};
       if(existing&&protectedPreviewRealPolicy(existing.id)){err.style.display='';err.textContent='Esta Preview protege los registros reales. La persistencia se valida aquí con una póliza sintética equivalente; el cambio real se prueba únicamente en el gate LIVE autorizado.';return;}
       save.disabled = true; save.textContent = 'Guardando…';
       try {
-        const result = existing
+        let result = existing
           ? await E.updatePolicy(existing.id,metadataOnly?metadataPatch:(renewabilityOnly?{renovable:payload.renovable}:payload),{motivo:reason})
           : await E.createPolicy(payload,{motivo:reason});
+        if (!result.ok && result.correctable === true) {
+          const plan = await E.updatePolicy(existing.id,payload,{motivo:reason,correctPlanWithPayments:true,previewOnly:true});
+          if (!plan.ok) result = plan;
+          else if (!await confirmPlanCorrection(plan, reason)) { save.disabled=false; save.textContent=originalText; return; }
+          else result = await E.updatePolicy(existing.id,payload,{motivo:reason,correctPlanWithPayments:true});
+        }
         if (!result.ok) {
           err.style.display='';err.textContent=errorText(result.errors);
           if((result.errors||[]).includes('operacion_atomica_no_confirmada')){
@@ -694,7 +739,7 @@ Orbit.modules = Orbit.modules || {};
           }
           save.disabled=false;save.textContent=originalText;return;
         }
-        err.style.display = 'none'; b.remove(); toast(metadataOnly ? 'Responsable actualizado y auditado; importes, cartera y recibos preservados' : renewabilityOnly ? 'Renovabilidad actualizada y auditada; cartera y recibos preservados' : existing ? 'Póliza actualizada; recibos y vehículo confirmados' : 'Póliza creada; recibos y vehículo confirmados');
+        err.style.display = 'none'; b.remove(); toast(metadataOnly ? 'Responsable actualizado y auditado; importes, cartera y recibos preservados' : renewabilityOnly ? 'Renovabilidad actualizada y auditada; cartera y recibos preservados' : existing ? (result.receipts&&result.receipts.preserved&&result.receipts.preserved.length?'Plan corregido; los recibos pagados se conservaron':'Póliza actualizada; recibos y vehículo confirmados') : 'Póliza creada; recibos y vehículo confirmados');
         location.hash = '#/cliente360?c=' + encodeURIComponent(result.policy.clienteId) + '&t=polizas';
       } catch (error) {
         err.style.display = ''; err.textContent = 'No fue posible confirmar el guardado. Revisa y reintenta.';

@@ -45,14 +45,26 @@
     for(const ref of refs){try{results.push(await dp[action](ref));}catch(error){results.push({ok:false,status:action+'_failed',code:text(error&&(error.code||error.message))});}}
     return{ok:results.every(x=>x&&x.ok===true),action,refs,results};
   }
+  // The command is already confirmed: a failed refresh never turns it into an error.
+  const PORTFOLIO_COMMANDS=new Set(['apply_payment','reverse_payment','report_advisor_payment','reconcile_payment','reconcile_evidence','confirm_application','apply_proposal_application']);
+  async function refreshPortfolio(operation,payload,out){
+    const store=window.Orbit&&Orbit.store;
+    if(!PORTFOLIO_COMMANDS.has(operation)||!store||typeof store._refreshPolicyRelated!=='function')return null;
+    try{
+      const receiptId=text(payload.receiptId||out&&out.receiptId),receipt=receiptId?store.get('recibosEsperados',receiptId):null;
+      const policyId=text(receipt&&receipt.polizaId||payload.policyId||payload.polizaId||out&&(out.policyId||out.polizaId));
+      if(!policyId)return null;
+      await store._refreshPolicyRelated(policyId);return true;
+    }catch(_){return false;}
+  }
   async function command(operation,options){
     options=options||{};
     if(!available())throw new Error('COBROS_RECONCILIATION_BACKEND_NOT_ACTIVE');
     const payload=options.payload||{},requestId=text(options.requestId||makeRequestId(operation,payload)),fn=functionName();
     try{
       const out=await provider().callFunction(fn,{tenantId:tenantId(),activeRole:activeRole(),operation,payload,reason:text(options.reason||options.motivo||'Acción de conciliación desde Gravicentra Insurance'),requestId},region());
-      const docs=await settleStagedDocuments(payload,'finalize');
-      return Object.assign({requestId,documentLifecycleOk:docs.ok,documentLifecycle:docs},out||{});
+      const [docs,portfolioRefreshed]=await Promise.all([settleStagedDocuments(payload,'finalize'),refreshPortfolio(operation,payload,out)]);
+      return Object.assign({requestId,documentLifecycleOk:docs.ok,documentLifecycle:docs,portfolioRefreshed},out||{});
     }catch(error){
       const docs=await settleStagedDocuments(payload,'quarantine');
       try{error.gravicentraPayment={operation,requestId,functionName:fn,region:region(),documentLifecycle:docs};}catch(_){ }
@@ -61,6 +73,7 @@
   }
   function previewPolicy(polizaId){return command('preview_policy',{payload:{polizaId},reason:'Vista previa inferencial sin aplicar pagos'});}
   function applyPayment(receiptId,options){options=options||{};const payload=Object.assign({receiptId},options.payload||{});return command('apply_payment',{payload,reason:options.reason||options.motivo||'Aplicación canónica de pago',requestId:options.requestId});}
+  function reversePayment(receiptId,options){options=options||{};return command('reverse_payment',{payload:{receiptId,expectedCobroId:text(options.expectedCobroId),expectedRevision:Number(options.expectedRevision)||0},reason:options.reason||options.motivo});}
   function reportClientPayment(receiptId,options){options=options||{};return applyPayment(receiptId,{payload:Object.assign({},options.payload||{},{sourceType:'client_reported'}),reason:options.reason||'Pago reportado por cliente'});}
   function reportAdvisorPayment(receiptId,options){options=options||{};const payload=Object.assign({receiptId},options.payload||{});return command('report_advisor_payment',{payload,reason:options.reason||options.motivo||'Pago reportado por asesor'});}
   function reconcilePayment(receiptId,options){options=options||{};const payload=Object.assign({receiptId,forceReconciliation:true},options.payload||{});return command('reconcile_payment',{payload,reason:options.reason||options.motivo||'Conciliación individual de pago',requestId:options.requestId});}
@@ -127,5 +140,5 @@
     try{return await work;}finally{if(intakeInFlight.get(marker)===work)intakeInFlight.delete(marker);}
   }
   function status(){return Object.freeze({version:VERSION,functionName:functionName(),tenantId:tenantId(),activeRole:activeRole(),region:region(),productContextReady:productContextReady(),enabled:enabled(),available:available(),transport:'firebase-functions-modular'});}
-  Orbit.reconciliationDomain=Object.freeze({VERSION,enabled,available,classifyPaymentOrigin,command,previewPolicy,previewProposalApplication,resolveProposalApplication,applyProposalApplication,applyPayment,reportClientPayment,reportAdvisorPayment,reconcilePayment,reconcileEvidence,enrichApplication,confirmProposal,holdProposal,SOURCE_INTAKE_SCHEMA,SOURCE_INTAKE_TYPES,sourceDocumentRef,sourceIntakePayload,validateSourceIntakeReadback,intakeSourceRun,status});
+  Orbit.reconciliationDomain=Object.freeze({VERSION,enabled,available,classifyPaymentOrigin,command,previewPolicy,previewProposalApplication,resolveProposalApplication,applyProposalApplication,applyPayment,reversePayment,reportClientPayment,reportAdvisorPayment,reconcilePayment,reconcileEvidence,enrichApplication,confirmProposal,holdProposal,SOURCE_INTAKE_SCHEMA,SOURCE_INTAKE_TYPES,sourceDocumentRef,sourceIntakePayload,validateSourceIntakeReadback,intakeSourceRun,status});
 })();

@@ -185,7 +185,8 @@ Orbit.endorsements = (function () {
       endosoFinancieroAplicadoId: request.id
     };
     const result = await P().updatePolicy(policy.id, patch, {
-      motivo: 'Endoso aprobado · cambio de forma de pago · ' + request.referenciaAseguradora,
+      // The approved endorsement re-plans what is still open; paid receipts stay.
+      motivo: 'Endoso aprobado · cambio de forma de pago · ' + request.referenciaAseguradora, correctPlanWithPayments: true,
       operationId: 'endapply_policy_' + request.id
     });
     if (result.ok && (!S().get('polizas', policy.id) || S().get('polizas', policy.id).endosoFinancieroAplicadoId !== request.id))
@@ -213,7 +214,11 @@ Orbit.endorsements = (function () {
         : { ok: false, errors: ['endoso_aplicado_readback_inconsistente'] };
     }
     const def = typeDef(request.endorsementType);
-    if (!def || !def.apply) return { ok: false, errors: ['tipo_endoso_requiere_flujo_configurado'] };
+    if (!def) return { ok: false, errors: ['tipo_endoso_requiere_flujo_configurado'] };
+    // A type without automatic changes is closed by documenting the issued
+    // endorsement on the policy. It states that no field was changed here.
+    const documentedOnly = !def.apply;
+    if (documentedOnly && approval.documentedOnly !== true) return { ok: false, errors: ['endoso_documental_requiere_confirmacion'] };
     if (request.endorsementStage !== 'APROBADO_PENDIENTE_APLICACION') {
       const approved = await approve(id, approval);
       if (!approved.ok) return approved;
@@ -230,6 +235,7 @@ Orbit.endorsements = (function () {
     const policyAlreadyCompleted = policy.ultimoEndosoId === request.id &&
       [].concat(policy.historial || []).some(x => x && x.gestionId === request.id);
     let result = policyAlreadyCompleted ? { ok: true, policyAlreadyUpdated: true, mutations: [], policyPatch: {} } : null;
+    if (!result && documentedOnly) result = { ok: true, policyPatch: {}, mutations: [], documentedOnly: true };
     if (!result && request.endorsementType === 'sustitucion_vehiculo') result = applyVehicleSubstitution(request, policy, proposal, opId);
     else if (!result && request.endorsementType === 'beneficiarios') result = applyBeneficiaries(request, policy, proposal);
     else if (!result && request.endorsementType === 'forma_pago') {
@@ -242,11 +248,11 @@ Orbit.endorsements = (function () {
     const updatedPolicy = S().get('polizas', policy.id);
     if (!updatedPolicy) return { ok: false, errors: ['poliza_readback_endoso_no_disponible'] };
     const hist = [].concat(updatedPolicy.historial || []);
-    if (!hist.some(x => x && x.gestionId === request.id)) hist.push({ icon: '📜', fecha: request.fechaEfectiva || today(), t: 'Endoso aplicado', d: request.endorsementLabel + ' · ' + request.referenciaAseguradora, gestionId: request.id });
+    if (!hist.some(x => x && x.gestionId === request.id)) hist.push({ icon: '📜', fecha: request.fechaEfectiva || today(), t: documentedOnly ? 'Endoso emitido registrado' : 'Endoso aplicado', d: request.endorsementLabel + ' · ' + request.referenciaAseguradora + (documentedOnly ? ' · sin cambios automáticos en la póliza' : ''), gestionId: request.id });
     const checklist = [].concat(request.checklist || []).map(x => /Aprobación|aplicado/.test(x.t || '') ? Object.assign({}, x, { done: true }) : x);
     const requestPatch = {
       endorsementStage: 'APLICADO', estado: 'Resuelta', checklist,
-      resultado: 'Endoso aplicado · ' + request.referenciaAseguradora, policyUpdatedId: policy.id,
+      resultado: (documentedOnly ? 'Endoso emitido registrado · ' : 'Endoso aplicado · ') + request.referenciaAseguradora, policyUpdatedId: policy.id,
       proximaAccion: 'Cerrada', resueltaAt: now(), operationId: opId, actualizado: today(),
       bitacora: [].concat(request.bitacora || [], [{ ts: now(), user: actor().nombre || role(), campo: 'Aplicación', de: request.endorsementStage, a: 'APLICADO', origen: 'manual' }])
     };

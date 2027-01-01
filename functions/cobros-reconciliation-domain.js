@@ -19,7 +19,7 @@ const db = getFirestore(app);
 const ADMIN_ROLES = new Set(['superadmin', 'admintenant', 'direccion', 'admin', 'operativo', 'finanzas']);
 const ADVISOR_REPORT_ROLES = new Set(['asesor', 'asesora', 'asesor_sr', 'asesora_sr', 'asesor_jr', 'asesora_jr', 'comercial']);
 const PERMISSIONS = new Set(['cobros_manage', 'conciliaciones_manage', 'payments_reconcile']);
-const OPERATIONS = new Set(['read_payment_document_commit', 'preview_policy', 'preview_proposal_application', 'resolve_proposal_application', 'apply_proposal_application', 'intake_source_run', 'report_advisor_payment', 'apply_payment', 'reconcile_payment', 'reconcile_evidence', 'register_evidence', 'confirm_application', 'hold_proposal', 'reopen_proposal']);
+const OPERATIONS = new Set(['read_payment_document_commit', 'preview_policy', 'preview_proposal_application', 'resolve_proposal_application', 'apply_proposal_application', 'intake_source_run', 'report_advisor_payment', 'apply_payment', 'reverse_payment', 'reconcile_payment', 'reconcile_evidence', 'register_evidence', 'confirm_application', 'hold_proposal', 'reopen_proposal']);
 
 const text = (value, max = 1000) => String(value == null ? '' : value).replace(/\u0000/g, '').trim().slice(0, max);
 const norm = value => text(value, 180).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -555,9 +555,11 @@ async function readPaymentDocumentCommit(authz, data, payload, previewOnly) {
   const fields = ['invoiceDocumentRef', 'paymentSupportDocumentRef'].filter(key => text(payload[key], 500));
   if (!fields.length || !['apply_payment', 'reconcile_payment'].includes(operation))
     throw new HttpsError('invalid-argument', 'PAYMENT_DOCUMENT_READBACK_INPUT_REQUIRED');
-  const eventId = 'payevt_' + sha(authz.tenantId + '|' + receiptId + '|' + requestId).slice(0, 28);
   const unavailable = () => new HttpsError('failed-precondition', 'PAYMENT_DOCUMENT_COMMIT_NOT_CONFIRMED');
   return db.runTransaction(async tx => {
+    const current = await tx.get(tenantData(authz.tenantId, 'recibosEsperados').doc(receiptId));
+    const revision = Number((current.data() || {}).paymentRevision) || 0;
+    const eventId = 'payevt_' + sha(authz.tenantId + '|' + receiptId + '|' + requestId + (revision ? '|' + revision : '')).slice(0, 28);
     const [request, event] = await Promise.all([
       tx.get(requestRef(authz.tenantId, requestId, previewOnly)),
       tx.get(eventRef(authz.tenantId, eventId, previewOnly))
@@ -637,7 +639,7 @@ async function applyPayment(authz, data, payload, operationName = 'apply_payment
   };
   const reqId = operationRequestId(authz.tenantId, operationName, reqPayload, data.requestId);
   const reqRef = requestRef(authz.tenantId, reqId, previewOnly);
-  const eventId = `payevt_${sha(`${authz.tenantId}|${receiptId}|${reqId}`).slice(0, 28)}`;
+  let eventId = `payevt_${sha(`${authz.tenantId}|${receiptId}|${reqId}`).slice(0, 28)}`;
 
   const result = await db.runTransaction(async tx => {
     const previous = await tx.get(reqRef);
@@ -649,6 +651,10 @@ async function applyPayment(authz, data, payload, operationName = 'apply_payment
     const receiptSnap = await tx.get(receiptRef);
     if (!receiptSnap.exists) throw new HttpsError('not-found', 'El recibo esperado no existe.');
     const receipt = Object.assign({ id: receiptSnap.id }, receiptSnap.data() || {});
+    // After a reversal the same payment may be registered again. The event of
+    // the reversed payment is history and is never overwritten.
+    const paymentRevision = Number(receipt.paymentRevision) || 0;
+    if (paymentRevision) eventId = `payevt_${sha(`${authz.tenantId}|${receiptId}|${reqId}|${paymentRevision}`).slice(0, 28)}`;
     const policyId = id(receipt.polizaId, 'polizaId');
     const policyRef = tenantData(authz.tenantId, 'polizas').doc(policyId);
     const policySnap = await tx.get(policyRef);
@@ -997,6 +1003,122 @@ async function applyPayment(authz, data, payload, operationName = 'apply_payment
       (result.invoiceDate && (confirmedReceipt.invoiceDate !== result.invoiceDate || confirmedCobro.invoiceDate !== result.invoiceDate)))
     throw new HttpsError('data-loss', 'El pago se escribió, pero la conciliación o fecha de factura no tiene lectura posterior confirmada. Revisar antes de reintentar.');
   return result;
+}
+
+// Payment facts that leave the receipt when its payment is reversed. The whole
+// receipt, cobro and portfolio rows are first copied to cobrosAnulados.
+const REVERSED_PAYMENT_STATE = Object.freeze(['paymentState','directOrInferred','paidDate','fechaPago','fechaPagoReal','fechaPagoReportada',
+  'paymentMethod','metodo','metodoPago','paymentSupportDocumentRef','soportePagoRef','paymentOrigin','paymentEvidenceType','inferredEffectiveDate',
+  'anchorInstallment','inferenceRuleId','inferenceProvenance','cobroId','paymentIntakeState','reportado','validadoReporte',
+  'applicationState','applicationEvidenceType','applicationDate','fechaAplicacion','applicationAmount','applicationEvidence',
+  'documentaryAmountVariance','documentaryObligationVariance','paymentAmountComparison','historicalPaymentEvidence','reconciledAt',
+  'matchedPolicyId','matchedReceiptId','reconciliationEvidence']);
+// These may also describe the receipt itself; they leave only when they are the payment's.
+const REVERSED_SHARED_FACTS = Object.freeze(['evidenceId','evidenceType','sourceRef','evidenceAsOfDate','confidence','invoiceNumber','numeroFactura','invoiceDate','invoiceDocumentRef']);
+const receiptHasPayment = receipt => norm(receipt.estado) === 'pagado' || /^PAID_/.test(text(receipt.paymentState, 80).toUpperCase()) ||
+  receipt.conciliado === true || receipt.conciliadoPago === true ||
+  ['fechaPago','paidDate','fechaPagoReportada','reportado','cobroId'].some(key => receipt[key] != null && receipt[key] !== '' && receipt[key] !== false) ||
+  /^pago (reportado|inferido)/.test(norm(receipt.estadoOperativo));
+
+async function reversePayment(authz, data, payload, previewOnly = false) {
+  const receiptId = id(payload.receiptId || payload.reciboId, 'reciboId');
+  const motive = reason(data, true);
+  if (motive.length < 5) throw new HttpsError('invalid-argument', 'Escribe el motivo de la corrección.');
+  const expectedCobroId = text(payload.expectedCobroId, 180), expectedRevision = Number(payload.expectedRevision) || 0;
+  const reqPayload = { receiptId, expectedCobroId, expectedRevision };
+  const reqId = operationRequestId(authz.tenantId, 'reverse_payment', reqPayload, data.requestId);
+  const reqRef = requestRef(authz.tenantId, reqId, previewOnly);
+  const events = db.collection('tenants').doc(authz.tenantId).collection(previewOnly ? 'previewReconciliationEvents' : 'reconciliationEvents');
+  return db.runTransaction(async tx => {
+    const previous = await tx.get(reqRef);
+    if (previous.exists && previous.data().status === 'committed') {
+      if (previous.data().payloadDigest !== digest(reqPayload)) throw new HttpsError('failed-precondition', 'PAYMENT_REVERSAL_REQUEST_CONFLICT');
+      return Object.assign({ reused: true }, previous.data().result || {});
+    }
+    const receiptRef = tenantData(authz.tenantId, 'recibosEsperados').doc(receiptId), receiptSnap = await tx.get(receiptRef);
+    if (!receiptSnap.exists) throw new HttpsError('not-found', 'El recibo esperado no existe.');
+    const receipt = Object.assign({ id: receiptSnap.id }, receiptSnap.data() || {});
+    const policyId = id(receipt.polizaId, 'polizaId'), policySnap = await tx.get(tenantData(authz.tenantId, 'polizas').doc(policyId));
+    if (!policySnap.exists) throw new HttpsError('failed-precondition', 'La póliza vinculada no existe.');
+    const policy = Object.assign({ id: policySnap.id }, policySnap.data() || {});
+    assertPaymentCountryScope(authz, policy, receipt);
+    const clientId = id(receipt.clienteId || policy.clienteId, 'clienteId');
+    if (receipt.tenantId && receipt.tenantId !== authz.tenantId || policy.tenantId && policy.tenantId !== authz.tenantId ||
+        receipt.clienteId && policy.clienteId && receipt.clienteId !== policy.clienteId)
+      throw new HttpsError('failed-precondition', 'PAYMENT_POLICY_RECEIPT_IDENTITY_MISMATCH');
+    const revision = Number(receipt.paymentRevision) || 0;
+    if (revision !== expectedRevision) throw new HttpsError('failed-precondition', 'PAYMENT_REVERSAL_CHANGED_SINCE_READ');
+    const byReceipt = collection => tx.get(tenantData(authz.tenantId, collection).where('reciboId', '==', receiptId));
+    const [cobroSnap, portfolioSnap, commissionSnap, eventSnap] = await Promise.all([
+      byReceipt('cobros'), byReceipt('carteraPrimas'), byReceipt('comisiones'), tx.get(events.where('receiptId', '==', receiptId))]);
+    if (cobroSnap.size > 1) throw new HttpsError('failed-precondition', 'Más de un cobro corresponde al mismo recibo.');
+    const cobroDoc = cobroSnap.empty ? null : cobroSnap.docs[0], cobro = cobroDoc ? cobroDoc.data() || {} : {};
+    if (!cobroDoc && !receiptHasPayment(receipt)) throw new HttpsError('failed-precondition', 'PAYMENT_NOTHING_TO_REVERSE');
+    if (expectedCobroId !== (cobroDoc ? cobroDoc.id : '')) throw new HttpsError('failed-precondition', 'PAYMENT_REVERSAL_CHANGED_SINCE_READ');
+    if (cobroDoc && text(cobro.polizaId || cobro.policyId, 180) !== policyId) throw new HttpsError('failed-precondition', 'PAYMENT_EXACT_FINANCIAL_IDENTITY_REQUIRED');
+    if (previewOnly && (authz.tenantId !== 'alianzas-soluciones' || ![receiptId, policyId, clientId].every(previewSyntheticId) ||
+        [receipt, policy, ...[cobroSnap, portfolioSnap, commissionSnap].flatMap(snap => snap.docs.map(doc => doc.data() || {}))].some(row => row.__syntheticQa !== true)))
+      throw new HttpsError('permission-denied', 'PREVIEW_PAYMENT_SYNTHETIC_RELATION_REQUIRED');
+    // A commission already settled with the advisor is real money paid out.
+    const liveCommissions = commissionSnap.docs.filter(doc => !['anulada','anulado','cancelada'].includes(norm((doc.data() || {}).estado)));
+    if (liveCommissions.some(doc => { const row = doc.data() || {}; return ['liquidada','liquidado','pagada','pagado'].includes(norm(row.estado)) || row.pagada === true; }))
+      throw new HttpsError('failed-precondition', 'PAYMENT_REVERSAL_COMMISSION_SETTLED');
+    const openRows = portfolioSnap.docs.filter(doc => !['anulado','cancelado','cancelada','superseded','reemplazado'].includes(norm((doc.data() || {}).estadoCartera || (doc.data() || {}).estado)));
+    const linked = openRows.filter(doc => cobroDoc && (doc.data() || {}).cobroId === cobroDoc.id), rows = linked.length ? linked : openRows;
+    if (rows.length > 1) throw new HttpsError('failed-precondition', 'Más de una obligación activa corresponde al mismo recibo.');
+    const amount = receiptAmount(receipt);
+    if (amount == null || amount <= 0) throw new HttpsError('failed-precondition', 'El recibo no tiene monto válido.');
+    const portfolioRef = rows.length ? rows[0].ref : tenantData(authz.tenantId, 'carteraPrimas').doc(id('car_' + receiptId, 'carteraId'));
+    const portfolioBefore = rows.length ? rows[0].data() || {} : null;
+    if (!rows.length && (await tx.get(portfolioRef)).exists) throw new HttpsError('failed-precondition', 'PAYMENT_REVERSAL_PORTFOLIO_REQUIRES_REVIEW');
+
+    const technicalNow = now(), nextRevision = revision + 1, remove = FieldValue.delete();
+    const eventId = `payrev_${sha(`${authz.tenantId}|${receiptId}|${nextRevision}`).slice(0, 28)}`;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(new Date());
+    const due = text(receipt.fechaLimite || receipt.vence || receipt.fechaVencimiento, 32), overdue = !!due && due < today;
+    const open = { estado: overdue ? 'Vencido' : 'Pendiente', estadoOperativo: overdue ? 'pendiente_vencido' : 'futuro_pendiente' };
+    const stamp = { updatedAt: technicalNow, updatedByUid: authz.actor.uid };
+    const receiptPatch = { ...open, conciliado: false, conciliadoPago: false, paymentRevision: nextRevision, ...stamp,
+      lastPaymentReversal: { eventId, reason: motive, byUid: authz.actor.uid, at: technicalNow } };
+    for (const key of REVERSED_PAYMENT_STATE) if (Object.prototype.hasOwnProperty.call(receipt, key)) receiptPatch[key] = remove;
+    for (const key of REVERSED_SHARED_FACTS) if (receipt[key] != null && receipt[key] === cobro[key]) receiptPatch[key] = remove;
+    const voided = { id: eventId, tenantId: authz.tenantId, receiptId, policyId, clientId, cobroId: cobroDoc ? cobroDoc.id : '', revision, reason: motive, actor: authz.actor,
+      amount: cobroDoc ? receiptAmount(cobro) : amount, moneda: text(receipt.moneda || policy.moneda, 12).toUpperCase(),
+      cobro: cobroDoc ? cobro : null, receipt: receiptSnap.data(), portfolio: portfolioBefore ? { id: portfolioRef.id, row: portfolioBefore } : null,
+      reversedAt: technicalNow, schemaVersion: VERSION, ...(previewOnly ? { __syntheticQa: true } : {}) };
+    tx.set(tenantData(authz.tenantId, 'cobrosAnulados').doc(eventId), voided, { merge: false });
+    if (cobroDoc) tx.delete(cobroDoc.ref);
+    tx.set(receiptRef, receiptPatch, { merge: true });
+    const portfolioPatch = { ...open, estadoCartera: open.estado, exigibilidad: overdue ? 'exigible' : 'futura', carteraActiva: true, conciliadoPago: false, ...stamp };
+    if (portfolioBefore) {
+      for (const key of ['cobroId','fechaPago','paidDate','paymentState','applicationState','applicationDate','inferredEffectiveDate','paymentAmountComparison','documentaryAmountVariance'])
+        if (Object.prototype.hasOwnProperty.call(portfolioBefore, key)) portfolioPatch[key] = remove;
+      tx.set(portfolioRef, portfolioPatch, { merge: true });
+    } else tx.set(portfolioRef, { id: portfolioRef.id, tenantId: authz.tenantId, polizaId: policyId, reciboId: receiptId, clienteId: clientId,
+      asesorId: text(receipt.asesorId || policy.asesorId, 180), aseguradoraId: text(receipt.aseguradoraId || policy.aseguradoraId, 180),
+      pais: text(receipt.pais || policy.pais, 12).toUpperCase(), moneda: voided.moneda, secuencia: receipt.secuencia == null ? null : receipt.secuencia,
+      cuota: receipt.cuota == null ? '' : receipt.cuota, monto: amount, montoTotal: amount, primaTotal: amount, vence: dueDate(receipt), fechaLimite: due,
+      fechaVencimiento: text(receipt.fechaVencimientoContractual, 32) || due, carteraTipo: 'cartera_activa', historicalExigible: false, creado: new Date().toISOString(),
+      saldoConciliado: false, estadoConciliacionSaldo: 'pendiente_conciliacion', requiereValidacion: false, ...portfolioPatch, ...(previewOnly ? { __syntheticQa: true } : {}) }, { merge: false });
+    // The same payment may be registered again with the same data: its earlier
+    // request no longer answers for a payment that is not applied.
+    const payments = eventSnap.docs.map(doc => doc.data() || {}).filter(row => ['apply_payment','reconcile_payment'].includes(row.operation) && row.requestId);
+    for (const requestId of unique(payments.map(row => row.requestId)))
+      tx.set(requestRef(authz.tenantId, requestId, previewOnly), { status: 'reversed', reversedByEventId: eventId, reversedAt: technicalNow }, { merge: true });
+    const managementId = text(receipt.linkedOpsManagementId, 180);
+    if (managementId) tx.set(tenantData(authz.tenantId, 'gestiones').doc(id(managementId, 'managementId')), { paymentReportStatus: 'REVERSED', ...stamp }, { merge: true });
+    const activityId = `act_${eventId}`;
+    tx.set(tenantData(authz.tenantId, 'actividades').doc(activityId), { id: activityId, tenantId: authz.tenantId, clienteId: clientId, polizaId: policyId, reciboId: receiptId,
+      asesorId: text(receipt.asesorId || policy.asesorId, 180), pais: text(receipt.pais || policy.pais, 12).toUpperCase(), tipo: 'recibo', icon: '↩', fecha: today,
+      titulo: 'Pago retirado para corregirlo', detalle: 'Recibo ' + text(receipt.serie || receipt.cuota || receiptId, 120) + ' · ' + voided.moneda + ' ' + Number(voided.amount).toFixed(2), motivo: motive,
+      operationId: eventId, creadoPor: text(authz.member.nombre || authz.member.displayName || authz.member.name, 220), ...(previewOnly ? { __syntheticQa: true } : {}) }, { merge: false });
+    const committed = { ok: true, operation: 'reverse_payment', receiptId, policyId, clientId, voidedCobroId: voided.cobroId, voidedPaymentId: eventId, amount: voided.amount,
+      paymentRevision: nextRevision, receiptState: open.estado, pendingCommissions: liveCommissions.length, portfolioUpdated: true, serverOwned: true, idempotent: true };
+    tx.set(eventRef(authz.tenantId, eventId, previewOnly), { schemaVersion: VERSION, contractVersion: CONTRACT_VERSION, tenantId: authz.tenantId, eventId, operation: 'reverse_payment',
+      requestId: reqId, actor: authz.actor, motivo: motive, receiptId, cobroId: voided.cobroId, voidedPaymentId: eventId, payloadDigest: digest(reqPayload), resultDigest: digest(committed), createdAt: technicalNow }, { merge: false });
+    tx.set(reqRef, { status: 'committed', operation: 'reverse_payment', eventId, payloadDigest: digest(reqPayload), result: committed, committedAt: technicalNow }, { merge: true });
+    return committed;
+  });
 }
 
 function evidenceOrigin(type) {
@@ -1671,7 +1793,7 @@ async function executePreview(request) {
   if(op==='preview_proposal_application')return execute(request,true);
   if(['resolve_proposal_application','apply_proposal_application'].includes(op)&&syntheticProposalRun(data.tenantId,payload))
     return execute(request,true);
-  if (!['preview_policy','apply_payment','reconcile_payment','read_payment_document_commit'].includes(op) || !previewSyntheticId(targetId))
+  if (!['preview_policy','apply_payment','reverse_payment','reconcile_payment','read_payment_document_commit'].includes(op) || !previewSyntheticId(targetId))
     throw new HttpsError('permission-denied', 'Preview de Cobros solo admite pagos y lectura de fixtures sintéticas autorizadas.');
   if (text(data.tenantId,180)!=='alianzas-soluciones')
     throw new HttpsError('permission-denied','PREVIEW_PAYMENT_TENANT_DENIED');
@@ -1700,6 +1822,7 @@ async function execute(request, previewOnly = false) {
   if (operation === 'apply_proposal_application') return proposalApplication(authz,data,payload,true,previewOnly);
   if (operation === 'report_advisor_payment') return reportAdvisorPayment(authz, data, payload);
   if (operation === 'apply_payment') return applyPayment(authz, data, payload, 'apply_payment', previewOnly);
+  if (operation === 'reverse_payment') return reversePayment(authz, data, payload, previewOnly);
   if (operation === 'reconcile_payment') {
     const origin = text(payload.paymentOriginSource || payload.sourceType || 'insurer_invoice', 120);
     return applyPayment(authz, data, Object.assign({}, payload, {

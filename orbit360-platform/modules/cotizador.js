@@ -120,7 +120,7 @@ Orbit.modules.cotizador = (function () {
   function cargarHistorial(id) { const log = getCotLog(); const e = log.find(x => x.id === id); if (e && e.state) { Object.assign(st, e.state); tabCot = 'cotizar'; render(host); } }
 
   function asegElegibles() { return S().all('aseguradoras').filter(a => a.vinculada !== false && (!st.pais || a.pais === st.pais)); }
-  function ivaPais(p) { return (Orbit.primas && Orbit.primas.cfgPais) ? Orbit.primas.cfgPais(p).iva : (p === 'CO' ? 19 : 12); }
+  function ivaPais(p) { return (Orbit.primas && Orbit.primas.cfgPais) ? Orbit.primas.cfgPais(p, st.ramo).iva : (p === 'CO' ? 19 : 12); }
   function cotsGuardadas() { return Orbit._cots = Orbit._cots || []; }
 
   function render(h) {

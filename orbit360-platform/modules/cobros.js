@@ -750,6 +750,7 @@ Orbit.modules.cobros = (function () {
         ${cli ? `<button class="btn ghost" onclick="document.getElementById('cob-det').remove();location.hash='#/cliente360?c=${cli.id}'">👤 Ver cliente</button>` : ''}
         ${p ? `<button class="btn ghost" onclick="document.getElementById('cob-det').remove();Orbit.modules.cliente360.verPoliza('${c.polizaId}')">📑 Ver póliza</button>` : ''}
         ${c.reportado && paymentOriginKind(c) === 'ADVISOR_REPORTED' && aplicable ? (advisorRole() ? '<span class="badge info">Enviado a Ops</span>' : `<button class="btn primary" id="cd-apply" data-cobros-action="apply-advisor-report">Validar y aplicar</button>`) : (c.reportado && paymentOriginKind(c) === 'CLIENT_PORTAL' && aplicable ? `<button class="btn primary" id="cd-val">Aplicar pago reportado</button>` : (aplicable ? (advisorRole() ? `<button class="btn primary" id="cd-report" data-cobros-action="report">Reportar pago</button>` : `<button class="btn primary" id="cd-apply" data-cobros-action="apply">Aplicar pago</button>`) : ''))}
+        ${(c.estado === 'Pagado' && directPaymentRole()) ? '<button class="btn ghost" id="cd-fix" data-cobros-action="correct">Corregir pago</button>' : ''}
         ${(c.estado === 'Pagado' && !c.conciliado) ? `<button class="btn primary" id="cd-conc">Conciliar / completar datos</button>` : ''}
       </div>
     </div>`;
@@ -775,6 +776,8 @@ Orbit.modules.cobros = (function () {
     if (ap) ap.addEventListener('click', () => { back.remove(); aplicarPago(cobroId); });
     const av = back.querySelector('#cd-val');
     if (av) av.addEventListener('click', () => { back.remove(); validarReporte(cobroId); });
+    const fx = back.querySelector('#cd-fix');
+    if (fx) fx.addEventListener('click', () => { back.remove(); corregirPago(cobroId); });
     const cc = back.querySelector('#cd-conc');
     if (cc) cc.addEventListener('click', () => { back.remove(); conciliarFactura(cobroId); });
   }
@@ -995,6 +998,13 @@ Orbit.modules.cobros = (function () {
   function documentaryInputError(message) {
     const error=new Error('PAYMENT_DOCUMENTARY_INPUT');error.code='invalid-argument';error.documentaryMessage=message;return error;
   }
+  function inferredPaymentCommand(c,form) {
+    const effective=documentaryDay(form.effective,'la cuota inferida'),asOf=documentaryDay(form.asOf,'el corte de la evidencia'),ref=String(form.ref||'').trim(),why=String(form.why||'').trim();
+    if(asOf>U.today())throw documentaryInputError('La fecha de corte de la evidencia no puede ser futura.');
+    if(ref.length<4)throw documentaryInputError('Indica el documento o la referencia que demuestra que la cuota ya estaba pagada.');
+    if(why.length<8)throw documentaryInputError('Explica brevemente por qué se infiere pagada.');
+    return {payload:{sourceType:'inference',inferred:true,inferredEffectiveDate:effective,evidenceAsOfDate:asOf,evidenceId:ref,evidenceType:'HISTORICAL_INFERENCE',inferenceRuleId:'PERSON_REVIEWED_HISTORICAL_V1',amount:c.monto},reason:'Pago histórico inferido: '+why};
+  }
   function documentaryDay(value,label) {
     const day=String(value||'').trim();
     if(!/^\d{4}-\d\d-\d\d$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||
@@ -1079,7 +1089,12 @@ Orbit.modules.cobros = (function () {
       +'<div style="padding:16px 20px;background:linear-gradient(120deg,var(--graph),#10141a);display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.6);text-transform:uppercase">Cobros · registrar pago</div><b style="font-family:var(--f-display);font-size:16px;color:#fff">💳 '+U.money(c.monto,c.moneda)+'</b></div><button class="imp-x" id="pm-x" style="background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff">✕</button></div>'
       +'<div style="padding:18px 20px;display:grid;gap:12px">'
       +'<div class="cfg-note"><b>Pago</b> y <b>aplicación de la aseguradora</b> son fechas distintas. Adjuntar archivos es opcional. Si seleccionas uno, se conservará en este formulario hasta confirmar su guardado. Si no conoces un dato, puede completarse después sin duplicar el cobro.</div>'
-      +'<label class="ce-l">Origen del pago<select id="pm-source" class="o-sel"><option value="manual">Registro manual</option><option value="commission_statement">Planilla de comisiones de la aseguradora</option><option value="insurer_statement">Estado de cuenta con pago confirmado</option></select></label>'
+      +'<label class="ce-l">Origen del pago<select id="pm-source" class="o-sel"><option value="manual">Registro manual</option><option value="commission_statement">Planilla de comisiones de la aseguradora</option><option value="insurer_statement">Estado de cuenta con pago confirmado</option><option value="inference">Pago histórico inferido (no suma al recaudo del mes)</option></select></label>'
+      +'<section id="pm-inferred" hidden style="display:none;gap:10px"><p class="cfg-note">Úsalo cuando una cuota posterior o un estado de la aseguradora demuestra que esta cuota ya estaba pagada, pero no tienes la fecha real. Descarga la cartera y no cuenta como dinero cobrado este mes ni avisa al cliente. Si después aparece el soporte, usa «Corregir pago» y regístralo con su fecha real.</p>'
+      +'<label class="ce-l">Cuota o fecha a la que corresponde<input id="pm-inferred-date" class="o-sel" type="date" value="'+U.esc(receipt.vence||receipt.fechaLimite||'')+'"></label>'
+      +'<label class="ce-l">Fecha de corte de la evidencia<input id="pm-inferred-asof" class="o-sel" type="date"></label>'
+      +'<label class="ce-l">Documento o referencia que lo demuestra<input id="pm-inferred-ref" class="o-sel" maxlength="180" placeholder="Estado de cuenta, factura de la cuota siguiente…"></label>'
+      +'<label class="ce-l">Por qué se infiere pagada<input id="pm-inferred-why" class="o-sel" maxlength="300" placeholder="La cuota 5 está pagada y el estado no muestra saldo anterior"></label></section>'
       +'<section id="pm-documentary" hidden style="display:none;gap:10px"><p class="cfg-note">La fuente debe acreditar el pago de esta cuota por la prima total mostrada; el importe de la comisión no sustituye la prima. Este registro no envía avisos al cliente.</p>'
       +'<label class="ce-l">Documento original en Drive<input id="pm-source-ref" class="o-sel" placeholder="Enlace o referencia del documento"></label>'
       +'<label class="ce-l">Fecha de corte del documento<input id="pm-source-asof" class="o-sel" type="date"></label>'
@@ -1087,7 +1102,7 @@ Orbit.modules.cobros = (function () {
       +'<label class="ce-l">Referencia de la evidencia<input id="pm-evidence-id" class="o-sel" maxlength="180"></label>'
       +'<label class="ce-l">Referencia de esta operación<input id="pm-request-id" class="o-sel" maxlength="180"></label></details>'
       +'<label style="display:flex;gap:8px;align-items:flex-start"><input id="pm-source-reviewed" type="checkbox">Revisé el original y confirma el pago de esta cuota, su importe y fecha real.</label></section>'
-      +'<label class="ce-l">Fecha real del pago <span id="pm-paid-hint" class="muted">(opcional)</span><input id="pm-paid" class="o-sel" type="date" value="'+U.esc(c.paidDate||c.fechaPago||'')+'"></label>'
+      +'<label class="ce-l" id="pm-paid-row">Fecha real del pago <span id="pm-paid-hint" class="muted">(opcional)</span><input id="pm-paid" class="o-sel" type="date" value="'+U.esc(c.paidDate||c.fechaPago||'')+'"></label>'
       +'<label class="ce-l">Método de pago <span class="muted">(opcional)</span><select id="pm-metodo" class="o-sel"><option value="">Sin especificar</option><option>Transferencia bancaria</option><option>Tarjeta de crédito</option><option>Tarjeta de débito</option><option>Cheque</option><option>Efectivo</option><option>Visa cuotas</option><option>Link de pago</option></select></label>'
       +'<div class="ce-l"><span style="font-size:12.5px;font-weight:600;color:var(--ink-2);display:block;margin-bottom:7px">Soporte del pago del cliente <span class="muted">(opcional)</span></span><div style="display:flex;gap:8px;align-items:center"><button class="btn ghost sm" id="pm-support-btn">⬆ Adjuntar soporte</button><span id="pm-support-name" class="muted" style="font-size:12px">Sin archivo</span></div></div>'
       +'<hr style="border:0;border-top:1px solid var(--line)">'
@@ -1123,13 +1138,16 @@ Orbit.modules.cobros = (function () {
     const sourceSelect=pm.querySelector('#pm-source'),notifyBox=pm.querySelector('#pm-avisar');
     let manualNotify=notifyBox.checked,documentaryMode=false;
     sourceSelect.onchange=()=>{
-      const documentary=sourceSelect.value!=='manual';
+      const inferred=sourceSelect.value==='inference',documentary=sourceSelect.value!=='manual';
       if(documentary&&!documentaryMode)manualNotify=notifyBox.checked;
-      pm.querySelector('#pm-documentary').hidden=!documentary;
-      pm.querySelector('#pm-documentary').style.display=documentary?'grid':'none';
+      // An inferred payment has no real date: the field is not offered.
+      pm.querySelector('#pm-inferred').hidden=!inferred;pm.querySelector('#pm-inferred').style.display=inferred?'grid':'none';
+      pm.querySelector('#pm-paid-row').style.display=inferred?'none':'';
+      pm.querySelector('#pm-documentary').hidden=!documentary||inferred;
+      pm.querySelector('#pm-documentary').style.display=documentary&&!inferred?'grid':'none';
       pm.querySelector('#pm-paid-hint').textContent=documentary?'(acreditada por el documento)':'(opcional)';
       pm.querySelector('#pm-support-btn').disabled=documentary;
-      if(documentary){supportFile=null;pm.querySelector('#pm-support-name').textContent='Se utiliza el original de Drive';notifyBox.checked=false;}
+      if(documentary){supportFile=null;pm.querySelector('#pm-support-name').textContent=inferred?'No aplica a un pago inferido':'Se utiliza el original de Drive';notifyBox.checked=false;}
       else{pm.querySelector('#pm-support-name').textContent='Sin archivo';notifyBox.checked=manualNotify;}
       notifyBox.disabled=documentary;documentaryMode=documentary;
     };
@@ -1149,7 +1167,9 @@ Orbit.modules.cobros = (function () {
           applicationDate:pm.querySelector('#pm-app').value||'',invoiceDate:pm.querySelector('#pm-invoice-date').value||'',
           invoiceNumber:pm.querySelector('#pm-invoice-number').value.trim()};
         // Validate the exact documentary request before uploading or calling.
-        const documentaryDraft=await documentaryPaymentCommand(receipt,c,formValues,manualDraft);
+        const inferredCommand=formValues.sourceType==='inference'?inferredPaymentCommand(c,{effective:pm.querySelector('#pm-inferred-date').value,
+          asOf:pm.querySelector('#pm-inferred-asof').value,ref:pm.querySelector('#pm-inferred-ref').value,why:pm.querySelector('#pm-inferred-why').value}):null;
+        const documentaryDraft=inferredCommand?null:await documentaryPaymentCommand(receipt,c,formValues,manualDraft);
         // Files are optional until selected. Once selected, preserve their
         // confirmed references and stop before the financial command if a
         // document was not confirmed. A retry uploads only the missing file.
@@ -1182,15 +1202,16 @@ Orbit.modules.cobros = (function () {
           amount:c.monto
         };
         const documentaryCommand=documentaryDraft?await documentaryPaymentCommand(receipt,c,formValues,{...manualDraft,invoiceDocumentRef:invoiceRef}):null;
-        const applied=await domain.applyPayment(receipt.id,documentaryCommand||{payload:manualPayload});
+        const applied=await domain.applyPayment(receipt.id,documentaryCommand||inferredCommand||{payload:manualPayload});
+        if(inferredCommand&&!(applied&&applied.paymentState==='PAID_INFERRED')){const error=new Error('PAYMENT_INFERRED_READBACK_REQUIRED');error.code='data-loss';throw error;}
         if(documentaryCommand)verifyDocumentaryPaymentResult(applied,documentaryCommand,receipt);
-        const avisar=!documentaryCommand&&pm.querySelector('#pm-avisar')&&pm.querySelector('#pm-avisar').checked;
+        const avisar=!documentaryCommand&&pm.querySelector('#pm-avisar')&&!inferredCommand&&pm.querySelector('#pm-avisar').checked;
         const docsOk=!(applied&&applied.documentLifecycleOk===false);
         const reconciled=!!(applied&&/^APPLIED_/.test(String(applied.applicationState||'')));
         const cartera=applied&&applied.portfolioUpdated===true
           ? ' La obligación quedó pagada y descargada de cartera.'
           : ' Verifica el reflejo de cartera de este requerimiento.';
-        const paymentResult=reconciled
+        const paymentResult=inferredCommand?'✓ Pago histórico inferido registrado. No suma al recaudo del mes.':reconciled
           ? '✓ Pago registrado y conciliado con la aseguradora.'
           : '✓ Pago del cliente registrado. La aplicación por la aseguradora puede conciliarse después; no es un pago pendiente.';
         const documentaryHold=docsOk?'':' El pago sí quedó registrado, pero Drive no confirmó el vínculo final del adjunto. El archivo se conserva en este formulario; revisa el expediente antes de cerrarlo. No registres el pago de nuevo.';
@@ -1231,6 +1252,89 @@ Orbit.modules.cobros = (function () {
         pm.querySelector('#pm-invoice-btn').disabled=blocked||!!(invoiceFile&&uploadedFiles.insurer_invoice.has(invoiceFile));
       }
     };
+  }
+
+  /* ---- Corregir un pago mal aplicado: se retira con motivo, la cuota vuelve a cartera y el pago original queda archivado completo ---- */
+  const REVERSAL_MESSAGES = {
+    PAYMENT_REVERSAL_COMMISSION_SETTLED: 'La comisión de este pago ya se liquidó al asesor. Primero hay que anular esa liquidación en Comisiones.',
+    PAYMENT_REVERSAL_CHANGED_SINCE_READ: 'Este pago cambió mientras lo revisabas. Cierra, actualiza la ficha y vuelve a intentarlo.',
+    PAYMENT_NOTHING_TO_REVERSE: 'Este recibo no tiene un pago aplicado.',
+    PAYMENT_REVERSAL_PORTFOLIO_REQUIRES_REVIEW: 'La obligación de cartera de este recibo tiene otra vinculación. Hay que revisarla antes de retirar el pago.'
+  };
+  function reversiblePayment(receipt, cobro) {
+    if (!receipt) return false;
+    const paid = value => /^pagado$/i.test(String(value || '').trim());
+    return !!(cobro && cobro.id) || paid(receipt.estado) || /^PAID_/.test(String(receipt.paymentState || '').toUpperCase()) ||
+      receipt.conciliado === true || receipt.conciliadoPago === true || !!(receipt.fechaPago || receipt.paidDate || receipt.fechaPagoReportada || receipt.reportado);
+  }
+  function corregirPago(cobroOrReceiptId, options) {
+    options = options || {};
+    if (!directPaymentRole()) return U.toast('El rol Asesor no puede corregir pagos. Solicítalo a Operaciones.');
+    const ctx = paymentContext(cobroOrReceiptId);
+    if (!ctx || !ctx.receipt) return U.toast('No fue posible identificar un único recibo para este pago.');
+    const receipt = ctx.receipt, cobro = S().where('cobros', x => x && String(x.reciboId || x.receiptId || '') === String(receipt.id))[0] || null;
+    if (!previewGuard(receipt)) return false;
+    if (!reversiblePayment(receipt, cobro)) return U.toast(REVERSAL_MESSAGES.PAYMENT_NOTHING_TO_REVERSE);
+    const c = ctx.cobro, p = S().get('polizas', receipt.polizaId) || {}, cli = S().get('clientes', receipt.clienteId || p.clienteId) || {};
+    const source = cobro || receipt, paidDate = source.paidDate || source.fechaPago || source.fechaPagoReportada || '';
+    let pm = document.getElementById('cob-fix');
+    if (pm && pm.getAttribute('aria-busy') === 'true') return U.toast('La corrección de un pago está en curso.');
+    if (pm) pm.remove();
+    pm = document.createElement('div'); pm.id = 'cob-fix'; pm.className = 'drawer-back open';
+    pm.style.cssText = 'display:grid;place-items:center;z-index:250;padding:12px;box-sizing:border-box;overflow:auto';
+    const row = (label, value) => '<tr><td class="muted">' + label + '</td><td style="text-align:right;font-weight:600">' + value + '</td></tr>';
+    pm.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="Corregir pago" style="width:min(520px,100%);padding:0;max-height:calc(100dvh - 24px);overflow:auto">'
+      + '<div style="padding:16px 20px;background:linear-gradient(120deg,var(--graph),#10141a);display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.6);text-transform:uppercase">Cobros · corregir pago</div><b style="font-family:var(--f-display);font-size:16px;color:#fff">' + U.esc(cli.nombre || 'Cliente') + '</b></div><button class="imp-x" data-fix-close aria-label="Cerrar" style="background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff">✕</button></div>'
+      + '<div style="padding:18px 20px;display:grid;gap:14px"><table class="vp-dtbl" data-fix-summary="1">'
+      + row('Póliza', U.esc(U.text(p.numero))) + row('Cuota', U.esc(U.text(receipt.serie || receipt.cuota || c.cuota)))
+      + row('Importe', U.esc(exactRowMoney(source.monto != null ? source.monto : c.monto, receipt.moneda || c.moneda)))
+      + row('Fecha de pago', paidDate ? U.fmtDate(paidDate) : 'No informada') + row('Estado actual', source.conciliado === true ? 'Conciliado' : 'Aplicado, por conciliar') + '</table>'
+      + '<div class="cfg-note">El pago se retira de esta cuota y su saldo vuelve a cartera. El registro original se conserva completo, con quién lo corrigió y por qué.</div>'
+      + '<fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px"><legend style="font-size:12.5px;font-weight:600;color:var(--ink-2);padding:0;margin-bottom:6px">Después de retirarlo</legend>'
+      + '<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:13.5px"><input type="radio" name="fix-next" value="apply" ' + (options.next === 'none' ? '' : 'checked') + '> Registrar el pago otra vez en esta cuota con los datos correctos</label>'
+      + '<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:13.5px"><input type="radio" name="fix-next" value="none" ' + (options.next === 'none' ? 'checked' : '') + '> Dejar la cuota pendiente, porque el pago no le corresponde</label></fieldset>'
+      + '<label class="ce-l">Motivo de la corrección<textarea data-fix-reason class="o-sel" maxlength="500" style="min-height:64px;resize:vertical;padding:9px 11px" placeholder="Por ejemplo: el pago era de la cuota 3, no de la 2"></textarea></label></div>'
+      + '<div style="padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;background:var(--card)"><span data-fix-state class="muted" aria-live="polite" style="margin-right:auto;font-size:12.5px;max-width:280px"></span><button class="btn ghost" data-fix-close>Cancelar</button><button class="btn primary" data-fix-ok>Retirar pago</button></div></div>';
+    document.body.appendChild(pm);
+    const ok = pm.querySelector('[data-fix-ok]'), state = pm.querySelector('[data-fix-state]');
+    const close = () => { if (pm.getAttribute('aria-busy') !== 'true') pm.remove(); };
+    pm.addEventListener('click', e => { if (e.target === pm) close(); });
+    pm.querySelectorAll('[data-fix-close]').forEach(button => button.addEventListener('click', close));
+    ok.onclick = async () => {
+      if (ok.disabled) return;
+      const reason = pm.querySelector('[data-fix-reason]').value.trim();
+      if (reason.length < 5) { state.textContent = 'Escribe el motivo de la corrección.'; return; }
+      const next = pm.querySelector('input[name="fix-next"]:checked').value;
+      ok.disabled = true; ok.textContent = 'Retirando…'; pm.setAttribute('aria-busy', 'true'); state.textContent = '';
+      try {
+        const domain = Orbit.reconciliationDomain;
+        if (!domain || typeof domain.reversePayment !== 'function') throw new Error('PAYMENT_DOMAIN_UNAVAILABLE');
+        const out = await domain.reversePayment(receipt.id, { reason, expectedCobroId: cobro ? cobro.id : '', expectedRevision: receipt.paymentRevision });
+        if (!out || out.ok !== true || out.receiptId !== receipt.id || !out.voidedPaymentId) { const e = new Error('PAYMENT_REVERSAL_READBACK_REQUIRED'); e.code = 'data-loss'; throw e; }
+        pm.removeAttribute('aria-busy'); pm.remove(); baseCache = null;
+        U.toast('✓ Pago retirado. La cuota volvió a cartera y el registro original quedó archivado.'
+          + (out.pendingCommissions ? ' Revisa la comisión pendiente de este recibo.' : ''));
+        if (next === 'apply') await reapplyWhenReceiptIsOpen(receipt.id);
+        else if (typeof options.done === 'function') options.done(out);
+      } catch (error) {
+        const feedback = paymentFailureFeedback(error), key = String(error && error.message || '').split(':', 1)[0].trim();
+        pm.removeAttribute('aria-busy'); ok.disabled = feedback.uncertain; ok.textContent = feedback.uncertain ? 'Verifica antes de reintentar' : 'Retirar pago';
+        state.textContent = REVERSAL_MESSAGES[key] || (feedback.uncertain ? 'No se confirmó el resultado. Actualiza la ficha y comprueba la cuota antes de repetir.'
+          : feedback.code === 'permission-denied' ? 'Tu rol o país no está autorizado para corregir este pago.'
+          : 'No se retiró el pago. ' + (feedback.code === 'failed-precondition' ? 'Los datos del recibo requieren revisión.' : feedback.message));
+      }
+    };
+    return true;
+  }
+  // The form is filled from the store: wait for the open receipt instead of
+  // showing the data of the payment that was just removed.
+  async function reapplyWhenReceiptIsOpen(receiptId) {
+    for (let i = 0; i < 40; i++) {
+      const receipt = S().get('recibosEsperados', receiptId), linked = S().where('cobros', x => x && String(x.reciboId || x.receiptId || '') === String(receiptId))[0];
+      if (receipt && !linked && !reversiblePayment(receipt, null)) return aplicarPago(receiptId);
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    U.toast('El pago se retiró. Actualiza la ficha y usa «Aplicar pago» para registrarlo con los datos correctos.');
   }
 
   function kpi(kind) {
@@ -1316,5 +1420,5 @@ Orbit.modules.cobros = (function () {
     }
   }
 
-  return { render, detalle, reportarPago, aplicarPago, validarReporte, conciliarFactura, resolveReceiptId, lote, pagina, kpi, reportableRows, reportStatusLabel: estadoValidacion };
+  return { render, detalle, reportarPago, aplicarPago, corregirPago, validarReporte, conciliarFactura, resolveReceiptId, lote, pagina, kpi, reportableRows, reportStatusLabel: estadoValidacion };
 })();

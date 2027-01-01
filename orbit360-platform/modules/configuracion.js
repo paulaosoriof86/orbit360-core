@@ -70,6 +70,8 @@ Orbit.modules.configuracion = (function () {
       row('Segmentos','<textarea class="o-sel" id="cf-cat-segmentos" style="min-height:100px;width:min(540px,100%)">'+U.esc(lines(c.segmentos))+'</textarea>','Un valor por línea')+
       row('Prioridades','<textarea class="o-sel" id="cf-cat-prioridades" style="min-height:80px;width:min(540px,100%)">'+U.esc(lines(c.prioridades))+'</textarea>','Un valor por línea')+
       row('Ramos Guatemala','<textarea class="o-sel" id="cf-cat-ramos-gt" style="min-height:130px;width:min(540px,100%)">'+U.esc(ramoNames('GT'))+'</textarea>','Conserva subramos de nombres existentes')+
+      row('Ramos sin IVA en Guatemala','<textarea class="o-sel" id="cf-cat-siniva-gt" style="min-height:56px;width:min(540px,100%)">'+U.esc(lines((c.ramosSinIva||{}).GT))+'</textarea>','Un ramo por línea, escrito igual que en la lista de ramos. Aplica a pólizas y cotizaciones nuevas')+
+      row('Ramos sin IVA en Colombia','<textarea class="o-sel" id="cf-cat-siniva-co" style="min-height:56px;width:min(540px,100%)">'+U.esc(lines((c.ramosSinIva||{}).CO))+'</textarea>','Un ramo por línea. Las pólizas ya registradas conservan su IVA')+
       row('Ramos Colombia','<textarea class="o-sel" id="cf-cat-ramos-co" style="min-height:130px;width:min(540px,100%)">'+U.esc(ramoNames('CO'))+'</textarea>','Conserva subramos de nombres existentes')+
       '<div class="cfg-h"><b>Puntos de ingreso</b><span>La lógica del ciclo permanece controlada; aquí se administra su etiqueta visible.</span></div><div style="display:grid;gap:10px;margin:12px 0">'+points.map((p,i)=>'<label class="ce-l">'+U.esc(p.id==='LEADS_INTERES'?'Ingreso a Leads':'Ingreso directo a cotización')+'<input class="o-sel" data-cat-point="'+i+'" value="'+U.esc(p.label||'')+'"></label>').join('')+'</div>'+
       row('Motivo del cambio','<textarea class="o-sel" id="cf-cat-motivo" style="min-height:70px;width:min(540px,100%)"></textarea>','Obligatorio para auditoría')+
@@ -81,6 +83,8 @@ Orbit.modules.configuracion = (function () {
     const cur=Orbit.cat.all(),next=JSON.parse(JSON.stringify(cur)),rebuild=(country,names)=>{const old=(cur.ramosPais||{})[country]||{},out={};names.forEach(n=>{out[n]=Array.isArray(old[n])?old[n].slice():[];});return out;};
     next.canales=list('cf-cat-canales');next.productos=list('cf-cat-productos');next.planes=list('cf-cat-planes');next.segmentos=list('cf-cat-segmentos');next.prioridades=list('cf-cat-prioridades');
     next.ramosPais=Object.assign({},cur.ramosPais||{},{GT:rebuild('GT',list('cf-cat-ramos-gt')),CO:rebuild('CO',list('cf-cat-ramos-co'))});
+    next.ramosSinIva=Object.assign({},cur.ramosSinIva||{},{GT:list('cf-cat-siniva-gt'),CO:list('cf-cat-siniva-co')});
+    for(const p of ['GT','CO']){const known=Object.keys(next.ramosPais[p]||{}),extra=next.ramosSinIva[p].filter(r=>!known.includes(r));if(extra.length)return U.toast('Ramos sin IVA: «'+extra[0]+'» no está en la lista de ramos de '+(p==='GT'?'Guatemala':'Colombia')+'.');}
     next.ramos=[...new Set(Object.keys(next.ramosPais.GT||{}).concat(Object.keys(next.ramosPais.CO||{})))];
     next.puntosIngreso=[].concat(cur.puntosIngreso||[]).map((p,i)=>Object.assign({},p,{label:((document.querySelector('[data-cat-point="'+i+'"]')||{}).value||p.label||'').trim()}));
     const b=document.getElementById('cf-cat-save');if(b){b.disabled=true;b.textContent='Guardando…';}
