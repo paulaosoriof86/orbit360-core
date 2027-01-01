@@ -4,10 +4,11 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const control=require('./gravicentra-i66-frontend-control.cjs'),release=require('./gravicentra-i6-6-operational-release-candidate.cjs');
-const HEAD='8c4acea01f67fe3617d1f79f6a14da3ee2d1bb67',{P}=control;
-const read=p=>JSON.parse(execFileSync('git',['show',HEAD+':'+p],{cwd:__dirname+'/..',encoding:'utf8',maxBuffer:64*1024*1024}));
+const FIRST='8c4acea01f67fe3617d1f79f6a14da3ee2d1bb67',SECOND='414e8d32f95b194055cb81e7080b69f5ee0c148a',{P}=control;
+const at=head=>p=>JSON.parse(execFileSync('git',['show',head+':'+p],{cwd:__dirname+'/..',encoding:'utf8',maxBuffer:64*1024*1024}));
 const a=c=>c.repeat(40),version='sites/ays-orbit-360-lab/versions/';
-function closed(){
+function closed(head=FIRST){
+  const read=at(head);
   const transport=read(P.transport),request=transport.focalHostingRequest,live=transport.currentPhysicalHostingRelease;
   const requestDigest=require('./gravicentra-i6-6-cloud-build-package.cjs').digest(request),run='6bc7eaf7-d93c-4d89-a57e-40c651d1c196',tree=a('c');
   const focalHosting={schema:request.schema,generation:request.generation,requestDigest,compositionTree:tree};
@@ -34,4 +35,15 @@ test('the scoped Preview keeps its signed predecessor only across an exact Hosti
     const t=structuredClone(transport);mutate(t);assert.throws(()=>release.candidateForPhase(t,'preview'));
   }
   assert.throws(()=>release.candidateForPhase(transport,'live'));
+});
+test('a second Hosting-only release in a row reaches the same signed predecessor through the receipts',()=>{
+  const transport=closed(SECOND).changes[P.transport];
+  assert.equal(transport.previousPhysicalHostingRelease.focalHosting.generation,4);
+  assert.equal(release.candidateForPhase(transport,'preview').sourceSha,transport.scopedBackendPreviewI66.sourceSha);
+  for(const mutate of [t=>{t.previousPhysicalHostingRelease.artifactDigest='sha256:'+'0'.repeat(64);},t=>{t.previousPhysicalHostingRelease.focalHosting.generation=3;},
+    t=>{t.previousPhysicalHostingRelease.liveHostingVersion=version+'other';},t=>{t.lastConsumedFocalHostingRelease.request.previousReceiptBlob=a('0');},
+    t=>{delete t.lastConsumedFocalHostingRelease.request.previousReceiptBlob;},t=>{delete t.previousPhysicalHostingRelease.focalHosting;},
+    t=>{t.scopedBackendPreviewI66.currentPhysicalLiveArtifactDigest='sha256:'+'1'.repeat(64);}]){
+    const t=structuredClone(transport);mutate(t);assert.throws(()=>release.candidateForPhase(t,'preview'));
+  }
 });

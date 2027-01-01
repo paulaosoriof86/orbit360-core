@@ -274,8 +274,28 @@ function scopedPhysicalPredecessor(control) {
   assert.equal(live.backendFunctionsChanged,0,'I66_SCOPED_FOCAL_BACKEND_CHANGED');
   assert.deepEqual(focal?.focalHosting,live.focalHosting,'I66_SCOPED_FOCAL_SUCCESSION');
   assert.deepEqual([focal.sourceSha,focal.artifactDigest,focal.receiptPath],[live.sourceSha,live.artifactDigest,live.receipt],'I66_SCOPED_FOCAL_SUCCESSION');
-  const previous=control.previousPhysicalHostingRelease;
-  assert.ok(previous&&!previous.focalHosting,'I66_SCOPED_FOCAL_PREDECESSOR');
+  let previous=control.previousPhysicalHostingRelease;
+  assert.ok(previous,'I66_SCOPED_FOCAL_PREDECESSOR');
+  // Several Hosting-only releases may follow one another. Walk back through
+  // their own receipts, one generation at a time, to the last release that
+  // was not Hosting-only. The signed authorization still pins where it ends.
+  const receiptAt=generation=>{
+    const file='artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E'+String(generation).padStart(5,'0')+'_RECEIPT.json';
+    const bytes=fs.readFileSync(path.join(__dirname,'..',file)),receipt=JSON.parse(bytes);
+    assert.equal(receipt.generation,generation,'I66_SCOPED_FOCAL_CHAIN_RECEIPT');
+    return {file,receipt,blob:crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')};
+  };
+  const identity=(t,hostingVersion)=>[t.sourceSha,t.buildId,t.artifactId,t.artifactDigest,hostingVersion,t.focalHosting];
+  let generation=live.focalHosting.generation-1;
+  if(previous.focalHosting)assert.equal(receiptAt(generation).blob,focal.request?.previousReceiptBlob,'I66_SCOPED_FOCAL_CHAIN_RECEIPT');
+  while(previous.focalHosting){
+    const {receipt}=receiptAt(generation),older=receiptAt(--generation),t=older.receipt.target;
+    assert.deepEqual(identity(receipt.target,receipt.target.hostingVersion),identity(previous,previous.liveHostingVersion),'I66_SCOPED_FOCAL_CHAIN_TARGET');
+    assert.deepEqual(receipt.previous,t,'I66_SCOPED_FOCAL_CHAIN_PREDECESSOR');
+    previous={...(t.executionProvider===undefined?{}:{executionProvider:t.executionProvider}),sourceSha:t.sourceSha,buildId:t.buildId,
+      artifactId:t.artifactId,artifactDigest:t.artifactDigest,previewRunId:t.buildRunId,liveCloneRunId:older.receipt.runId,
+      liveHostingVersion:t.hostingVersion,readbackEachOrigin:t.files,receipt:older.file,...(t.focalHosting?{focalHosting:t.focalHosting}:{})};
+  }
   return previous;
 }
 function candidateForPhase(control,phase) {
