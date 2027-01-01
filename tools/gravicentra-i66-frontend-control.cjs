@@ -1157,6 +1157,7 @@ function physicalGuard(control,state,transport,io){
 function closeFiles(read,j,body){
   const cp=read(P.cp),transport=read(P.transport),ledger=read(P.ledger),state=read(P.state);
   const c=cp.i66ActiveRecoveryCursor,t=j.request.target,n=j.generation;
+  const terminal=c.lastTerminalOperationalAttempt,pendingTerminalNext=terminal&&c.next===terminal.next?c.next:null;
   const priorLiveSourceScope={sourceSha:cp.i66OperationalContinuation20261115?.latestProvenLiveSource,
     scope:cp.i66OperationalContinuation20261115?.latestProvenLiveSourceScope};
   assert.equal(transport.currentPhysicalHostingRelease.liveHostingVersion,j.request.previous.hostingVersion);
@@ -1261,6 +1262,11 @@ function closeFiles(read,j,body){
       'Prior observer results remain historical for E'+archivedObservers.target.generation+' at '+archivedObservers.results.receiptPath+'.';
     c.next=progress.next=cp.i66OperationalContinuation20261115.currentWork=state.nextAction=cp.nextAction=next;
   }
+  // A Hosting-only release does not resolve the operational request that is
+  // still waiting on its compensated attempt; its next step stays in force.
+  if(focal&&pendingTerminalNext)
+    c.next=c.nextAction=progress.next=progress.immediateExecution.next=progress.currentSuccessorPlan.releaseNext=
+      cp.nextAction=state.nextAction=cp.i66OperationalContinuation20261115.currentWork=pendingTerminalNext;
   if(c.executionSynchronizationVersion===1)progress.executionSynchronization=executionSnapshot(transport);
   c.currentEvidenceBlobSha=blob(serial(progress));
   synchronizeOwnerPlanContinuation(cp,state,transport);

@@ -1,0 +1,16 @@
+{
+  "schema": "GI_I66_INSURER_HIDDEN_FIELDS_READER_SOURCE_V1",
+  "activeGate": "I6.6",
+  "authority": "Direction written authorization 2027-01-01T15:26:49Z: update orbit360ScopedPolicyReadPreview first and orbit360ScopedPolicyRead only if the role test passes, with return to the previous version on failure",
+  "cause": "The protected directory omitted operational fields of contacts, portals and accounts; saving one edited row sends the whole list back and erased them.",
+  "change": "Additive field list only. Secrets stay sanitized. No identity, role, rule, runtime or other file change.",
+  "paths": {
+    "functions/b4-003-scoped-bootstrap-reader.js": "23fa5af3be3e0c5e4e16169d94551144fb189210"
+  },
+  "tests": {
+    "tools/gravicentra-i6-6-insurer-hidden-fields.test.cjs": "bf84d66e9d951d95356a6bf08534dbb74112de4f"
+  },
+  "deploymentTool": "tools/gravicentra-b4-003-reader-update-20270101.py",
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}
