@@ -11576,29 +11576,33 @@
   "focalHostingRequest": {
     "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
     "scope": "HOSTING_ONLY",
-    "generation": 4,
-    "sourceSha": "70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271",
-    "manifestBlob": "9f77b707660dbd382ba2e70fec52a185f020ba16",
-    "previousReceiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00003_RECEIPT.json",
-    "previousReceiptBlob": "11fdb3bee494541513482666d6215f45cbad0567",
+    "generation": 5,
+    "sourceSha": "360f9def33cbf6436cf2af29fcf641c6419f20bb",
+    "manifestBlob": "0de3a9d8ab2ec0fa827ea82b978fb6d0de498c3f",
+    "previousReceiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00004_RECEIPT.json",
+    "previousReceiptBlob": "1bd13290b860b46d87779dc2e3fc4776754fbbf7",
     "protectedPreviewRequestVersion": 35,
     "changes": [
-      "I6_6_INSURER_EDITOR_STATE_PRESERVATION_20261124"
+      "I6_6_CANONICAL_FUTURE_PENDING_BALANCE_PROOF_20261124",
+      "I6_6_STARTUP_PENDING_READ_RETRY_20261124",
+      "I6_6_DIRECT_RENEWAL_AND_ISSUED_ENDORSEMENT_ENTRY_20261124",
+      "I6_6_R51_DOCUMENTARY_TOLERANCE_AND_CANONICAL_DOCUMENTARY_PAYMENT_UI_20261124",
+      "I6_6_SELECTED_PAYMENT_ATTACHMENT_PRESERVATION_20261124",
+      "I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124",
+      "I6_6_DOCUMENTED_HISTORICAL_PAYMENT_SCOPE_20261125",
+      "I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126",
+      "I6_6_CLIENT_EDIT_STORED_VALUES_20270101"
     ],
     "qa": {
-      "buildId": "8bace2f5-9ebe-4dd1-9a5b-36c11fa151d8",
-      "generation": "1795765038816495",
-      "sha256": "100327b7cf4aeff9f9cb9822b35862d6751d07a5daa78e5872030d0d1194d9c3"
+      "buildId": "f189a884-7e7b-44f2-9be1-35a8a6a2b637",
+      "generation": "1798842704434819",
+      "sha256": "65897fc5ca76689011392a06c91a4bef2d64de7ad8c51ecd32faa9eebf2b4f53"
     },
     "baselineArchive": {
-      "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/github-artifact-staging/14873426438/7cb782848a45083047c4899bc30c13bf5be46429607e42597d09342becfc9acc/archive.zip",
-      "generation": "1795598973795028",
-      "sha256": "7cb782848a45083047c4899bc30c13bf5be46429607e42597d09342becfc9acc",
-      "bytes": 1824240
-    },
-    "supersedes": {
-      "requestDigest": "55e78a70916bbcd4dffa3dd57a4e60f43c3ee4d2fc214471148047559322b1c6",
-      "journalBlob": "999b22017fb3606485734c305242e9a7b3e8619e"
+      "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/a04f3f676ababc78d2040c54c3c51f8e4f1aa5094a0d7760e8aa820b14b35880/70f5ea6ad1bfae7eec113e6bf9ad38c6a025b271/6bc7eaf7-d93c-4d89-a57e-40c651d1c196/gi-i66-exact-package.tar.gz",
+      "generation": "1795982546619032",
+      "sha256": "042fdc0cfdf3813b91f779e36719171fc966da54cc39250ac63d0b7283912939",
+      "bytes": 1562193
     }
   },
   "lastConsumedFocalHostingRelease": {
