@@ -1,0 +1,134 @@
+import contextlib, importlib.util, io, json, sys, tempfile, unittest
+from pathlib import Path
+from unittest import mock
+
+def cargar(n):
+    s = importlib.util.spec_from_file_location('gi_nube_' + n, Path(__file__).with_name(n + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+H, D, PB, VB, OBS = 'a' * 40, 'd' * 64, '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'
+HECHOS = {'bytes': 1570000, 'generation': '1798849999999999', 'packageBuild': PB, 'previewBuild': VB, 'previewUrl': 'https://x.web.app', 'previewVersion': '0123456789abcdef', 'sha256': 'c' * 64}
+SOL = {'schema': 'gravicentra.nube.request.v1', 'requestId': 'GI-NUBE-20270102-P1', 'operation': 'PUBLICAR', 'head': H, 'requestDigest': D, 'previewVersion': '0123456789abcdef', 'authorization': 'cmsg_' + 'a' * 48}
+
+
+class Nube(unittest.TestCase):
+    def setUp(self):
+        self.n = n = cargar('nube'); self.t = tempfile.TemporaryDirectory(); n.TMP = Path(self.t.name); self.dep = {}; self.hecho = []; self.live = None; self.lanz = 'CERTIFICAR'; self.avisos = []
+        n.identidad(); n.di = lambda k, **x: self.avisos.append((k, x))
+        def gc(*a, raw=False):
+            if a[:2] == ('storage', 'cp'): self.dep[a[3]] = Path(a[2]).read_bytes(); return b''
+            if a[:2] == ('storage', 'cat'): return self.dep[a[2].split('#')[0]]
+            if a[:3] == ('storage', 'objects', 'list'): return [{'name': u[len(n.uri('')):]} for u in self.dep if u.startswith(a[3][:-2])]
+            if a[:2] == ('builds', 'list'): return self.filas
+            raise AssertionError(a)
+        n.B.gc = gc; self.filas = []
+        def nodo(*a):
+            if 'prepare-focal' in a: Path(a[2]).mkdir(parents=True); (Path(a[2]) / 'plan.json').write_text(json.dumps({'requestDigest': D}))
+            elif 'publish' in a:
+                o = Path(a[-1]); o.mkdir(); (o / 'hechos-publicar.json').write_text(json.dumps({**n.R.SAMPLE, 'release': 9, 'requestDigest': D, 'authorization': a[4], 'previewVersion': '0123456789abcdef'})); (o / 'publication-request.json').write_text('{"x":1}')
+            return 'v22'
+        n.nodo = nodo; n.B.google = lambda *a: {}; n.B.launcher = lambda t: self.lanz; n.B.live = lambda: self.live or n.R.b.LIVE
+        def hace(x, falla=None):
+            def f(*a, **k):
+                self.hecho.append(x)
+                if self.falla == x: raise n.B.Hold('NO ' + x)
+            return f
+        self.falla = None
+        n.Q.prepare = lambda: (n.Q.store({'run': 'r'}), hace('usuarios')())[0]; n.Q.remove = hace('quitar-usuarios')
+        def live():
+            for k in n.V.TARGETS: n.V.store(k, {'status': 'UPDATED'}); self.hecho.append('f-' + k)
+            hace('funciones')()
+        n.V.live = live; n.V.revert = lambda k: (self.hecho.append('r-' + k), n.V.store(k, {'status': 'REVERTED'}))
+        n.pendientes = lambda: list(n.V.TARGETS); n.R.functions_ready = lambda: {}
+        n.R.s.check = lambda: {}; n.B.prepare = lambda a: (n.B.save('disparador-anterior.json', {}), hace('ventana')()); n.B.retire = hace('retirar-ventana'); n.R.s.admit = hace('admitir')
+        n.observador = lambda f: OBS; n.esperar = lambda i, r, s, hasta=n.FIN: {'status': 'WORKING' if hasta == {'WORKING'} else self.rol}; self.rol = 'SUCCESS'
+        n.enviar = lambda c, r, v=None: self.hecho.append('cierre') or VB
+        self.dep[n.uri(f'{n.ESTADO}{D}/previa.json')] = json.dumps({'head': H, 'hechos': HECHOS}).encode()
+        n.time = mock.Mock(time=mock.Mock(side_effect=range(0, 10**7, 60)), sleep=lambda s: None)
+    def tearDown(self): self.t.cleanup()
+
+    def test_solicitud(self):
+        v = self.n.validar; self.assertEqual(v(SOL), 'PUBLICAR')
+        for malo in ({**SOL, 'head': 'main'}, {**SOL, 'otro': 1}, {**SOL, 'operation': 'BORRAR'}, {k: x for k, x in SOL.items() if k != 'authorization'}, {**SOL, 'operation': 'PRUEBA'}): self.assertRaises(self.n.Alto, v, malo)
+
+    def test_aprobacion(self):
+        n = self.n; b = {'buildTriggerId': 't', 'serviceAccount': 'x/' + n.COMPUTE, 'approval': {'state': 'APPROVED', 'config': {'approvalRequired': True}, 'result': {'decision': 'APPROVED'}}}
+        t = {'name': n.ACTIVADOR, 'approvalConfig': {'approvalRequired': True}}
+        def con(b, t): n.http = lambda m, u, c=None: t if '/triggers/' in u else b; n.aprobada('i')
+        con(b, t)
+        for x, y in (({**b, 'approval': {}}, t), (b, {**t, 'name': 'otro'}), (b, {**t, 'approvalConfig': {}}), ({**b, 'serviceAccount': 'x/otra'}, t)): self.assertRaises(n.Alto, con, x, y)
+
+    def test_sin_permisos_ni_cuentas(self):
+        n = self.n; vistas = []; self.assertIs(n.Q.account(), False); n.Q.gc('iam', 'service-accounts', 'create', 'x'); self.assertIs(n.Q.account(), True); n.Q.gc('iam', 'service-accounts', 'delete', 'x'); self.assertIs(n.Q.account(), False)
+        self.assertEqual(n.Q.api('POST', n.Q.SM + '/x:setIamPolicy', {}), {}); self.assertIsNone(n.B.set_ours('project', True))
+
+    def test_publica(self):
+        self.n.publicar(SOL, VB); self.assertEqual(self.hecho[0], 'usuarios'); self.assertEqual(self.hecho[-3:], ['ventana', 'admitir', 'cierre']); self.assertEqual(self.avisos[-1][0], 'LISTA')
+        self.assertTrue(any(k.endswith('servidor/lectura.json') for k in self.dep)); self.assertRaises(self.n.Alto, self.n.publicar, SOL, VB)
+
+    def test_deshace(self):
+        for falla, vuelven, ventana in (('usuarios', 0, 0), ('funciones', 4, 0), ('ventana', 4, 1), ('admitir', 4, 1)):
+            with self.subTest(falla): 
+                self.tearDown(); self.setUp(); self.falla = falla; self.assertRaises(self.n.Alto, self.n.publicar, SOL, VB)
+                self.assertEqual(sum(x.startswith('r-') for x in self.hecho), vuelven); self.assertEqual(self.hecho.count('retirar-ventana'), ventana); self.assertIn('quitar-usuarios', self.hecho); self.assertNotIn('cierre', self.hecho)
+        self.tearDown(); self.setUp(); self.rol = 'FAILURE'; self.assertRaises(self.n.Alto, self.n.publicar, SOL, VB); self.assertNotIn('ventana', self.hecho); self.assertFalse(any(x.startswith('f-') for x in self.hecho))
+
+    def test_no_empieza(self):
+        for cambia in ({'head': 'b' * 40}, {'previewVersion': 'f' * 16}): self.assertRaises(self.n.Alto, self.n.publicar, {**SOL, **cambia}, VB)
+        self.lanz = 'PUBLICAR'; self.assertRaises(self.n.Alto, self.n.publicar, SOL, VB); self.assertEqual(self.hecho, [])
+
+    def test_cierre(self):
+        for live, estado, r, vuelven in (('nueva', 'SUCCESS', 'PUBLICADA', 0), ('vieja', 'FAILURE', 'NO_PUBLICADA_SE_DESHIZO', 4), ('vieja', None, 'NO_PUBLICADA_SE_DESHIZO', 4), ('otra', 'SUCCESS', 'LIVE_INESPERADO_REVISAR', 0)):
+            with self.subTest(r):
+                self.tearDown(); self.setUp(); n = self.n; n.publicar(SOL, VB); self.hecho.clear(); n.describir = lambda *a: {'status': 'SUCCESS'}
+                self.filas = [{'buildTriggerId': n.B.TRIGGER, 'status': estado, 'createTime': '2099'}] if estado else []
+                self.live = {'nueva': n.B.VERSION, 'vieja': n.B.LIVE, 'otra': 'z'}[live]
+                n.cerrar(D, OBS) if live != 'otra' else self.assertRaises(n.Alto, n.cerrar, D, OBS)
+                self.assertEqual(self.avisos[-1][1]['resultado'], r); self.assertEqual(sum(x.startswith('r-') for x in self.hecho), vuelven)
+                self.assertEqual([self.hecho.count('retirar-ventana'), self.hecho.count('quitar-usuarios')], [1, 1])
+
+    def test_salida_publica(self):
+        x = self.n.publico('fallo de persona@correo.com póliza 1234567890'); self.assertNotIn('persona', x); self.assertNotIn('1234567890', x)
+
+
+class Instalador(unittest.TestCase):
+    def setUp(self):
+        self.i = i = cargar('instalar'); i.cuenta = 'x'; i.ESPERA = 0; C = 'serviceAccount:' + i.COMPUTE
+        self.pol = {i.P: {'etag': 'e', 'version': 1, 'bindings': [{'role': 'roles/editor', 'members': [C]}, {'role': 'roles/logging.logWriter', 'members': [C]}, {'role': 'roles/owner', 'members': ['user:p']}]},
+                    'gs://' + i.B: {'etag': 'e', 'bindings': [{'role': 'roles/storage.legacyBucketOwner', 'members': ['projectEditor:p']}]}, i.ESCRITOR: {'etag': 'ACAB'}}
+        self.antes = json.loads(json.dumps(self.pol)); self.cuentas = []; self.trig = [{'id': i.VIEJO, 'name': 'gravicentra-cd01', 'github': {'owner': 'paulaosoriof86', 'name': 'orbit360-core', 'push': {'branch': 'x'}}}]; self.cambios = 0
+        def g(*a, entrada=None, ok=False, proyecto=True):
+            for p in (('projects',), ('storage', 'buckets'), ('secrets',)):
+                if a[:len(p)] == p and a[len(p)] == 'get-iam-policy': return json.loads(json.dumps(self.pol[a[len(p) + 1]]))
+                if a[:len(p)] == p and a[len(p)] == 'set-iam-policy': self.pol[a[len(p) + 1]] = json.loads(Path(a[len(p) + 2]).read_text()); self.cambios += 1; return {}
+            if a[:3] == ('iam', 'roles', 'describe'): return {'includedPermissions': {k.rsplit('/', 1)[1]: v for k, v in i.PROPIOS.items()}[a[3]]}
+            if a[:3] == ('iam', 'service-accounts', 'list'): return self.cuentas
+            if a[:3] == ('iam', 'service-accounts', 'create'): self.cuentas.append({'email': i.PRUEBAS}); return {}
+            if a[:3] == ('iam', 'service-accounts', 'disable'): return {}
+            raise AssertionError(a)
+        def api(m, r='', c=None):
+            if m == 'GET' and r.startswith('?'): return {'triggers': self.trig}
+            if m == 'GET': return self.trig[0]
+            self.cambios += 1
+            if m == 'POST': self.trig.append({**json.loads(json.dumps(c)), 'id': 'n'}); return c
+            self.assertEqual(r, '/n'); self.trig[1] = json.loads(json.dumps(c)); return c
+        i.g, i.api = g, api
+    def corre(self, f):
+        with contextlib.redirect_stdout(io.StringIO()) as t: f()
+        return t.getvalue()
+    def test_instala_repite_y_retira(self):
+        i = self.i; self.assertIn('LISTO', self.corre(i.instalar)); n = self.cambios; self.assertEqual(n, 4); self.corre(i.instalar); self.assertEqual(self.cambios, n)
+        t = self.trig[1]; self.assertIs(t['approvalConfig']['approvalRequired'], True); self.assertEqual(len(self.trig), 2); self.assertNotIn(i.VIEJO, json.dumps(t))
+        nuevos = {k: set(i.forma(v)) - set(i.forma(self.antes[k])) for k, v in self.pol.items()}; self.assertEqual({k: len(v) for k, v in nuevos.items()}, {i.P: 6, 'gs://' + i.B: 4, i.ESCRITOR: 1})
+        for v in nuevos.values():
+            for r, c, m in v: self.assertIn(m, (i.HOSTING, i.MQA))
+        for k, v in self.antes.items(): self.assertTrue(set(i.forma(v)) <= set(i.forma(self.pol[k])))
+        self.corre(i.retirar); self.assertIs(self.trig[1]['disabled'], True)
+        for k, v in self.antes.items(): self.assertEqual(i.forma(self.pol[k]), i.forma(v))
+    def test_se_detiene(self):
+        self.pol[self.i.P]['bindings'].pop(0)
+        with self.assertRaises(SystemExit): self.corre(self.i.instalar)
+        self.assertEqual(self.cambios, 0)
+    def test_pasos_iguales(self): n = cargar('nube'); self.assertEqual(self.i.PASOS, n.pasos(None, '/workspace/' + n.SOLICITUD))
+
+
+if __name__ == '__main__': unittest.main()
