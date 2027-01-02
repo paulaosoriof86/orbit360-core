@@ -9,6 +9,12 @@ const SCOPE='PAYMENTS_POLICIES_AND_CLIENT_SCREENS',SCHEMA='GI_I66_FOCAL_SCREEN_B
 const CHECKS=Object.freeze(['startupComplete','paymentsListReady','futureBalanceProven','receiptsNumberedInOrder','receiptBreakdownHonest',
   'documentaryPaymentForm','policyDetailOpens','effectiveCancellationFormOpens','directEndorsementFormOpens','directRenewalFormOpens',
   'unchangedClientWritesNothing','noScreenErrors','noWriteAttempted']);
+// The corrections release repeats every check above and opens, unsaved, what
+// it adds: correct an applied payment, edit the plan of a policy with payments and
+// tax by line of business. The test accounts have no access to claims.
+const CORRECTION_SCOPE='APPLIED_PAYMENT_AND_PLAN_CORRECTION';
+const CORRECTION_CHECKS=Object.freeze(['appliedPaymentCorrectionForm','paidPolicyPlanEditable','taxByLineOfBusiness']);
+const CHECKS_BY_SCOPE=Object.freeze({[SCOPE]:CHECKS,[CORRECTION_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS])});
 const READS=/^orbit360(ScopedPolicyRead|GetAdvisorOpsInbox|[A-Za-z]*(Status|Read|List|ListFolder|Directory|Roster|Context|Snapshot))(Preview)?$/;
 
 const SETTINGS=/^orbit360Tenant(Branding|DomainConfig)(Preview)?$/;
@@ -41,7 +47,9 @@ function pick(){
   const receipts=id=>all('recibosEsperados').filter(r=>r.polizaId===id);
   const policy=policies.find(p=>receipts(p.id).length>1)||null;
   const own=proven&&S.get('recibosEsperados',proven.reciboId||proven.receiptId);
-  return {policyId:policy?.id||'',clientId:policy?.clienteId||'',receiptId:own?.id||''};
+  const applied=r=>r&&/^pagado$/i.test(String(r.estado||''));
+  const paid=policies.map(p=>receipts(p.id)).find(rows=>rows.length>1&&rows.some(applied)&&rows.some(r=>!applied(r)))||[];
+  return {policyId:policy?.id||'',clientId:policy?.clienteId||'',receiptId:own?.id||'',paidReceiptId:paid.find(applied)?.id||'',paidPolicyId:paid[0]?.polizaId||''};
 }
 async function form(page,open,selector,arg){
   await page.evaluate(open,arg);
@@ -50,7 +58,7 @@ async function form(page,open,selector,arg){
   await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
   return seen;
 }
-async function inspect(page,probe,phase,log){
+async function inspect(page,probe,phase,log,scope=SCOPE){
   const out={},step=async(name,run)=>{try{out[name]=await run()===true;}catch(e){out[name]=false;log(name+' '+String(e.message||e).split('\n')[0].replace(/[^\w .:#-]+/g,'_').slice(0,140));}};
   const at=await page.evaluate(pick);
   await step('startupComplete',()=>page.evaluate(()=>{const s=Orbit.productAppP0.status();return s.started===true&&!s.error;}));
@@ -86,10 +94,27 @@ async function inspect(page,probe,phase,log){
     await page.waitForFunction(()=>/No hay cambios/.test(document.body.innerText),null,{timeout:10000});
     await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
     return probe.stopped.length===from;});
+  if(scope===CORRECTION_SCOPE){
+    await step('appliedPaymentCorrectionForm',async()=>{
+      assert.ok(at.paidReceiptId,'NO_PAID_RECEIPT');
+      if(phase==='live')return form(page,id=>Orbit.modules.cobros.corregirPago(id),'#cob-fix [data-fix-reason]',at.paidReceiptId);
+      await page.evaluate(()=>{const add=n=>{const t=n.textContent||'';if(/registros reales son solo lectura/.test(t))window.__qaReadOnly=true;};window.__qaReadOnly=false;
+        new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(add))).observe(document.body,{childList:true,subtree:true});});
+      await page.evaluate(id=>Orbit.modules.cobros.corregirPago(id),at.paidReceiptId);
+      await page.waitForFunction(()=>window.__qaReadOnly===true||/registros reales son solo lectura/.test(document.body.innerText),null,{timeout:10000});
+      return await page.$('#cob-fix')===null;});
+    await step('paidPolicyPlanEditable',async()=>{
+      assert.ok(at.paidPolicyId,'NO_PAID_POLICY');
+      await page.evaluate(id=>Orbit.modules.cliente360.editarPoliza(id),at.paidPolicyId);
+      await page.waitForSelector('#policy-v1199 [data-save]',{timeout:20000});
+      const open=await page.evaluate(()=>['[data-installments]','[data-frequency]','[data-tax]','[data-net]'].every(k=>{const x=document.querySelector('#policy-v1199 '+k);return x&&!x.disabled&&!x.readOnly;}));
+      await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));return open;});
+    await step('taxByLineOfBusiness',()=>page.evaluate(()=>Orbit.primas.cfgPais('CO','Vida').iva===0&&Orbit.primas.cfgPais('CO','Autos').iva>0&&Orbit.primas.cfgPais('GT','Vida').iva>0));
+  }
   out.noScreenErrors=probe.errors.length===0;out.noWriteAttempted=probe.stopped.length===0;
   return out;
 }
-async function runRole(context,{origin,role,email,password,buildId,log=()=>{}}){
+async function runRole(context,{origin,role,email,password,buildId,scope=SCOPE,log=()=>{}}){
   const {phase}=commandFor(origin);const label=ROLES[role];assert.ok(label);
   const probe={errors:[],stopped:[],reads:0},page=await context.newPage();
   // The client form asks for a reason before it compares the fields.
@@ -106,17 +131,18 @@ async function runRole(context,{origin,role,email,password,buildId,log=()=>{}}){
     const uid=await page.evaluate(()=>Orbit.auth.productUser.uid),actorSha256=sha(uid);
     assert.equal(await page.evaluate(()=>Orbit.session.rol()),label,'SCREEN_QA_ACTIVE_ROLE');
     const observe=async()=>({role,actorSha256,country:'GT',tenant:TENANT,authenticated:await page.evaluate(u=>Orbit.auth.productUser?.uid===u,uid),
-      origin,buildId,...await inspect(page,probe,phase,log)});
+      origin,buildId,...await inspect(page,probe,phase,log,scope)});
     const beforeReload=await observe();await page.reload({waitUntil:'domcontentloaded'});await ready(page);
     const afterReload=await observe();log('reloaded');
     return {role,actorSha256,beforeReload,afterReload,fixtureKind:'read-only',protectedReads:probe.reads,externalCommunications:0,businessWrites:probe.stopped.length};
   }finally{await page.close();}
 }
-function reportOf(binding,phase,physicalKey,roles){
-  const good=roles.length===2&&roles.every(r=>r.businessWrites===0&&r.protectedReads>0&&['beforeReload','afterReload'].every(s=>CHECKS.every(k=>r[s][k]===true)));
+function reportOf(binding,phase,physicalKey,roles,scope=SCOPE){
+  const checks=CHECKS_BY_SCOPE[scope];assert.ok(checks,'SCREEN_QA_SCOPE');
+  const good=roles.length===2&&roles.every(r=>r.businessWrites===0&&r.protectedReads>0&&['beforeReload','afterReload'].every(s=>checks.every(k=>r[s][k]===true)));
   return {schema:SCHEMA,phase,result:good?'PASS':'FAIL',
     requestDigest:binding.focalHosting.requestDigest,compositionTree:binding.compositionTree,artifactDigest:binding.artifactDigest,
     hostingVersion:binding.hostingVersion,sourceSha:binding.sourceSha,buildId:binding.buildId,origin:phase==='live'?LIVE:binding.previewUrl,
     physicalPhaseKey:physicalKey,externalCommunications:0,businessWrites:roles.reduce((n,r)=>n+r.businessWrites,0),backendChanges:0,roles};
 }
-module.exports={SCOPE,SCHEMA,CHECKS,isRead,runRole,reportOf};
+module.exports={SCOPE,CORRECTION_SCOPE,SCHEMA,CHECKS,CHECKS_BY_SCOPE,isRead,runRole,reportOf};

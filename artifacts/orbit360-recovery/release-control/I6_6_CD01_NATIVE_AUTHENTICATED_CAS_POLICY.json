@@ -45,7 +45,7 @@
     "runtimeProof": "PENDING"
   },
   "codePins": {
-    "tools/gravicentra-i66-frontend-promotion-owner.cjs": "14bf7d53756ca11ac5c3e81697a65f5823ec0b54",
+    "tools/gravicentra-i66-frontend-promotion-owner.cjs": "df8b648abd4ba12e94e88135f12a6d766b727910",
     "tools/gravicentra-i66-frontend-control.cjs": "6f80027f6ce679049bebe3a22679b1a6bf829b9b",
     "tools/gravicentra-i66-frontend-promotion-transaction.cjs": "843133452cd5fbc71a04e037269b906b138cbcec",
     "tools/gravicentra-i66-focal-signer-grant.cjs": "fe79379b94da8e0742d928c246a79d39d4248581",

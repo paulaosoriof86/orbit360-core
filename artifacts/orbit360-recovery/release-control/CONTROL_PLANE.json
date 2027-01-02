@@ -5917,7 +5917,7 @@
     },
     "nativeDeliveryPolicy": {
       "path": "artifacts/orbit360-recovery/release-control/I6_6_CD01_NATIVE_AUTHENTICATED_CAS_POLICY.json",
-      "gitBlobSha": "c3f482bdb300d14e917c94fe1096906011bb75aa",
+      "gitBlobSha": "1a7bca3d95620f3d4a0435b5bb6dbafd87b13701",
       "status": "SOURCE_AUTHORIZED_NATIVE_RUNTIME_ADMISSION_REQUIRED",
       "verificationMethod": "NATIVE_AUTHENTICATED_CAS_V1"
     }

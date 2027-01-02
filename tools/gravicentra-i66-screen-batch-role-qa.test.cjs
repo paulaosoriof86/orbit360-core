@@ -6,6 +6,7 @@ const target={previewUrl:'https://ays-orbit-360-lab--gi-i66-rc-qa.web.app',sourc
 const roles=(origin=target.previewUrl)=>['direccion','operativo'].map((role,i)=>{
   const o={role,actorSha256:String(i+5).repeat(64),country:'GT',tenant:'alianzas-soluciones',authenticated:true,origin,buildId:target.buildId,...Object.fromEntries(qa.CHECKS.map(k=>[k,true]))};
   return {role,actorSha256:o.actorSha256,beforeReload:{...o},afterReload:{...o},fixtureKind:'read-only',protectedReads:9,externalCommunications:0,businessWrites:0};});
+const fixed=qa.CHECKS_BY_SCOPE[qa.CORRECTION_SCOPE],corrected=()=>roles().map(r=>{for(const s of ['beforeReload','afterReload'])for(const k of fixed)r[s][k]=true;return r;});
 const LIVE='https://app.aysseguros.com',KEY='a'.repeat(64);
 
 test('the publisher accepts a complete report in Preview and in LIVE',()=>{
@@ -26,6 +27,14 @@ test('only the exact batch has this scope',()=>{
   const batch=owner.screenBatchUnit;
   assert.equal(owner.focalUnitScope(batch),qa.SCOPE);assert.equal(owner.focalUnitScope([...batch].reverse()),qa.SCOPE);
   assert.throws(()=>owner.focalUnitScope(batch.slice(1)));assert.throws(()=>owner.focalUnitScope([...batch,'OTHER']));
+});
+test('the corrections release needs its own checks besides the earlier ones',()=>{
+  const S=qa.CORRECTION_SCOPE;assert.equal(owner.focalUnitScope(owner.correctionUnit),S);assert.equal(fixed.length,qa.CHECKS.length+3);
+  assert.equal(owner.focalRoleProof(qa.reportOf(target,'preview',null,corrected(),S),'preview',target,null,S).result,'PASS');
+  for(const k of fixed){const r=corrected();r[0].afterReload[k]=false;const report=qa.reportOf(target,'preview',null,r,S);assert.equal(report.result,'FAIL');assert.throws(()=>owner.focalRoleProof(report,'preview',target,null,S));}
+  const old=qa.reportOf(target,'preview',null,roles());assert.throws(()=>owner.focalRoleProof(old,'preview',target,null,S));
+  const fresh={...request,generation:6,changes:[...owner.correctionUnit]};
+  assert.equal(read({...observed,focalHosting:{requestDigest:pkg.digest(fresh)}},fresh).scope,S);
 });
 test('only known reads pass through the browser',()=>{
   const yes=[['orbit360ScopedPolicyRead',{mode:'list'}],['orbit360TenantDomainConfig',{action:'get'}],['orbit360GetAdvisorOpsInbox',{}],['orbit360ProvisionTeamAccess',{operation:'sync_self_auth_state'}]];

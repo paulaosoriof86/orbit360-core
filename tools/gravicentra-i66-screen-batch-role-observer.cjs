@@ -1,5 +1,5 @@
 'use strict';
-// Independent observer for the pending screen improvements (focal release 5). It
+// Independent observer for the pending screen improvements (focal releases 5 and 6). It
 // runs in its own Cloud Build with its own identity, opens the two test accounts,
 // reads only, and retains the evidence. The release it observes is the one that
 // this checkout's transport requests: another digest or generation is refused.
@@ -23,14 +23,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 function targetFrom(env,request=requested()){
   const t=JSON.parse(env.GI_ROLE_QA_TARGET||'null');assert.ok(t,'ROLE_QA_TARGET_REQUIRED');
-  assert.equal(request?.schema,'GI_I66_FOCAL_HOSTING_REQUEST_V1');assert.equal(owner.focalUnitScope(request.changes),qa.SCOPE,'ROLE_QA_BATCH_ONLY');
+  assert.equal(request?.schema,'GI_I66_FOCAL_HOSTING_REQUEST_V1');const scope=owner.focalUnitScope(request.changes);assert.ok(Object.hasOwn(qa.CHECKS_BY_SCOPE,scope),'ROLE_QA_BATCH_ONLY');
   assert.equal(t.focalHosting.requestDigest,pkg.digest(request),'ROLE_QA_REQUEST_DRIFT');assert.equal(t.sourceSha,request.sourceSha);
   assert.match(t.previewBuildId,/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
   assert.match(t.sourceSha,/^[0-9a-f]{40}$/);assert.match(t.compositionTree,/^[0-9a-f]{40}$/);
   assert.equal(t.buildId,'gi-i66-'+t.sourceSha.slice(0,12)+'-'+t.compositionTree.slice(0,12));
   assert.match(t.artifactDigest,/^sha256:[0-9a-f]{64}$/);assert.match(t.hostingVersion,/^sites\/ays-orbit-360-lab\/versions\/[a-z0-9]+$/);
   assert.equal(commandFor(t.previewUrl).phase,'preview');
-  return {...t,generation:request.generation};
+  return {...t,scope,generation:request.generation};
 }
 function accountsFrom(env){
   const a=JSON.parse(env.GI_ROLE_QA_ACCOUNTS||'null');delete env.GI_ROLE_QA_ACCOUNTS;
@@ -61,10 +61,10 @@ async function observe(target,phase,physicalKey,accounts){
   const browser=await chromium.launch(),roles=[];
   try{for(const role of Object.keys(ROLES)){
     const context=await browser.newContext({viewport:{width:1280,height:880}});
-    try{roles.push(await qa.runRole(context,{origin,role,...accounts[role],buildId:target.buildId,log:x=>console.log(phase,role,x)}));}
+    try{roles.push(await qa.runRole(context,{origin,role,...accounts[role],buildId:target.buildId,scope:target.scope,log:x=>console.log(phase,role,x)}));}
     finally{await context.close();}
   }}finally{await browser.close();}
-  return qa.reportOf(target,phase,physicalKey,roles);
+  return qa.reportOf(target,phase,physicalKey,roles,target.scope);
 }
 function journal(generation){
   const git=a=>execFileSync('git',a,{encoding:'utf8',stdio:['ignore','pipe','ignore'],maxBuffer:32*1024*1024});
@@ -78,15 +78,15 @@ async function main(phase,env=process.env){
   if(phase==='rehearsal'){
     const ref=await retain(`i66/role-qa/${target.focalHosting.requestDigest}/${build}/preview.json`,bytes);
     console.log(JSON.stringify({marker:'I66_SCREENS_ROLE_REHEARSAL_'+report.result,evidence:ref,checks:report.roles.map(r=>({role:r.role,...r.afterReload,actorSha256:undefined,protectedReads:r.protectedReads,businessWrites:r.businessWrites}))}));
-    owner.focalRoleProof(report,'preview',target,null,qa.SCOPE);return;
+    owner.focalRoleProof(report,'preview',target,null,target.scope);return;
   }
-  owner.focalRoleProof(report,'preview',target,null,qa.SCOPE);
+  owner.focalRoleProof(report,'preview',target,null,target.scope);
   const attest=async(name,data,key)=>{const ref=await retain(prefixOf(target)+name+'/'+sha(data)+'.json',data);await retain(prefixOf(target)+name+'/attestation.json',Buffer.from(serial(attestation(target,name,key,ref))));};
   await attest('preview',bytes,null);console.log('I66_SCREENS_ROLE_PREVIEW_ATTESTED');
   let j=null;
   for(let i=0;i<300&&j?.phase!=='VERIFIED';i++){await sleep(12000);j=journal(target.generation);assert.ok(!/ROLLED_BACK|INCIDENT/.test(j?.phase||''),'ROLE_QA_PUBLISHER_STOPPED');}
   assert.equal(j?.phase,'VERIFIED','ROLE_QA_LIVE_NOT_REACHED');assert.match(j.key,/^[0-9a-f]{64}$/);
-  const live=await observe(target,'live',j.key,accounts);owner.focalRoleProof(live,'live',target,j.key,qa.SCOPE);
+  const live=await observe(target,'live',j.key,accounts);owner.focalRoleProof(live,'live',target,j.key,target.scope);
   await attest('live',Buffer.from(serial(live)),j.key);console.log('I66_SCREENS_ROLE_LIVE_ATTESTED');
 }
 module.exports={targetFrom,accountsFrom,attestation,prefixOf,main};

@@ -933,18 +933,21 @@ const screenBatchUnit = ['I6_6_CANONICAL_FUTURE_PENDING_BALANCE_PROOF_20261124',
   'I6_6_STARTUP_PENDING_READ_RETRY_20261124','I6_6_R51_DOCUMENTARY_TOLERANCE_AND_CANONICAL_DOCUMENTARY_PAYMENT_UI_20261124',
   'I6_6_SELECTED_PAYMENT_ATTACHMENT_PRESERVATION_20261124','I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124',
   'I6_6_DOCUMENTED_HISTORICAL_PAYMENT_SCOPE_20261125','I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126','I6_6_CLIENT_EDIT_STORED_VALUES_20270101'];
+// Corrections over applied payments, plans, tax by line, claims and endorsements.
+const correctionUnit = ['I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101'];
 const screenBatch = require('./gravicentra-i66-screen-batch-role-qa.cjs');
 
 function focalUnitScope(changes) {
   if (changes?.length === 1 && changes[0] === insurerEditorUnit[0]) return insurerEditorScope;
   if (Array.isArray(changes) && JSON.stringify([...changes].sort()) === JSON.stringify([...screenBatchUnit].sort())) return screenBatch.SCOPE;
+  if (changes?.length === 1 && changes[0] === correctionUnit[0]) return screenBatch.CORRECTION_SCOPE;
   assert.deepEqual(changes, comparisonUnit, 'FOCAL_UNSUPPORTED_PRODUCT_SCOPE');
   return comparisonScope;
 }
 
 function focalRoleProof(report, phase, binding, physicalKey, scope=comparisonScope) {
-  assert.ok([comparisonScope,insurerEditorScope,screenBatch.SCOPE].includes(scope),'FOCAL_ROLE_SCOPE');
-  const insurer=scope===insurerEditorScope,screens=scope===screenBatch.SCOPE;
+  assert.ok([comparisonScope,insurerEditorScope,...Object.keys(screenBatch.CHECKS_BY_SCOPE)].includes(scope),'FOCAL_ROLE_SCOPE');
+  const insurer=scope===insurerEditorScope,screens=Object.hasOwn(screenBatch.CHECKS_BY_SCOPE,scope);
   assert.ok(phase==='preview'||phase==='live');
   if(phase==='live')assert.match(physicalKey,/^[a-f0-9]{64}$/);
   else assert.equal(physicalKey,null);
@@ -963,7 +966,7 @@ function focalRoleProof(report, phase, binding, physicalKey, scope=comparisonSco
       const s=row[stage];
       assert.deepEqual([s.role,s.actorSha256,s.buildId,s.origin,s.authenticated,s.tenant,s.country],
         [row.role,row.actorSha256,binding.buildId,origin,true,'alianzas-soluciones','GT'],'FOCAL_AUTHENTICATED_ROLE_READBACK');
-      const checks=screens?screenBatch.CHECKS:insurer
+      const checks=screens?screenBatch.CHECKS_BY_SCOPE[scope]:insurer
         ? ['legacyLogoAllowsOtherFieldEdit','uneditedContactMetadataPreserved','clearedCredentialStaysPending',
           'removedPortalCredentialExcluded','serverReadbackMatches','editorPermissionConfirmed']
         : ['implicitRecipientBlocked','invalidProposalBlocked','mixedCurrenciesBlocked',
@@ -1526,6 +1529,6 @@ if(require.main===module){
     receipt:result.receipt||result.receiptBlob||null})),()=>{});
   execution.catch(e=>{console.error('I66_FRONTEND_PROMOTION_HOLD '+String(e.message).split('\n')[0].slice(0,150)+(transportCode(e)?' TRANSPORT_CODE='+transportCode(e):''));process.exitCode=1;});
 }
-module.exports={screenBatchUnit,focalUnitScope,priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
+module.exports={screenBatchUnit,correctionUnit,focalUnitScope,priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
   validateFinancialAuthority,resolveFinancialQa,validateFinancialReport,validateFinancialPhasePair,compositeFinancialBinding,
   validateCompositeFinancialParent,dispatchReleaseAction,transportCode,runReleaseChild,commitWithReadback};

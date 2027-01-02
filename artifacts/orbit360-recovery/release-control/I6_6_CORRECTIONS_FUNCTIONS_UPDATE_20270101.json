@@ -1,0 +1,25 @@
+{
+  "schema": "GI_I66_FUNCTION_OWNER_UPDATE_V1",
+  "changeId": "I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101",
+  "project": "ays-orbit-360-lab",
+  "region": "us-central1",
+  "sourceSha": "65af9033595fb336d62bc9352c3971761ca24774",
+  "order": "PREVIEW_ROLE_QA_THEN_FUNCTIONS_THEN_LIVE_SCREENS",
+  "executor": "tools/gravicentra-i66-corrections-functions-update-20270101.py",
+  "functions": [
+    {
+      "name": "orbit360CobrosReconciliationCommand",
+      "path": "functions/cobros-reconciliation-domain.js",
+      "gitBlobSha": "95aa09066ba1e748f994c8ccb9d7f588806bd6db",
+      "servedBeforeSha256": "5c53e31a1daf933a3e8cddacfe1af90c1e866f567c6b58491bf9a6a7c6c99e3c",
+      "sha256": "3719b56496954ecf46c75a804b85a8f959d6be6c2ed7d25b78a5b00ea1feef98"
+    },
+    {
+      "name": "orbit360TenantDomainConfig",
+      "path": "functions/tenant-domain-config.js",
+      "gitBlobSha": "4fdfea3c0b8e307fa4166f27f33234c35c561434",
+      "servedBeforeSha256": "85ec982a8dc979d74db3c76ab8943c593c1510f03d8f32bde0d362a5a7c77461",
+      "sha256": "d3de1a2a3af09dd369a4ba4c7c1372f9349a30de39454ecfe1cb041b3f2c1372"
+    }
+  ]
+}
