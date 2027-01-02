@@ -1,0 +1,145 @@
+{
+  "schema": "GI_I66_FOCAL_OWNER_SOURCE_RECEIPT_V1",
+  "changeId": "I6_6_COBROS_AUTHENTICATED_DETAIL_20261225",
+  "scope": "HOSTING_ONLY",
+  "authority": "Direction 25/12 expressly orders selective conflict resolution preserving canonical owners, existing 637a2f86 and exact 5f8ffb65 installation with native admission.",
+  "status": "SOURCE_INTAKE_NOT_SIGNED_NOT_ADMITTED",
+  "canonicalParent": "09e297ec24109a4016190a75de934c2c34add4ad",
+  "mechanismParent": "5f8ffb659931a7102d6a9b785b13e85ac8f8fa86",
+  "canonicalManifestPreimage": "9f77b707660dbd382ba2e70fec52a185f020ba16",
+  "originalPhysicalReceipt": "73a7b8312d21aa351e04b53f88ef559f8774172d",
+  "unchangedPhysicalSource": "637a2f866136c89f888e6fd7c6d639ace10ed1f5",
+  "unchangedPhysicalTree": "6b7ca01e29c083fc322ed76a7ee3ac61434ef8c7",
+  "sourceCheckpoint": "3779a85006f44d57e23d1b1d522bdad65f8bdb0e",
+  "pins": [
+    {
+      "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+      "beforeBlob": "d9b6806958da950f7a3aff28ca8b164220f827d6",
+      "gitBlobSha": "f256d8774a61fed1564b871d94e969b4dfeef695"
+    },
+    {
+      "path": "orbit360-platform/modules/cobros.js",
+      "beforeBlob": "65aae3301eb3f0727389c6874b1f12d9f699d320",
+      "gitBlobSha": "57aa6cd3425782962cd4e1fc10b5801d202957e5"
+    }
+  ],
+  "servedOwnerProjections": [
+    {
+      "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+      "sourceBefore": "d9b6806958da950f7a3aff28ca8b164220f827d6",
+      "sourceAfter": "f256d8774a61fed1564b871d94e969b4dfeef695",
+      "servedBefore": "0138ba3d11b767d38a664db76e8a4d4b2c948919",
+      "servedAfter": "743ec7f1776d881fdbd6e54df14d4b3fc4cb60fa"
+    },
+    {
+      "path": "orbit360-platform/modules/cobros.js",
+      "sourceBefore": "65aae3301eb3f0727389c6874b1f12d9f699d320",
+      "sourceAfter": "57aa6cd3425782962cd4e1fc10b5801d202957e5",
+      "servedBefore": "b7813be360a778cd199579cc3898a0179f2e3c2a",
+      "servedAfter": "b1646a91623c955e9f1faa75d61ced13f32db458"
+    }
+  ],
+  "physicalPins": [
+    {
+      "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+      "beforeBlob": "0138ba3d11b767d38a664db76e8a4d4b2c948919",
+      "gitBlobSha": "743ec7f1776d881fdbd6e54df14d4b3fc4cb60fa"
+    },
+    {
+      "path": "orbit360-platform/modules/cobros.js",
+      "beforeBlob": "b7813be360a778cd199579cc3898a0179f2e3c2a",
+      "gitBlobSha": "b1646a91623c955e9f1faa75d61ced13f32db458"
+    }
+  ],
+  "canonicalPriorOwnerRelations": [
+    {
+      "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+      "gitBlobSha": "f256d8774a61fed1564b871d94e969b4dfeef695",
+      "replaces": {
+        "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+        "priorGitBlobSha": "d9b6806958da950f7a3aff28ca8b164220f827d6",
+        "priorChangeId": "I6_6_EFFECTIVE_CANCELLATION_DIRECT_OR_OPS_20261124"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/cobros.js",
+      "gitBlobSha": "57aa6cd3425782962cd4e1fc10b5801d202957e5",
+      "replaces": {
+        "path": "orbit360-platform/modules/cobros.js",
+        "priorGitBlobSha": "65aae3301eb3f0727389c6874b1f12d9f699d320",
+        "priorChangeId": "I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126"
+      }
+    }
+  ],
+  "priorEvidence": {
+    "physicalLocal25": "8162d6594fdca63d0b14f0fde7adb38984974981",
+    "exactEquivalence": "485d2cc628b2381b30ca85a2603597014019ae36",
+    "segmentBytes": 9898,
+    "segmentSHA256": "df10697e5d7226e3db036c3e63a2f53e012e6357c5b12717a4d17a94ab0052fc",
+    "dataProjection": "original merge exact; no reconstructed candidate"
+  },
+  "newMechanismLocal": {
+    "testPassed": 11,
+    "total": 11,
+    "proof": {
+      "sha": "6ec0e050109b8e712a9253e211d8a1669a7bb460",
+      "sha256": "83ae195ee0f234a5cc9de30378c8a92a9524151fd9300b3ab8f04e5c92b254ea",
+      "match": true
+    },
+    "sourcePaths": [
+      {
+        "path": "tools/gravicentra-i6-6-frontend-preview-authority.cjs",
+        "git": "d93bada08d705c9dcd7f4ce35979a58c4e6b345e",
+        "sha256": "3801a04c601d900ac0d4bde73102943b400622ecc4b0a2a9c1650ea52f14e8f5",
+        "sha": "d93bada08d705c9dcd7f4ce35979a58c4e6b345e",
+        "match": true
+      },
+      {
+        "path": "tools/gravicentra-i6-6-focal-hosting-composition.cjs",
+        "git": "863ee6ec2d881891ca1c372250c8bb2abfd23f94",
+        "sha256": "2d04d64d4639b948e9b1d36cdb30c8412723c855b4e7ca1a429b0449a265c1dd",
+        "sha": "863ee6ec2d881891ca1c372250c8bb2abfd23f94",
+        "match": true
+      },
+      {
+        "path": "tools/gi-cobros-selective-lineage-admission.test.cjs",
+        "git": "98aed3983dca9dfc9df9d4db0efa9236d37b6d44",
+        "sha256": "5312f4f4b86f05158a25639b790c20bebc46ceece0cd23bd5cc9e05482b464b8",
+        "sha": "98aed3983dca9dfc9df9d4db0efa9236d37b6d44",
+        "match": true
+      }
+    ],
+    "originalCorrectionMustBeInstalledAndVerified": "5f8ffb659931a7102d6a9b785b13e85ac8f8fa86",
+    "preserveEarlier25": "no repeat",
+    "sourceStatus": "projection local on exact Git blobs; no native admission or build"
+  },
+  "tests": [
+    {
+      "path": "tools/gi-cobros-store-integration.test.cjs",
+      "gitBlobSha": "b10c1877b87eba6b16d276d2dc5b8cb8c61f5237"
+    },
+    {
+      "path": "tools/gi-cobros-canonical-receipt-breakdown-20261225.test.cjs",
+      "gitBlobSha": "ffd8b547ba3f55f384d75a3a677dfea2e65ca615"
+    },
+    {
+      "path": "tools/gi-cobros-selective-lineage-admission.test.cjs",
+      "gitBlobSha": "98aed3983dca9dfc9df9d4db0efa9236d37b6d44"
+    }
+  ],
+  "nativeGate": {
+    "contract": "4b57804559fa72dc695257d4492499263c86a29e",
+    "executable": "7972062cafa75f3f8d02ebf0555fc8364191aac5",
+    "path": "tools/gi-cobros-authenticated-gate.cjs",
+    "scenarioCount": 56,
+    "executed": false
+  },
+  "rollback": "E3 332999a55b189108 only if exact current preimage, before other independent promotions.",
+  "restrictions": [
+    "No ref move, no signature, no transport edit, no build or publish.",
+    "Retain Editor gen4, Request35 and R83 exact; no claims.",
+    "If Academy publishes in advance, revalidate current physical release and obtain a new authorized native binding to exact preimages; do not reuse prior receipt or claim.",
+    "No business writes except controlled approved synthetic QA fixtures defined in original contract; no backend, Firestore rules or IAM changes. Exact artifact digest preview/LIVE required."
+  ],
+  "ownerApproval": "Direction 25/12 selective functional integration only; no assertion of technical authorization or admission."
+}

@@ -3,6 +3,7 @@
 // uniquely named synthetic records and restores their business collections.
 // Does not accept legal agreements, change Auth/IAM/Rules or write LIVE APIs.
 const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
 const admin=require('firebase-admin');
 const {chromium}=require('playwright');
 const {initializeSignedQaAdmin}=require('./gravicentra-i66-signed-qa-runtime-auth.cjs');
@@ -55,15 +56,17 @@ async function findActors(){
   }
   return [carlos,paula];
 }
-function callbackPayload(role,op,id,payload){return {tenantId:TENANT,activeRole:role,operation:op,entityId:id,payload,reason:'I6.6 revisión sintética reversible de acceso transversal'}};
+function callbackPayload(role,op,id,payload,requestId){return {tenantId:TENANT,activeRole:role,operation:op,entityId:id,payload,...(requestId?{requestId}:{}),reason:'I6.6 revisión sintética reversible de acceso transversal'}};
 
 async function runActor(browser,actor){
   const token=actor.token,role=actor.role,idRoot='b4003qa_i66_'+role+'_'+suffix;
   const ids={management:idRoot+'_gestiones',business:idRoot+'_negocios',task:'b4003qa_tareas_'+role+'_'+suffix};
+  const resolutionRequestId='b4003qa_req_resolve_'+role+'_'+suffix;
+  const resolutionActivityId='b4003qa_act_res_'+crypto.createHash('sha256').update(TENANT+'|'+resolutionRequestId).digest('hex').slice(0,24);
   const created=[];let cleaned=false;
   const context=await browser.newContext({viewport:{width:1280,height:900}});
   try{
-    for(const [collection,id] of [['gestiones',ids.management],['negocios',ids.business],['tareas',ids.task]]){
+    for(const [collection,id] of [['gestiones',ids.management],['negocios',ids.business],['tareas',ids.task],['actividades',resolutionActivityId]]){
       assert.equal((await ref(collection,id).get()).exists,false,'I66_QA_TARGET_ALREADY_EXISTS_'+collection);
     }
     const page=await context.newPage();
@@ -86,7 +89,7 @@ async function runActor(browser,actor){
     // Do not click or alter the legal gate. Test server transport using
     // Firebase's already-signed actor and harmless named QA-only records.
     const call=(name,data)=>page.evaluate(async args=>Orbit.productRuntimeBrowserProvidersP0.callFunction(args.name,args.data,'us-east1'),{name,data});
-    const workflow=(op,id,payload)=>call('orbit360OpsLeadsCommandPreview',callbackPayload(role,op,id,payload));
+    const workflow=(op,id,payload,requestId)=>call('orbit360OpsLeadsCommandPreview',callbackPayload(role,op,id,payload,requestId));
     const denied=await page.evaluate(async(id)=>{
       try {await Orbit.productRuntimeBrowserProvidersP0.callFunction('orbit360OpsLeadsCommandPreview',
         {tenantId:'alianzas-soluciones',activeRole:'operativo',operation:'update_management',entityId:'real_'+id,payload:{id:'real_'+id},reason:'Denegación sintética'},'us-east1');return false;}
@@ -103,10 +106,23 @@ async function runActor(browser,actor){
     const eventId='evt_i66_qa_'+role+'_'+suffix;
     const mu=await workflow('update_management',ids.management,{id:ids.management,pais:'GT',comentarios:[{eventId,direction:'operations',texto:'Comentario sintético para Ops',tipo:'Comentario'}]});
     assert.ok(mu.ok&&mu.canonicalReadback&&mu.collaborationReadback?.actorUid===actor.uid,'I66_SIGNED_MANAGEMENT_COLLABORATION_NO_READBACK_'+role);
-    const mr=await workflow('resolve_management',ids.management,{id:ids.management,pais:'GT',resultado:'Resuelta en prueba sintética'});
+    // Preflight and register the exact side effect before the command: a
+    // committed resolution followed by a failed assertion must still restore.
+    created.push(['actividades',resolutionActivityId]);
+    const mr=await workflow('resolve_management',ids.management,{id:ids.management,pais:'GT',resultado:'Resuelta en prueba sintética'},resolutionRequestId);
     assert.ok(mr.ok&&mr.canonicalReadback,'I66_SIGNED_MANAGEMENT_RESOLVE_NO_READBACK_'+role);
+    assert.ok(mr.resolutionReadback?.verified===true&&mr.resolutionReadback.activityExists===true&&
+      mr.resolutionReadback.kind==='administrative'&&mr.resolutionReadback.policyMutationClaimed===false&&
+      mr.resolutionReadback.managementId===ids.management&&mr.resolutionReadback.actorUid===actor.uid&&
+      mr.resolutionReadback.requestId===resolutionRequestId&&mr.resolutionReadback.activityId===resolutionActivityId,
+      'I66_SIGNED_MANAGEMENT_RESOLUTION_PROOF_REQUIRED_'+role);
     persisted=(await ref('gestiones',ids.management).get()).data()||{};
     assert.equal(persisted.estado,'Resuelta','I66_MANAGEMENT_RESOLVE_NOT_PERSISTED_'+role);
+    assert.equal(persisted.resolution?.activityId,resolutionActivityId,'I66_MANAGEMENT_RESOLUTION_LINK_NOT_PERSISTED_'+role);
+    const resolvedActivity=(await ref('actividades',resolutionActivityId).get()).data()||{};
+    assert.ok(resolvedActivity.gestionId===ids.management&&resolvedActivity.operationId===resolutionRequestId&&
+      resolvedActivity.createdByUid===actor.uid&&resolvedActivity.policyMutationClaimed===false,
+      'I66_MANAGEMENT_RESOLUTION_ACTIVITY_NOT_PERSISTED_'+role);
     created.push(['negocios',ids.business]);
     const bc=await workflow('create_business',ids.business,{id:ids.business,nombre:AUDIT_NAME,tipo:'Persona',pais:'GT',moneda:'GTQ',asesorId:'b4003qa_advisor_i66',etapa:'nuevo',origen:'Plataforma',email:'',telefono:'',primaEst:0});
     assert.ok(bc.ok&&bc.canonicalReadback,'I66_SIGNED_LEAD_CREATE_NO_READBACK_'+role);
@@ -154,6 +170,8 @@ async function runActor(browser,actor){
     });
     assert.ok(session.userReady&&session.started&&session.activeUid===actor.uid,'I66_SIGNED_RELOAD_SESSION_DRIFT_'+role);
     assert.equal((await ref('gestiones',ids.management).get()).data()?.estado,'Resuelta','I66_SIGNED_RELOAD_MANAGEMENT_LOST_'+role);
+    assert.equal((await ref('gestiones',ids.management).get()).data()?.resolution?.activityId,resolutionActivityId,'I66_SIGNED_RELOAD_RESOLUTION_LOST_'+role);
+    assert.equal((await ref('actividades',resolutionActivityId).get()).data()?.gestionId,ids.management,'I66_SIGNED_RELOAD_RESOLUTION_ACTIVITY_LOST_'+role);
     assert.equal((await ref('negocios',ids.business).get()).data()?.nombre,AUDIT_NAME+' actualizada','I66_SIGNED_RELOAD_LEAD_LOST_'+role);
     assert.equal((await ref('tareas',ids.task).get()).data()?.done,true,'I66_SIGNED_RELOAD_TASK_LOST_'+role);
     console.log('I66_SIGNED_'+role.toUpperCase()+'_PREVIEW_OPS_LEADS_TASK_CREATE_UPDATE_RESOLVE_RELOAD_PASS legalGateUntouched='+login.legalOverlayPresent);
@@ -166,6 +184,8 @@ async function runActor(browser,actor){
         assert.ok(s.exists&&row.id===id&&row.tenantId===TENANT&&row.pais==='GT','I66_QA_RESTORE_TARGET_MISMATCH_'+collection);
         if(collection==='tareas')assert.ok(row.__syntheticQa===true&&row.ownerUid===actor.uid,'I66_QA_RESTORE_TASK_PROVENANCE_MISMATCH');
         else assert.ok(row.previewWrite===true&&row.previewSource==='hosting-preview-uat'&&row.createdByUid===actor.uid,'I66_QA_RESTORE_WORKFLOW_PROVENANCE_MISMATCH');
+        if(collection==='actividades')assert.ok(id===resolutionActivityId&&row.gestionId===ids.management&&
+          row.operationId===resolutionRequestId&&!row.clienteId&&!row.polizaId,'I66_QA_RESTORE_RESOLUTION_PROVENANCE_MISMATCH');
         await d.delete({exists:true});
         assert.equal((await d.get()).exists,false,'I66_QA_RESTORE_READBACK_FAILED_'+collection);
       }catch(e){failures.push(collection+':'+String(e.code||'RESTORE_FAILED'));}

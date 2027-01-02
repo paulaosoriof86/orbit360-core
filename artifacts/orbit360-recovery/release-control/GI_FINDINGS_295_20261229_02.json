@@ -1,0 +1,4534 @@
+{
+  "sourceBlob": "d34675ea45f8d2153ffd3d35a4d2775f7a36867b",
+  "stateBlob": "bd57231063198d4146c61781097932953efd0712",
+  "compositionReceipt": "edc4acb08572a30641d5fb76176bb3235033943c",
+  "method": "La disposición histórica no cambia. Una coincidencia de archivo no prueba la corrección. Las entradas de corrección pendiente reflejan el último estado explícito del registro, no una regresión demostrada. Los cierres de alcance se solapan con sus subregistros. Sin nuevos cierres LIVE.",
+  "counts": {
+    "PUBLICADO_EN_ALCANCE": 3,
+    "CODIGO_INTEGRACION_POR_ACREDITAR": 25,
+    "INTEGRADO_QA_PENDIENTE": 1,
+    "CERTIFICADO_PUBLICACION_PENDIENTE": 0,
+    "CORRECCION_PENDIENTE": 51,
+    "DEPENDENCIA": 82,
+    "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL": 132,
+    "NO_DEFECTO": 1
+  },
+  "items": [
+    {
+      "id": "MECH-HARNESS-005",
+      "block": "B2",
+      "original": "CLOSED_CURRENT_B2_PASS_ANTI_INTERRUPTION_PREFLIGHT_INSTALLED",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": ".github/workflows/gravicentra-recovery-i6-postsalida.yml",
+          "blob": "e22f546c5635cfd0612e0e38b88bbbb962de0a43",
+          "changed": false
+        },
+        {
+          "path": "tools/gravicentra-i6-5-b2-authenticated-preview.mjs",
+          "blob": "889cd4b9581ca552b0104b0e5aa8e760636d0f2a",
+          "changed": false
+        },
+        {
+          "path": "tools/gravicentra-i6-5-b2-preview-secret-iam.mjs",
+          "blob": "938a1af7f542a35966e418683b4214bebe0e7a21",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R23-PREVIEW-SECRET-IAM",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "functions/product-insurer-credentials.js",
+          "blob": "04e681fdba71ee8438429dda11ae50edf9a40c8e",
+          "changed": false
+        },
+        {
+          "path": ".github/workflows/gravicentra-recovery-i6-postsalida.yml",
+          "blob": "e22f546c5635cfd0612e0e38b88bbbb962de0a43",
+          "changed": false
+        },
+        {
+          "path": "tools/gravicentra-i6-5-b2-preview-secret-iam.mjs",
+          "blob": "938a1af7f542a35966e418683b4214bebe0e7a21",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R22-PREVIEW-CREDENTIAL-VAULT-CROSSREAD",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "functions/product-insurer-credentials.js",
+          "blob": "04e681fdba71ee8438429dda11ae50edf9a40c8e",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/product-insurer-credential-provider-p0.js",
+          "blob": "feb8e06be419d326965fc6ffa265a1e538baaa54",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-QA-22-INSURER-PROMPT-BINDING",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "tools/gravicentra-i6-5-b2-authenticated-preview.mjs",
+          "blob": "889cd4b9581ca552b0104b0e5aa8e760636d0f2a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R21-ASEGURADORAS-DEEPLINK-EDIT-LOSS",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R20-ASEGURADORAS-ASYNC-EDIT-LOSS",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-QA-20-ASEGURADORAS-HOST",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "tools/gravicentra-i6-5-b2-authenticated-preview.mjs",
+          "blob": "889cd4b9581ca552b0104b0e5aa8e760636d0f2a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R19-ACCESS-PHYSICAL-SCOPE-OMISSION",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/tenant-domain-config-client.js",
+          "blob": "6215c26fe5751cced5c8a1f5920599e48cea45da",
+          "changed": false
+        },
+        {
+          "path": "tools/gravicentra-i6-5-b2-access-config-recover.mjs",
+          "blob": "3968fc60ea949eb9ffba6196f5ecf85fe60f0537",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R18-ACCESS-CONFIG-MIGRATION-GAP",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/access-scope.js",
+          "blob": "763affc51cb6553872ffcb08ecc1af5ccd3f41ed",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/equipo.js",
+          "blob": "2c0967040526e96e60b210125545f23ee754b47b",
+          "changed": false
+        },
+        {
+          "path": "functions/tenant-domain-config.js",
+          "blob": "225014974d79cf4618f59918c3b8ee7afe12b215",
+          "changed": false
+        },
+        {
+          "path": "tools/gravicentra-i6-5-b2-access-config-recover.mjs",
+          "blob": "3968fc60ea949eb9ffba6196f5ecf85fe60f0537",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R17-RENEWAL_VEHICLE_CONTINUITY",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/issuance-workflow-v1201.js",
+          "blob": "918021ebc6e1ba55a0d14b0c187f31e8ad74bd40",
+          "changed": true
+        },
+        {
+          "path": "tools/gravicentra-i6-5-b2-authenticated-preview.mjs",
+          "blob": "889cd4b9581ca552b0104b0e5aa8e760636d0f2a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R16-RECEIPT_PLAN_EDIT_DISCOVERABILITY",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_20260925_R3",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "blob": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R15-DUPLICATE_VEHICLE_ACTIONS",
+      "block": "B2",
+      "original": "CLOSED_PASS_R3_VISUAL_STILL_CLEAN",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R14-ACCESS-MATRIX-HYDRATION",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/tenant-domain-config-client.js",
+          "blob": "6215c26fe5751cced5c8a1f5920599e48cea45da",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/access-scope.js",
+          "blob": "763affc51cb6553872ffcb08ecc1af5ccd3f41ed",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/router.js",
+          "blob": "9202937311b58664917e2ee423a56a8f5c052c8a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "MECH-WF-004",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": ".github/workflows/gravicentra-recovery-i6-postsalida.yml",
+          "blob": "e22f546c5635cfd0612e0e38b88bbbb962de0a43",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "MECH-PREVIEW-003",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": ".github/workflows/gravicentra-recovery-i6-postsalida.yml",
+          "blob": "e22f546c5635cfd0612e0e38b88bbbb962de0a43",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "MECH-OBS-002",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": ".github/workflows/gravicentra-recovery-i6-postsalida.yml",
+          "blob": "e22f546c5635cfd0612e0e38b88bbbb962de0a43",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "MECH-COMP-001",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "tools/gravicentra-i6-control-plane-guard-v1.mjs",
+          "blob": "8aec071675c3b03824c4da1c791a750fec87da6d",
+          "changed": false
+        },
+        {
+          "path": "artifacts/orbit360-recovery/release-control/I6_CANONICAL_ACCUMULATIVE_COMPOSITION_LOCK_20260924.json",
+          "blob": "33bf80768cb6cb311f2975d282a5f50935f680aa",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B1-EMAIL-DELIVERY-001",
+      "block": "B1_CARRY_FORWARD",
+      "original": "OPEN_DEFERRED_NON_BLOCKING_CURRENT_B2",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "DASHBOARD-INICIO-001",
+      "block": "B2_B3_CARRY_FORWARD",
+      "original": "CLOSED_PASS_BY_B3_008_EXACT_REALITY_AND_PAULA_VISUAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H01",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-H02",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_20260924_R2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H03",
+      "block": "B2",
+      "original": "SOURCE_CONTRACT_PASS_PENDING_PAULA_SPOTCHECK",
+      "category": "DEPENDENCIA",
+      "reason": "Runtime records with distinct values and legacy missing values; write/readback stays distinct.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-H04",
+      "block": "B2",
+      "original": "PAULA_HUMAN_DURABILITY_PASS_20260924_R2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H05",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H06",
+      "block": "B2",
+      "original": "PAULA_HUMAN_SAME_VEHICLE_EDIT_PASS_20260924_R2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H07",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H08",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H09",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H10",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H11",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H12",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_20260925_R3",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-H13",
+      "block": "B2",
+      "original": "AUTHENTICATED_VISUAL_FAMILY_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Own visual audit desktop/mobile across Cliente360, Aseguradoras, Policy, Vehicle, Receipt, Academia; new Paula review afterward.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-001",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cobros.js",
+          "blob": "57aa6cd3425782962cd4e1fc10b5801d202957e5",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/cobros-cartera-i65-closure-bridge.js",
+          "blob": "a20facb46713ab859754b3fc0d011cf0cfdfc365",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/queries.js",
+          "blob": "b77b65f86ef6ac2ab6dc157fdbc9ad5e34dbcdcc",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B3-002",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-003",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-004",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-005",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-006",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-007",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-008",
+      "block": "B3",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-001",
+      "block": "B4",
+      "original": "CLOSED_PASS_MACHINE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-002",
+      "block": "B4",
+      "original": "CLOSED_PASS_MACHINE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-003",
+      "block": "B4",
+      "original": "CLOSED_PASS",
+      "category": "PUBLICADO_EN_ALCANCE",
+      "reason": "Cierre acotado B4-003, candidata 42 y cuatro P0 funcionales. No acredita todos los subhallazgos.",
+      "proof": "artifacts/orbit360-recovery/release-control/I6_5_B4_003_CURRENT42_FINAL_LIVE_CLOSEOUT_20261107.json",
+      "owners": []
+    },
+    {
+      "id": "B4-004",
+      "block": "B4",
+      "original": "CLOSED_PASS",
+      "category": "PUBLICADO_EN_ALCANCE",
+      "reason": "Cronograma y captura focal. Siniestros quedó diferido.",
+      "proof": "artifacts/orbit360-recovery/release-control/I6_5_B4_004_FINAL_GATE_SEAL_20261107.json",
+      "owners": []
+    },
+    {
+      "id": "B4-005",
+      "block": "B4",
+      "original": "CLOSED_PASS_SCOPED_WITH_EXPLICIT_NONBLOCKING_R1509_CARRY",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-006",
+      "block": "B4",
+      "original": "CLOSED_PASS_SCOPED_TO_EXPLICIT_OWNER_VISUAL_ACCEPTANCE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-007",
+      "block": "B4",
+      "original": "NOT_STARTED",
+      "category": "PUBLICADO_EN_ALCANCE",
+      "reason": "Despliegue 218/218, sin certificación de la matriz total de roles. El estado posterior prevalece sobre NOT_STARTED.",
+      "proof": "orbit360-recovery-state-v1.json#b4007OperationalClosureOwnerCorrection20261110",
+      "owners": []
+    },
+    {
+      "id": "POST-001",
+      "block": "POSTPRODUCTION_FROZEN",
+      "original": "FROZEN_DEFERRED_AFTER_PRODUCTION",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "POST-002",
+      "block": "POSTPRODUCTION_FROZEN",
+      "original": "FROZEN_DEFERRED_AFTER_PRODUCTION",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "POST-003",
+      "block": "POSTPRODUCTION_FROZEN",
+      "original": "FROZEN_DEFERRED_AFTER_PRODUCTION",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "POST-004",
+      "block": "POSTPRODUCTION_FROZEN",
+      "original": "FROZEN_DEFERRED_AFTER_PRODUCTION",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "POST-005",
+      "block": "POSTPRODUCTION_FROZEN",
+      "original": "FROZEN_DEFERRED_AFTER_PRODUCTION",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "POST-006",
+      "block": "POSTPRODUCTION_FROZEN",
+      "original": "FROZEN_DEFERRED_AFTER_PRODUCTION",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "POST-007",
+      "block": "POSTPRODUCTION_FROZEN",
+      "original": "FROZEN_DEFERRED_AFTER_PRODUCTION",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R24-POLICY-PAYMENT-VISUAL-HIERARCHY-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R25-POLICY-CALENDAR-Q006-TOLERANCE-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R26-VEHICLE-EDITOR-PREFILL-DESTRUCTIVE-WRITE-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R27-POLICY-VEHICLE-RENEWAL-PHYSICAL-ID-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/issuance-workflow-v1201.js",
+          "blob": "918021ebc6e1ba55a0d14b0c187f31e8ad74bd40",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R28-VEHICLE-IDENTITY-CANDIDATE-DEDUP-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R29-LITERAL-INVALID-VEHICLE-VALUE-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R30-RECEIPTS-FALSE-ZERO-HYDRATION-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "blob": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R31-RECEIPT-PROVENANCE-OPERATIONAL-UI-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "blob": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R32-INSURER-LOGO-FILE-UPLOAD-R3",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "functions/tenant-branding.js",
+          "blob": "d3c3dcd191951f91a40eb17b7cc560dc535a2a3c",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-001-POLICY-PREMIUM-HIERARCHY",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/base.css",
+          "blob": "608ef0709144ffcbe748a7bd04e1bd16744def65",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-002-POLICY-SCHEDULE-ROUNDING-TOLERANCE",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-003-VEHICLE-EDITOR-READWRITE-SCHEMA",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-004-POLICY-VEHICLE-VERSIONED-RELATIONSHIP",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/issuance-workflow-v1201.js",
+          "blob": "918021ebc6e1ba55a0d14b0c187f31e8ad74bd40",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-005-VEHICLE-CANDIDATE-IDENTITY-DEDUP",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-006-RECEIPT-HYDRATION-FALSE-ZERO",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "blob": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/product-hydration-required-optional-p0.js",
+          "blob": "f2f42ef536b00b89c7198710a20aadb633a7eb29",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-007-RECEIPT-PROVENANCE-PRESENTATION",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "blob": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-008-INSURER-LOGO-FILE-UPLOAD",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-009-ACADEMIA-HUMAN-PASS",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_20260925_R3",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/academia.js",
+          "blob": "4d48ee3edbc6afc4163bf6365a80bbcb680b1852",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/academia-product-catalog-p0.js",
+          "blob": "c4974b8734dbe384d4fe4b53394d015ec24e36da",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-010-RECEIPT-PLAN-EDIT-HUMAN-PASS",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_20260925_R3",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+          "blob": "108e1787d725a7a0dc2bbde3293c5eb61d04fe52",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R3-011-DUPLICATE-VEHICLE-BUTTONS-STILL-CLOSED",
+      "block": "B2",
+      "original": "CLOSED_PASS_R3_VISUAL_STILL_CLEAN",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R33-ASESOR-COMPARATIVO-AUTHORITY-R4",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R34-ASESOR-OPS-FALSE-SUCCESS-R4",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R35-VEHICLE-HISTORY-PROJECTION-R4",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R36-POLICY-VEHICLE-ROLE-VERSION-CONTEXT-R4",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R37-INSURER-LOGO-PREVIEW-ISOLATION-TRUTH-R4",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R38-RECEIPTS-HYDRATION-R4",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-REPORTED-PAYMENT-PRESENTATION-R4",
+      "block": "B2",
+      "original": "CLOSED_PASS_BY_EXISTING_B3_004_AND_B3_008_EVIDENCE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R38-FIREBASE-STORAGE-ASSET-BUCKET-MISSING",
+      "block": null,
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R39-ISSUANCE-MANAGEMENT-DURABLE-CONTRACT",
+      "block": null,
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R40-PREVIEW-ASSET-CLEANUP-PROOF",
+      "block": null,
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R41-VEHICLE-HISTORY-PROJECTION-INCOMPLETE-R5",
+      "block": "B2",
+      "original": "SOURCE_REFIXED_R7_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Oscar vehicle view shows resolved current identity once; versioned records under history; ambiguous incomplete rows clearly separated; zero merge/delete writes.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R42-POLICY-FROM-VEHICLE-PHYSICAL-VERSION-CONTEXT-R5",
+      "block": "B2",
+      "original": "SOURCE_FIXED_PENDING_EXACT_PREVIEW_DISCRIMINANTS",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Open from exact vehicle preserves vehicleId context and same physical policy ID; receipt section corresponds to that exact version; sibling versions are distinguishable.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R43-INDIVIDUAL-RECEIPT-EDIT-MISSING-R5",
+      "block": "B2",
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Authorized role can edit one eligible receipt and reload same receipt; sibling receipts unchanged; paid evidence protected; portfolio row stays synchronized.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R44-COBROS-PROJECTION-MISSES-REPORTED-PAYMENTS-R5",
+      "block": "B2",
+      "original": "SOURCE_REFIXED_R7_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Same client shows reported-payment evidence in Cobros; zero fabricated confirmed cobros; validation/apply actions remain explicit.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R45-INSURER-REAL-LOGO-SAVE-BLOCKED-BY-PREVIEW-BOUNDARY-R5",
+      "block": "B2",
+      "original": "EXPECTED_NOT_PRODUCT_DEFECT",
+      "category": "NO_DEFECTO",
+      "reason": "Límite de Preview protegido.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R46-TEAM-RESET-INVITATION-DELIVERY-STILL-UNRESOLVED-R5",
+      "block": "B2",
+      "original": "UNRESOLVED_DELIVERY_DEBT_DO_NOT_DECLARE_PASS",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Controlled non-production mailbox receives invitation/reset link and completes flow, or transactional email owner/configuration provides explicit delivery receipt.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R47-VEHICLE-CURRENT-VS-HISTORY-PROJECTION-R6",
+      "block": "B2",
+      "original": "SOURCE_REFIXED_R7_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R48-SINGLE-ACTIVE-RECEIPT-CALENDAR-R6",
+      "block": "B2",
+      "original": "SOURCE_REFIXED_R7_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R49-POLICY-STATE-VIGENCY-ORDERING-R6",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_R7_REVIEWED_CLIENT",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R50-OPERATIONAL-LANGUAGE-LINEAGE-LEAK-R6",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_R7_REVIEWED_SURFACES",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R51-VISUAL-HIERARCHY-SECTION-LABELS-R6",
+      "block": "B2",
+      "original": "SOURCE_REFIXED_R7_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R52-INSURER-LOGO-HUMAN-SYNTHETIC-FIXTURE-R6",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_R7_ISOLATED_FIXTURE_ONLY",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R53-SIDEBAR-SCROLL-NAVIGATION-R6",
+      "block": "B2",
+      "original": "SOURCE_OPTIMIZED_R7_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-PAYMENT-CONFIRMED-NOT-CONCILIATED-R6",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-INFERRED-PAYMENT-EFFECTIVE-DATE-R6",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-INVOICE-APPLICATION-SEPARATE-DATES-R6",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-REPORTED-PAYMENT-HISTORICAL-AUDIT-R6",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-SURCHARGE-ISSUANCE-RULE-CONFIG-R6",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-DASHBOARD-REALITY-RECONCILIATION-R6",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-CARRY-RENEWAL-SINGLE-OWNER-R6",
+      "block": "B4",
+      "original": "ACTIVE_IN_B4_003_SOURCE_FIX",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-CARRY-PORTAL-IMPORT-EMAIL-TRACEABILITY-R6",
+      "block": "B4",
+      "original": "FROZEN_CARRY_FORWARD_B4",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R54-PERFORMANCE-SLOW-NAVIGATION-PAGE-FREEZE-R7",
+      "block": "B2",
+      "original": "SOURCE_OPTIMIZED_PENDING_EXACT_RUNTIME_PERFORMANCE_PROOF",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R55-CLIENT-KPI-HYDRATION-FLICKER-R7",
+      "block": "B2",
+      "original": "SOURCE_REFIXED_R7G_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R56-POLICY-DETAIL-RECEIPT-PROJECTION-BYPASS-R7",
+      "block": "B2",
+      "original": "SOURCE_FIXED_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R57-RECEIPT-FILTER-NONCURRENT-POLICIES-R7",
+      "block": "B2",
+      "original": "SOURCE_FIXED_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R58-COBROS-REPORTED-PAYMENT-PRESENTATION-SPLIT-R7",
+      "block": "B2",
+      "original": "SOURCE_FIXED_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R59-VEHICLE-SAME-PLATE-SPLIT-BY-LINEAGE-R7",
+      "block": "B2",
+      "original": "SOURCE_FIXED_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R60-POLICY-PAYMENT-HIERARCHY-STILL-INSUFFICIENT-R7",
+      "block": "B2",
+      "original": "SOURCE_FIXED_PENDING_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R61-INSURER-LOGO-PENDING-FILE-ASYNC-RERENDER-R7",
+      "block": "B2",
+      "original": "EXACT_AUTHENTICATED_PREVIEW_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact new immutable Preview: select logo on synthetic insurer -> wait across knowledge hydration window -> save -> Storage/Firestore HTTPS asset readback -> reload same logo -> credential regression -> cleanup.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R62-RENEWAL-OPS-MANAGEMENT-DURABILITY-R8",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-OSCAR-RECEIPT-PAYMENT-LINEAGE-R8",
+      "block": "B3",
+      "original": "OPEN_B3_PENDING_READONLY_PRESERVATION_PROOF",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit evidence-backed disposition required; item may not disappear from continuity tracking.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R63-RENEWAL-WORKFLOW-SEMANTIC-CONTRACT-R9",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R63-RENEWAL-ACTION-SEMANTICS-R9",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R64-RENEWALS-DUAL-PASS-VISUAL-AUTHORITY-R10",
+      "block": "B2",
+      "original": "PAULA_VISUAL_SINGLE_PASS_OBSERVED_PENDING_FINAL_DISPOSITION",
+      "category": "DEPENDENCIA",
+      "reason": "Fresh Preview entry to Renovaciones remains visually stable and role-specific actions do not swap after first paint.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R65-OPS-LEADS-AUTH-E2E-COVERAGE-GAP-R11",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R66-PREVIEW-UAT-WRITE-CAPABILITY-R12",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R67-OPS-MANAGEMENT-COUNTRY-RELOAD-R13",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R68-RENEWAL-PROPOSALS-PREMATURE-CREATE-R13",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R69-DIRECT-RENEWAL-RECEIPTS-PREMIUM-R13",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R70-FIRM-RENEWAL-SUPPORT-R13",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R71-OPS-CHECKLIST-FEEDBACK-MODAL-R13",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R72-ADVISOR-WRITE-ACTIVE-ROLE-DESYNC-R14",
+      "block": "B2",
+      "original": "CLOSED_BY_B2_FORMAL_SEAL",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R73-MOBILE-TENANT-BRANDING-HIDDEN-R15",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_EXACT_PREVIEW_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R74-CLIENT360-MOBILE-SEARCH-HIDDEN-R15",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_EXACT_PREVIEW_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R75-CLIENT360-RENEWALS-MOBILE-OVERFLOW-R15",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_EXACT_PREVIEW_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R76-MANAGEMENT-CREATE-SURFACE-DIVERGENCE-R15",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_EXACT_PREVIEW_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R77-MANAGEMENT-ATTACHMENT-METADATA-ONLY-R15",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_CLEANUP_PENDING",
+      "category": "DEPENDENCIA",
+      "reason": "Attached support is durably stored in the approved documentary repository, linked by metadata/provenance to the gestion, opens after reload, and does not expose a false upload success.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R78-MANAGEMENT-DELETE-ACTION-MISSING-R15",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_EXACT_PREVIEW_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R79-POLICY-RENEW-ENTRYPOINT-MISSING-45D-R15",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_EXACT_PREVIEW_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R80-POLICY-VEHICLE-CANDIDATE-RAW-DUPLICATES-R15",
+      "block": "B2",
+      "original": "PAULA_VISUAL_PASS_EXACT_PREVIEW_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R81-CLIENT-DOCUMENTARY-IMPORT-FALSE-PERSISTENCE-R15",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_CLEANUP_PENDING",
+      "category": "DEPENDENCIA",
+      "reason": "Client document upload stores the raw file in the approved documentary repository (Drive), records durable link/provenance in the client expediente, survives reload, and remains distinct from data extraction proposals.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R82-CROSS-MODULE-DELETE-ACTION-R15A",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_PENDING_FINAL_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Eliminar visible/operable según permiso en todos los módulos administrables; persistencia tras reload; registros dependientes fail-closed o soft-delete sin huérfanos; actor/motivo/fecha conservados.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R83-DRIVE-DOWNLOAD-NOOP-R15B",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R84-DRIVE-PER-USER-OAUTH-NOT-PRODUCTIVE-R16",
+      "block": "B2",
+      "original": "PERSISTENT_READ_DOWNLOAD_SCOPE_PASS_SYNTHETIC_UPLOAD_READBACK_PENDING",
+      "category": "DEPENDENCIA",
+      "reason": "one-time tenant bootstrap succeeds and readback persists; fresh user browser has zero Google consent/account selection; authorized client document read/download/upload works by active role/scope; cross-scope access denied; no Drive token in browser storage; Preview synthetic isolation preserved; audit receipt present; cleanup synthetic fixture",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R85-DRIVE-BOOTSTRAP-FIREBASE-AUTH-NO-OFFLINE-REFRESH-R17",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R86-DRIVE-OAUTH-CLIENT-RUNTIME-CONFIG-UNAVAILABLE-R18",
+      "block": "B2",
+      "original": "EXACT_PREVIEW_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R87-DRIVE-OAUTH-PREVIEW-ORIGIN-MISMATCH-R19",
+      "block": null,
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R88-AUTH-RESTORE-BLOCKS-ON-FULL-HYDRATION-R19",
+      "block": null,
+      "original": "RUNTIME_AND_PAULA_STARTUP_PASS_20260928",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R89-OPS-LEADS-PENDING-OVERLAY-PREMATURE-RECONCILIATION-R20",
+      "block": "B2",
+      "original": "EXACT_AUTHENTICATED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        },
+        {
+          "path": "tools/gravicentra-i6-5-b2-authenticated-preview.mjs",
+          "blob": "889cd4b9581ca552b0104b0e5aa8e760636d0f2a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R90-ROUTE-DEFERRED-WORKFLOW-DEPENDENCY-R20B",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R91-RENEWAL-FIRM-SUPPORT-NO-CANONICAL-DRIVE-UPLOAD-R21",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_PENDING_FINAL_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "New exact Preview: synthetic B2 firm-support upload/readback, management attachment linkage, direct renewal idempotence and reload.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R92-RENEWAL-TARIFF-COSTS-NOT-AUTO-DERIVED-R21",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_PENDING_FINAL_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "New exact Preview: validated tariff fixture calculates configured costs; missing/unvalidated tariff remains fail-closed without invented charge.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R93-RENEWAL-ISSUANCE-MODAL-CRASH-SEMANTIC-VISUAL-R21",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_PENDING_FINAL_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "New exact Preview: modal opens without page/console errors, button creates one internal canonical issuance management, no false email behavior, canonical visual family.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R94-PREVIEW-DOCUMENT-UPLOAD-GUARD-MISLEADING-UX-R21",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_PENDING_FINAL_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "New exact Preview: real client shows explicit protected message without false failure; synthetic B2 upload appears and succeeds after tenant provider probe.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R95-CLIENT-DRIVE-LEGACY-VS-CANONICAL-SEMANTICS-R21",
+      "block": "B2",
+      "original": "MACHINE_RUNTIME_PASS_PENDING_FINAL_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "New exact Preview: clients with and without legacy driveLink show unambiguous copy; provider-managed documents do not require manual folder URL.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B2-R96-ACCESS-MATRIX-PREVIEW-SERVER-READBACK-R22",
+      "block": "B2",
+      "original": "HUMAN_PASS_CLOSED_B2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/equipo.js",
+          "blob": "2c0967040526e96e60b210125545f23ee754b47b",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/tenant-domain-config-client.js",
+          "blob": "6215c26fe5751cced5c8a1f5920599e48cea45da",
+          "changed": false
+        },
+        {
+          "path": "functions/tenant-domain-config.js",
+          "blob": "225014974d79cf4618f59918c3b8ee7afe12b215",
+          "changed": false
+        },
+        {
+          "path": ".github/workflows/gravicentra-recovery-i6-postsalida.yml",
+          "blob": "e22f546c5635cfd0612e0e38b88bbbb962de0a43",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R97-DIRECTION-DOCUMENT-AUTHORIZATION-R22",
+      "block": "B2",
+      "original": "HUMAN_PASS_CLOSED_B2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "functions/document-drive-domain.js",
+          "blob": "00487975510fe69a7470ead382d0dabf5beb595e",
+          "changed": true
+        },
+        {
+          "path": "functions/product-operational-domain.js",
+          "blob": "6350032250f80bd9d4617a14e899d116cef809d1",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
+          "blob": "5dee5f0445f9e43ea894273c2487e8e3d398f162",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R98-OPS-SYNTHETIC-HUMAN-UPLOAD-SURFACE-R22",
+      "block": "B2",
+      "original": "HUMAN_PASS_CLOSED_B2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "functions/document-drive-domain.js",
+          "blob": "00487975510fe69a7470ead382d0dabf5beb595e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
+          "blob": "5dee5f0445f9e43ea894273c2487e8e3d398f162",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R99-OPS-MOBILE-CREATE-OVERFLOW-R22",
+      "block": "B2",
+      "original": "HUMAN_PASS_CLOSED_B2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/base.css",
+          "blob": "608ef0709144ffcbe748a7bd04e1bd16744def65",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R100-TEAM-DELETE-MOBILE-FOOTER-COMPOSITION-R22",
+      "block": "B2",
+      "original": "HUMAN_PASS_CLOSED_B2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/equipo.js",
+          "blob": "2c0967040526e96e60b210125545f23ee754b47b",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/equipo-onboarding-v20260804-bridge.js",
+          "blob": "7b0e5cee941f8289a32fc53d2081f1a381fb6974",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/styles/base.css",
+          "blob": "608ef0709144ffcbe748a7bd04e1bd16744def65",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B2-R101-USER-EDIT-HUMAN-PERSISTENCE-FIXTURE-R22",
+      "block": "B2",
+      "original": "HUMAN_PASS_CLOSED_B2",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/equipo.js",
+          "blob": "2c0967040526e96e60b210125545f23ee754b47b",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B2-R102-INSURER-LOGO-HUMAN-PERSISTENCE-FIXTURE-R22",
+      "block": "B2",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "functions/product-operational-domain.js",
+          "blob": "6350032250f80bd9d4617a14e899d116cef809d1",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B3-CARRY-RECEIPT-CALENDAR-LINEAGE-20260929",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "schedule count/total/provenance invariants",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B3-CARRY-VEHICLE-CANONICAL-IDENTITY-20260929",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "deterministic identity without unsafe merge",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B3-CARRY-OPS-CATALOG-ADMIN-20260929",
+      "block": "B3",
+      "original": "R16_SOURCE_CONVERGED_PENDING_MACHINE_PROOF_AND_LATER_GATE_DISPOSITION",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. CRUD/readback/reload",
+      "proof": null,
+      "owners": [
+        {
+          "path": "functions/tenant-domain-config.js",
+          "blob": "225014974d79cf4618f59918c3b8ee7afe12b215",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/configuracion.js",
+          "blob": "868d4eaa4c0072b892dae2441e45242d1f8e722e",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B3-CARRY-RENEWAL-COMPARATIVE-ENGINE-20260929",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "official-source lineage + canonical engine runtime",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renewals-v1200-operational-bridge.js",
+          "blob": "8395b86246cf9bd77523da0059a6e5318e0cfc80",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B3-CARRY-INSURER-TARIFF-KNOWLEDGE-20260929",
+      "block": "B3",
+      "original": "R16_SOURCE_CONVERGED_PENDING_MACHINE_PROOF_AND_LATER_GATE_DISPOSITION",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. source lineage + runtime/import proof",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/aseguradoras-knowledge-p09.js",
+          "blob": "a3fb42548450f5b5a2137b4ec8fa67e28fe9700c",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B3-CARRY-OPS-HYDRATION-EMPTY-FLASH-20260929",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Refresh Ops with existing records; distinguish loading vs true empty; records appear without retry/data mutation.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/product-hydration-required-optional-p0.js",
+          "blob": "f2f42ef536b00b89c7198710a20aadb633a7eb29",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B3-CARRY-PAYMENT-STATUS-LABEL-CONSISTENCY-20260929",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Same record state renders consistently in list/detail/KPI and maps to one server-owned state transition contract.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-RECEIPT-EDIT-GATE-AFFORDANCE-20260929",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Action availability exactly matches backend write gate when payment evidence exists.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B3-CARRY-COBROS-HEADER-MICROCOPY-20260929",
+      "block": "B3",
+      "original": "OPEN_B3_CARRY_FORWARD",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Desktop/mobile visual spotcheck with no text collision or hierarchy regression.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-003-R11-01-CANCELATION-ROW-DETAIL",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview authenticated visible-row click opens the cancellation detail and Paula visual retest passes.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cancelaciones.js",
+          "blob": "c206f79a47b8aa8684dc0cf50756f3720166bdbe",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-02-CANCELATION-CLIENT-POLICY-CONTEXT",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R13_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cancelaciones.js",
+          "blob": "c206f79a47b8aa8684dc0cf50756f3720166bdbe",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-03-CLIENT360-LEFT-TAB-NAV",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R13_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-04-RENEWABILITY-FAIL-CLOSED",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Only explicit renovable=true enters Renewals; unknown/no stay out; editor exposes tri-state and Paula visual confirms.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/renewals-v1200-operational-bridge.js",
+          "blob": "8395b86246cf9bd77523da0059a6e5318e0cfc80",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-05-POLICY-EDITOR-TAXONOMY-PRESERVATION",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview editor preserves existing source ramo/product even when absent from current catalog and no save can silently reclassify.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-06-QUALITY-COUNTRY-SCOPE",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R13_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-07-QUALITY-PERFORMANCE",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-08-CANCELATION-RATIO-SEMANTICS",
+      "block": "B4",
+      "original": "VISUAL_EVIDENCE_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cancelaciones.js",
+          "blob": "c206f79a47b8aa8684dc0cf50756f3720166bdbe",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-09-POLICY-PREMIUM-CALENDAR-MISMATCH",
+      "block": "B4",
+      "original": "CARRY_FORWARD_NON_BLOCKING_BY_PAULA_R20",
+      "category": "DEPENDENCIA",
+      "reason": "Identify authoritative source/lineage and reconcile or explicitly quarantine mismatch; no inferred rewrite; sum of active schedule must reconcile to contractual total within approved tolerance.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-10-INSURER-KNOWLEDGE-INGESTION-CONTRACT",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Preview demonstrates each supported document class upload/import path, durable source/provenance, normalized insurer+country+ramo+product+plan+version scope, and fail-closed enablement.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/importa.js",
+          "blob": "888aa5030af37b18f914aeb91c54a7a2f84ee1a2",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/aseguradoras-knowledge-runtime-p09.js",
+          "blob": "8b8703856a36d05e827c73f255499d1b1456fdd7",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-11-INSURER-KNOWLEDGE-KPI-COUNTERS",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Counters and visible source list derive from one explained canonical scope and agree, or labels are changed to reflect their actual distinct semantics.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/aseguradoras-knowledge-panel-p09f.js",
+          "blob": "38b75e8203ceb43f494dec2b26867c9f82079d7d",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-12-ROLE-AWARE-AI-KNOWLEDGE",
+      "block": "B4",
+      "original": "CARRY_FORWARD_PRELIVE_ROLE_AWARE_RAG_CONTRACT_REQUIRED",
+      "category": "DEPENDENCIA",
+      "reason": "Role-aware retrieval contract proves authorization, provenance/citations, no credential leakage, no cross-scope access, and source-backed answers from canonical knowledge.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/ia.js",
+          "blob": "7ddd7effd8ffba2740388b8381dbc418bc4c709a",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/ia.js",
+          "blob": "711f906a9f88155495915dc336b8f6403b6873c7",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/knowledge-binding-gate-p08.js",
+          "blob": "c6e9a3b7909991292f08e1cbc71af067774bea59",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-13-MULTIPRODUCT-INSURER-KNOWLEDGE",
+      "block": "B4",
+      "original": "R16_SOURCE_CONVERGED_PENDING_MACHINE_PROOF_AND_LATER_GATE_DISPOSITION",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Multiproduct schema/roadmap remains visible; supported products have source-backed normalized fields; unsupported products remain explicit Pendiente de fuente with no invented calculations.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/quote-authority-contract-v1.js",
+          "blob": "7fb49d51476f21456540b0b7a178e82675231562",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/cotizacion-esquema-aseguradora-p0.js",
+          "blob": "15d19b407769b2b94ac8ec1dcc952ccf71bec1ec",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-14-INSURER-TARIFF-SOURCE-BACKLOG",
+      "block": "B4",
+      "original": "R16_SOURCE_CONVERGED_PENDING_MACHINE_PROOF_AND_LATER_GATE_DISPOSITION",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Maintain explicit insurer×product source backlog with source status/last review/version; no pending source may silently become authoritative.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R11-15-COTCOMP-CROSSPROJECT-HANDOFF",
+      "block": "B4",
+      "original": "CONTRACT_FROZEN_HANDOFF_REQUIRED_BEFORE_REAL_TRANSPORT",
+      "category": "DEPENDENCIA",
+      "reason": "Receiving project records the contract version and constraints; real Manifest/Quote/Proposal/Selection transport remains fail-closed until separately authorized and LAB-proven.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-003-R11A-QA-01-VISIBLE-ROW-DISCRIMINANT",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview clicks the visible cancellation row and passes; source static contract continues to enforce policy-id fallback.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "tools/gravicentra-i6-5-b4-003-preview-proof.mjs",
+          "blob": "9486e0b5038b68b72e8fa9968428cec96694a092",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-01-CANCEL-COUNTRY-FILTER-PERFORMANCE",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cancelaciones.js",
+          "blob": "c206f79a47b8aa8684dc0cf50756f3720166bdbe",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-02-CANCEL-NONCLIENT-DEEPLINK",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Every intentionally interactive datum opens its canonical target; non-interactive cells do not imply clickability.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cancelaciones.js",
+          "blob": "c206f79a47b8aa8684dc0cf50756f3720166bdbe",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-03-CANCEL-COUNTRY-IDENTITY-INTEGRITY",
+      "block": "B4",
+      "original": "VISUAL_EVIDENCE_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cancelaciones.js",
+          "blob": "c206f79a47b8aa8684dc0cf50756f3720166bdbe",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-04-RENEWALS-ZERO-REGRESSION",
+      "block": "B4",
+      "original": "VISUAL_EVIDENCE_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/renewals-v1200-operational-bridge.js",
+          "blob": "8395b86246cf9bd77523da0059a6e5318e0cfc80",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/renewals-v1201-issued-filter.js",
+          "blob": "ae1df0174121c965f610407ae723094e833ebeaf",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-05-POLICIES-ROUTE-LATENCY-FREEZE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Authenticated route and first usable render meet performance budget without browser unresponsive dialog.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/router.js",
+          "blob": "9202937311b58664917e2ee423a56a8f5c052c8a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-06-POLICY-SEARCH-FREEZE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Search is bounded/indexed/debounced and remains interactive over full corpus; no full render/scan per keystroke.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-07-POLICY-DETAIL-HYDRATION-LATENCY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Direct policy detail navigation is deterministic, preserves context and has no full-page stall.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/router.js",
+          "blob": "9202937311b58664917e2ee423a56a8f5c052c8a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-08-REFRESH-CLIENT-FLICKER",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "No destructive intermediate projection; loading state preserves stable relations until hydration is coherent.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/router.js",
+          "blob": "9202937311b58664917e2ee423a56a8f5c052c8a",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-09-POLICY-LIST-VISUAL-REGRESSION",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Recover latest approved visual lineage and prove structure/density/hierarchy/labels/responsive match; no redesign from memory.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R13-10-INSURER-DRIVE-E2E-UPLOAD",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Controlled disposable file proves Drive readback, exact insurer/source provenance, reload persistence, fail-closed downstream enablement and cleanup/rollback.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/importa.js",
+          "blob": "888aa5030af37b18f914aeb91c54a7a2f84ee1a2",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R14-01-RENEWALS-FIRST-PAINT-READINESS",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_CAUSAL_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview first paint shows stable loading until authoritative renewal dependencies are ready, then one coherent populated render.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/router.js",
+          "blob": "9202937311b58664917e2ee423a56a8f5c052c8a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R14-02-RENEWALS-EXPIRED-OUTCOME-CONTINUITY",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_20261010_ROOT_CAUSE_FIXED_PENDING_NEW_PREVIEW",
+      "category": "DEPENDENCIA",
+      "reason": "Explicit YES expired unresolved policies remain in Vencidas; UNKNOWN stays fail-closed and visible as validation debt only.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/renewals-v1200-operational-bridge.js",
+          "blob": "8395b86246cf9bd77523da0059a6e5318e0cfc80",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R14-03-POLICY-EXPIRY-KPI-SEMANTICS",
+      "block": "B4",
+      "original": "VISUAL_EVIDENCE_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R14-04-CLIENT360-LIST-AUTHORITY",
+      "block": "B4",
+      "original": "VISUAL_EVIDENCE_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R14-05-QUALITY-VISUAL-GRAMMAR-COMPLETENESS",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R14-06-INSURER-IMPORT-STEP-TRUTHFULNESS",
+      "block": "B4",
+      "original": "VISUAL_EVIDENCE_PASS_R15_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/importa.js",
+          "blob": "888aa5030af37b18f914aeb91c54a7a2f84ee1a2",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R14-07-ASSIGNABLE-ADVISOR-ROSTER-PARITY",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R17_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/router.js",
+          "blob": "9202937311b58664917e2ee423a56a8f5c052c8a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-01-OPS-LEADS-NEW-PROSPECT-CATALOGS",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Use one tenant-durable catalog owner for new/edit flows; Dirección/Admin administer catalogs in Configuración; country-aware ramo/product where applicable; no hardcoded defaults as business truth.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/config.js",
+          "blob": "5245748330e410a1acf5749955f908aff30fcdcd",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/configuracion.js",
+          "blob": "868d4eaa4c0072b892dae2441e45242d1f8e722e",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/tenant-domain-config-client.js",
+          "blob": "6215c26fe5751cced5c8a1f5920599e48cea45da",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-02-QUALITY-CLIENT-COMPLETION-DURABILITY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Use durable awaited update with server readback, audit/motivo, rerender only from confirmed state, and prove reload persistence.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-03-QUALITY-GEO-CATALOG-COMPLETENESS",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R17_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/config.js",
+          "blob": "5245748330e410a1acf5749955f908aff30fcdcd",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-04-QUALITY-COUNTRY-EVIDENCE-SEMANTICS",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Show current country and provenance separately; user-confirmed durable update becomes auditable evidence; never imply country is missing when value exists.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-05-QUALITY-CHANNEL-ACTION",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Render as non-action badge or actionable Agregar canal that opens completion focused on contact fields; no dead button.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-06-QUALITY-POLICY-MISMATCH-ACTIONABILITY",
+      "block": "B4",
+      "original": "CARRY_FORWARD_NON_BLOCKING_BY_PAULA_R20",
+      "category": "DEPENDENCIA",
+      "reason": "Provide policy/receipt drill-down with contractual source, active calendar rows, delta/tolerance, exact validation reason and safe actions; no inferred rewrite. Rows within tolerance must not be false-positive review items.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-07-RENEWALS-BUSINESS-COMPLETENESS",
+      "block": "B4",
+      "original": "R21_SOURCE_FIXED_EXACT_PREVIEW_AND_HUMAN_UAT_PENDING",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Resolve renewability/financial completeness from source-backed policy/insurer evidence and visible validation workflow; do not auto-promote UNKNOWN.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/renewals-v1200-operational-bridge.js",
+          "blob": "8395b86246cf9bd77523da0059a6e5318e0cfc80",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/cliente360.js",
+          "blob": "c1039b2d5b7bbcc2f05d0b8de8c440b37786db9a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-08-INSURER-DOCUMENT-TAXONOMY-AND-REGISTRY-CONVERGENCE",
+      "block": "B4",
+      "original": "SOURCE_FIXED_R17_PENDING_CONTRACT_AND_EXACT_PREVIEW",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. One source registry with storage location/provenance and multi-tag business classification; clearly distinguish referenced Library source from insurer Drive copy; no duplicate source authority.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/importa.js",
+          "blob": "888aa5030af37b18f914aeb91c54a7a2f84ee1a2",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/aseguradoras-knowledge-runtime-p09.js",
+          "blob": "8b8703856a36d05e827c73f255499d1b1456fdd7",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R15-09-PHASEA-ENDORSEMENT-CERTIFICATE-ANNEX-CLOSURE",
+      "block": "B4_CARRY_FORWARD",
+      "original": "OPEN_VISIBLE_CARRY_FORWARD_REQUIRED",
+      "category": "DEPENDENCIA",
+      "reason": "Reconcile latest approved scope for Endosos/Certificados/Anexos, reuse existing v1.201 owners, and include exact E2E coverage in B4-005; do not rebuild parallel workflows.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/endorsement-workflow-v1201.js",
+          "blob": "99b298e121546f8974970a6c5e1bb305702fdb8b",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+          "blob": "3e3fa4cff395f78744681fe3fabfbdaf14d4ccdb",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-01-OPERATIVO-ASSIGNABLE-ADVISOR-ROSTER-HYDRATION",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R17_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/tenant-access-policy-effective-p0.js",
+          "blob": "a07c3bd78729093b86f99af9347f8b13ca11523d",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/backend-product-readonly-bootstrap-p0.js",
+          "blob": "8efd4f51ac273e44c4377282d39da6d26bdb561d",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-readonly-p0.js",
+          "blob": "fa8e507c03aba7bc7e99214c3b4e695f2c5fe222",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/router.js",
+          "blob": "9202937311b58664917e2ee423a56a8f5c052c8a",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-02-QUALITY-GT-RENDER-PERFORMANCE-REGRESSION",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R17_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-03-CATALOG-PREAUTH-HYDRATION-HTTP-401",
+      "block": "B4",
+      "original": "CLOSED_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/config.js",
+          "blob": "5245748330e410a1acf5749955f908aff30fcdcd",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-04-QUALITY-RESOLUTION-DEEPLINK-MOBILE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview must navigate from a financial mismatch to the exact policy full page with edit action, expose human calendar labels, and render actionable mobile cards.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-05-RECEIPT-SHADOW-DUPLICATE-PROJECTION",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Synthetic duplicate ordinal plus N/N fixture must keep only canonical N/N row active, preserve legacy row as history, and not mutate/delete operational data.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-06-CONFIG-CATALOG-FIRST-PAINT",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Authenticated Configuración paints without page errors even if plan registry is not initialized yet; Catalogs loading state appears immediately and canonical ready completes without local fallback.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/configuracion.js",
+          "blob": "868d4eaa4c0072b892dae2441e45242d1f8e722e",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-07-RENEWABILITY-REVIEW-WORKFLOW-UX",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Pending-renewability panel must explain source verification and tri-state classification, and each action must open the exact policy for classification.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R16-08-INSURER-KNOWLEDGE-HIERARCHY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview must distinguish validated/review/physical-Drive counts, separate Library from physical Drive semantics, filter empty dimensions, and preserve Quote Authority/no-auto-enable rules.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/client-insurer-visual-contract-v20260720.js",
+          "blob": "3fd89167a5a36662072dbdc3e970b48f61158343",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R17-01-LEAD-INSURER-COUNTRY-MULTISELECT",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R17_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R17-02-NONVEHICLE-RISK-SECTION-GUARD",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R17_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R17-03-OPS-LEADS-KANBAN-CARD-OVERFLOW",
+      "block": "B4",
+      "original": "PAULA_VISUAL_PASS_R17_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-01-OPS-LEADS-DEFAULT-ENTRY-STAGE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview proves ordinary creation starts Nuevo, explicit direct entry is opt-in, persistence/readback/reload retain the chosen stage.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-02-OPS-LEADS-RAMO-PRODUCT-PLAN-DEPENDENCY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Change Ramo across incompatible product sets; Producto becomes placeholder immediately, Plan clears, save+reload stays coherent.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-03-COMMERCIAL-IDENTITY-MULTIOPPORTUNITY-MODEL",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Create or resolve one identity with at least two product opportunities and prove no duplicate prospect identity, independent stage state and durable reload.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-04-OPS-ADVISOR-TYPED-HANDOFF-ACTIVITY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview proves request→advisor response→re-submit persists and reloads without moving the commercial stage incorrectly.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-05-OPS-MANAGEMENT-TYPE-QUEUE-SEMANTICS",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Preview proves representative management types route to the correct queue and remain editable/persistent.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-06-QUALITY-PROVENANCE-CONFIRMATION-ACTION",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview can document provenance, persist/readback/reload it, and keeps country and origin semantically distinct.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-07-QUALITY-CHANNEL-ACTION-SEMANTIC-MISMATCH",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Button/action semantics match the field changed and durable readback/reload clears the correct missing-data reason.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-08-QUALITY-REVIEW-AND-CORRECT-NOT-ACTIONABLE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview wording is truthful and the supported correction path reaches the exact governed owner with persistence proof.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-09-POLICY-MOBILE-SEARCH-VISIBILITY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "390px screenshot plus typed query returns canonical policy result.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/crmkit.js",
+          "blob": "6787c5eebecef7ac0a76babceb0f84bb0999842b",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-10-RENEWAL-UNIVERSE-11-VS-2-DISPOSITION-GAP",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Source universe→policy→date→state→renewability→disposition reconciles 100%, with stable counts across role/country/timestamp.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-11-POLICY-DUPLICATE-COLLISION-ON-RENEWABILITY-EDIT",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact pair classified with evidence and renewability edit succeeds on a legitimate version without weakening duplicate protection.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-12-INSURER-REGISTRY-PROVENANCE-OBJECT-RENDER",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "No [object Object] or raw internal object token is visible in exact Preview across mapped/validated source examples.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-13-INSURER-KNOWLEDGE-MOBILE-HIERARCHY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Desktop+390px screenshots show distinct mapped/validated/enabled states, collapsible technical detail and no clipping/loss.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-14-INSURER-ACTIVITY-KNOWLEDGE-EVENT-CONVERGENCE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Load/map/validate/version a synthetic source in Preview and prove actor/date/event survives reload in the insurer activity/audit trail.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-15-PREUAT-AUTOMATION-DISCRIMINANT-COVERAGE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact R18 Preview receives machine PASS plus TinyFish pre-UAT evidence with screenshots/snapshots and no unresolved discriminant on impacted surfaces.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "I6-7-R18-CARRY-INSURER-COMMISSION-SOURCE-AUTHORITY",
+      "block": "I6.7",
+      "original": "FROZEN_CARRY_FORWARD_PRE_I6_7",
+      "category": "DEPENDENCIA",
+      "reason": "I6.7 proves source-backed effective commission rule, policy linkage, readback/reload, historical non-retroactivity and role controls.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R18-16-INICIO-POLIZAS-RENEWAL-KPI-PARITY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview must show Inicio and Pólizas equal renewal <=45 counts for same role/country context and no hidden date-window row.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/inicio.js",
+          "blob": "179b7a4b0def0af8b9d509407f199501bf56cfde",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/polizas.js",
+          "blob": "6cd5e1c5d8cfa367c28399b8dce35a2f45819b73",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-01-INSURER-MULTISELECT-NATIVE-CTRL-DEPENDENCY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Desktop+390px: select/deselect multiple insurers without modifier keys; save+reload persists exact set.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-02-QUALITY-SEARCH-FILTER-REGRESSION",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Search and each filter change result set; persistence within render lifecycle; render threshold remains unchanged.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-03-QUALITY-HORIZONTAL-REACHABILITY",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Desktop overflow scroll is usable; 390px exposes every row action with no inaccessible horizontal content.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-04-QUALITY-CONTACT-CHANNEL-ACTION-GAP",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Each action label matches the field changed; durable readback+reload clears the correct quality reason.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-05-POLICY-TECHNICAL-MARKUP-LABEL-VISIBLE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "DOM/text scan of policy detail+edit contains no raw internal token, raw tag text, source identifier or unmapped error code.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+          "blob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-06-RENEWABILITY-DURABLE-ATOMIC-SAVE-FAILURE",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Carlos/Operativo: exact real policy remains protected in Preview with human message; synthetic equivalent proves before→renewability change→server commit→canonical readback→reload→receipt consistency→cleanup. LIVE write remains reserved for LIVE gate.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        },
+        {
+          "path": "functions/product-operational-domain.js",
+          "blob": "6350032250f80bd9d4617a14e899d116cef809d1",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/policy-receipts-v1199-bridge.js",
+          "blob": "583b87763fe7931d211e8c67a4f08ef0265b0dfb",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-07-INICIO-MONTHLY-ADVISOR-READINESS-REGRESSION",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Login→Inicio reaches a deterministic terminal state without refresh; metas/advisor board either renders data or a truthful terminal explanation within the startup threshold.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/inicio.js",
+          "blob": "179b7a4b0def0af8b9d509407f199501bf56cfde",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R19-08-OPS-ADVISOR-HANDOFF-NOTIFICATION-GAP",
+      "block": "B4",
+      "original": "MACHINE_PASS_PENDING_PAULA_VISUAL",
+      "category": "DEPENDENCIA",
+      "reason": "Synthetic Preview path proves commit then durable internal notice for request→advisor, response→operations, recipient inbox/badge, case navigation and reload; no external-delivery claim.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        },
+        {
+          "path": "functions/ops-advisor-inbox.js",
+          "blob": "5e5daeb9e3dee4ba806875a40068a2cb7adb4cfd",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-Q01",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Restore search/filters/humanized hierarchy without technical labels; carry may close in next authorized step.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-Q02",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Desktop and 390px expose all actions; scrolling discoverable if needed.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-Q03",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Edit canonical data and provenance actions have distinct truthful semantics or are consolidated.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-Q04",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Deterministic country is canonical, provenance separate; conflicts remain human.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-Q05",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "before→save→server commit→readback→reload clears País por validar.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-Q06",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "save→canonical readback→reload clears Teléfono/WhatsApp reason.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-Q07",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Deterministic evidence auto-resolves; only true conflicts remain human.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B01",
+      "block": "B4",
+      "original": "R21_SOURCE_FIXED_EXACT_PREVIEW_AND_HUMAN_UAT_PENDING",
+      "category": "INTEGRADO_QA_PENDIENTE",
+      "reason": "renovaciones.js 156–183 y 218–246. Linaje causal y cuatro columnas integrados. Falta validar visualmente el universo de pólizas y la navegación.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/renewals-v1200-operational-bridge.js",
+          "blob": "8395b86246cf9bd77523da0059a6e5318e0cfc80",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/renewals-v1201-issued-filter.js",
+          "blob": "ae1df0174121c965f610407ae723094e833ebeaf",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B02",
+      "block": "B4",
+      "original": "PASS_PRESERVED_R20_RENEWABILITY_APPLY",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/policy-receipts-engine.js",
+          "blob": "698fbaa0d15989f1393f0c6ec1eefb9da8153d87",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        },
+        {
+          "path": "functions/product-operational-domain.js",
+          "blob": "6350032250f80bd9d4617a14e899d116cef809d1",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B03",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Synthetic insurer requirement create/edit/filter/readback/reload/cleanup PASS with optional attachment.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B04",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Attach source to existing entity with canonical associations, dedupe and open/download via Drive; reload persists.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B05",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Registry remains technical secondary surface but visually premium and semantically clear on desktop+390px.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B06",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Tariff/knowledge cards and managed catalogs/filtering PASS without free inputs where catalog exists.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B07",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Activity newest-first with canonical timestamps/types and no fabricated dates.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B08",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Preview synthetic logo/product/plan/requirement/document writes commit, readback, reload and cleanup; LIVE unchanged.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "functions/product-operational-domain.js",
+          "blob": "6350032250f80bd9d4617a14e899d116cef809d1",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B09",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Synthetic handoff proves immediate loading, canonical commit, recipient internal notice/badge/card/deep-link, attachment and reload.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        },
+        {
+          "path": "functions/ops-advisor-inbox.js",
+          "blob": "5e5daeb9e3dee4ba806875a40068a2cb7adb4cfd",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B10",
+      "block": "B4",
+      "original": "HUMAN_PASS_R20_ROLE_SCOPE_PRESERVE",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Conservar el alcance acreditado. Falta el vínculo individual con una versión publicada.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B11",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Real timestamped scheduler/cadence proof from trigger to persisted action and notification.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B12",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "UAT can logout/login/refresh/back/deep-link without black-screen/session loss; first render within product contract.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/auth-product-runtime-p0.js",
+          "blob": "d44482c7ba9952e269f6c38249a561aefcf0eb37",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/product-app-p0.js",
+          "blob": "deefa4fb3d1fcfb853a50942602cec1e3d0d1372",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B13",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Complete Phase A select matrix produced; B4-affected hardcodes removed or bound to managed owner; rest carried explicitly.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-B14",
+      "block": "B4",
+      "original": "R21_SOURCE_FIXED_EXACT_PREVIEW_AND_HUMAN_UAT_PENDING",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Equivalent disposable UAT fixtures prove the same server write contract as LIVE, with readback/reload/cleanup and no real-record Preview write.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+          "blob": "e3c94a55544cb729255b2277b45ee4a915925e93",
+          "changed": true
+        },
+        {
+          "path": "functions/product-operational-domain.js",
+          "blob": "6350032250f80bd9d4617a14e899d116cef809d1",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-01-ACTION-QUEUE-RANK",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/ops.js",
+          "blob": "f5c9d5b1029538999070a23c16fdc46000f64df9",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/leads.js",
+          "blob": "95b66e0215f0cecbc40a903202ba08fa41358e8c",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-02-ACTION-STATE-VISUAL",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-03-CARD-OPEN-LATENCY",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-04-COLLAB-UX-COMMIT-SEMANTICS",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_20261010_ROOT_CAUSE_FIXED_PENDING_NEW_PREVIEW",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-05-INBOX-ACTION-FEEDBACK",
+      "block": "B4",
+      "original": "R21_SOURCE_FIXED_EXACT_PREVIEW_AND_HUMAN_UAT_PENDING",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/index.html",
+          "blob": "01292ff06c2784524970a21d1a076bfd504fa1fe",
+          "changed": true
+        },
+        {
+          "path": "functions/ops-advisor-inbox.js",
+          "blob": "5e5daeb9e3dee4ba806875a40068a2cb7adb4cfd",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-06-INBOX-HEADER-ALIGNMENT",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/index.html",
+          "blob": "01292ff06c2784524970a21d1a076bfd504fa1fe",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-07-BUSINESS-MODAL-VISUAL",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-08-INSURER-DRIVE-EMBED-RBAC",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "functions/document-drive-domain.js",
+          "blob": "00487975510fe69a7470ead382d0dabf5beb595e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
+          "blob": "5dee5f0445f9e43ea894273c2487e8e3d398f162",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-09-INSURER-IMPORTER-TRUTHFULNESS",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/importa.js",
+          "blob": "888aa5030af37b18f914aeb91c54a7a2f84ee1a2",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-10-INSURER-AUDIT-HUMAN-LANGUAGE",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-11-INSURER-SEMANTIC-DIFF",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-12-INSURER-SAVE-PROGRESS",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-13-QUALITY-PHONE-PREFIX",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-14-QUALITY-COUNTRY-DATA-DEBT",
+      "block": "B4",
+      "original": "DRY_RUN_PASS_PENDING_DATA_WRITE_AUTHORIZATION",
+      "category": "DEPENDENCIA",
+      "reason": "Exact Preview machine proof + targeted Paula human UAT pass.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-15-RENEWAL-CUTOFF-DISPOSITION",
+      "block": "B4",
+      "original": "R21_SOURCE_FIXED_EXACT_PREVIEW_AND_HUMAN_UAT_PENDING",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "El módulo actual conserva las vencidas sin cierre causal. Conciliar el criterio histórico con B01 antes de aplicar un corte. No inferir bajas.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/renovaciones.js",
+          "blob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-16-TRANSVERSAL-VISUAL-HIERARCHY",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_R20_SECOND_REVIEW_REMEDIATION_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Targeted Paula Preview review explicitly passes hierarchy, contrast, separation and typography consistency across each changed surface.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/index.html",
+          "blob": "01292ff06c2784524970a21d1a076bfd504fa1fe",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/aseguradoras.js",
+          "blob": "0faf57398566d4c6461a1d8964dfb80fd2273d63",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/calidad.js",
+          "blob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-16-SURFACE-HIERARCHY",
+      "block": "B4",
+      "original": "PAULA_VISUAL_REJECTED_20261010_SOURCE_FIXED_PREVIEW_REQUIRED",
+      "category": "CODIGO_INTEGRACION_POR_ACREDITAR",
+      "reason": "Falta demostrar la correspondencia del correctivo original con el árbol acumulado. Exact Preview + Paula visual pass across Ops/Leads card, inbox, insurer Products/Documents/Knowledge/Activity, Quality and Renewals.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/styles/infra.css",
+          "blob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-R20-V2-17-LIVE-RELEASE-BINDING-DRIFT",
+      "block": "B4",
+      "original": "PREEXISTING_LIVE_RELEASE_DRIFT_BLOCKS_PROMOTION",
+      "category": "DEPENDENCIA",
+      "reason": "Reconciliar con el recibo posterior E00003, sin inferir estado actual.",
+      "proof": null,
+      "owners": []
+    },
+    {
+      "id": "B4-003-UAT-20261011-01",
+      "block": "B4",
+      "original": "OPEN_PAULA_20261011_CAUSAL_FIX_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Restaurar indicadores premium centrados y legibles; resolver meta individual y global desde fuente/alcance real; GTQ y COP separados; roles y móvil.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/inicio.js",
+          "blob": "179b7a4b0def0af8b9d509407f199501bf56cfde",
+          "changed": false
+        },
+        {
+          "path": "functions/assignable-advisor-roster.js",
+          "blob": "9778d74b6d305ff56caf73bb68be3dadac4b14ce",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-UAT-20261011-02",
+      "block": "B4",
+      "original": "OPEN_PAULA_20261011_CAUSAL_FIX_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Cambio asesor y demás campos autorizados: commit, readback, refresh, rol real; rechazo visible y no simular éxito.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-UAT-20261011-03",
+      "block": "B4",
+      "original": "OPEN_PAULA_20261011_CAUSAL_FIX_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Mostrar nombre humano por UID/membresía/roster sin publicar email ni códigos técnicos; actor y bitácora coherentes después de reload.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        },
+        {
+          "path": "functions/ops-advisor-inbox.js",
+          "blob": "5e5daeb9e3dee4ba806875a40068a2cb7adb4cfd",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-UAT-20261011-04",
+      "block": "B4",
+      "original": "OPEN_PAULA_20261011_CAUSAL_FIX_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Prueba con dos UIDs reales autorizados: solicitud ops→asesor→ops, Dirección y Operativo, deep link, badge, actor, server readback y recarga; sin duplicados.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        },
+        {
+          "path": "functions/ops-advisor-inbox.js",
+          "blob": "5e5daeb9e3dee4ba806875a40068a2cb7adb4cfd",
+          "changed": false
+        },
+        {
+          "path": "functions/notification-outbox-processor.js",
+          "blob": "b1c2f7a3c658c03905c1df68d642013f910790ec",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-UAT-20261011-05",
+      "block": "B4",
+      "original": "OPEN_PAULA_20261011_CAUSAL_FIX_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "E2E distinto UID: emitir→cliente/póliza→documentos/bitácora con origen→recibos y cartera, permisos y reload, transacción e idempotencia.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "functions/product-ops-leads-domain.js",
+          "blob": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-UAT-20261011-06",
+      "block": "B4",
+      "original": "OPEN_PAULA_20261011_CAUSAL_FIX_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Abrir PDF/imagen en visor seguro dentro de la plataforma, conservar descargar y permisos, no hacer público documento.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        }
+      ]
+    },
+    {
+      "id": "B4-003-UAT-20261011-07",
+      "block": "B4",
+      "original": "OPEN_PAULA_20261011_CAUSAL_FIX_REQUIRED",
+      "category": "CORRECCION_PENDIENTE",
+      "reason": "Sección Oportunidades por recuperar dentro de Leads: filtro por motivo/asesor/país/fecha, historial y documentos, reactivación mismo negocioId y nuevas acciones sin duplicados.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "orbit360-platform/core/ciclo.js",
+          "blob": "42b5c009ee6157afc6f217f7e853174a62e3a44e",
+          "changed": true
+        },
+        {
+          "path": "orbit360-platform/modules/leads.js",
+          "blob": "95b66e0215f0cecbc40a903202ba08fa41358e8c",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-P0-20261012-PERSONAL-COLLECTION",
+      "block": "B4",
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Cierre funcional de alcance conservado en B4-003. Sin prueba LIVE individual por este ID.",
+      "proof": "artifacts/orbit360-recovery/release-control/I6_5_B4_003_CURRENT42_FINAL_LIVE_CLOSEOUT_20261107.json",
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/inicio.js",
+          "blob": "179b7a4b0def0af8b9d509407f199501bf56cfde",
+          "changed": false
+        },
+        {
+          "path": "functions/assignable-advisor-roster.js",
+          "blob": "9778d74b6d305ff56caf73bb68be3dadac4b14ce",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-P0-20261012-INSTITUTIONAL-GOALS",
+      "block": "B4",
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Cierre funcional de alcance conservado en B4-003. Sin prueba LIVE individual por este ID.",
+      "proof": "artifacts/orbit360-recovery/release-control/I6_5_B4_003_CURRENT42_FINAL_LIVE_CLOSEOUT_20261107.json",
+      "owners": [
+        {
+          "path": "functions/assignable-advisor-roster.js",
+          "blob": "9778d74b6d305ff56caf73bb68be3dadac4b14ce",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/inicio.js",
+          "blob": "179b7a4b0def0af8b9d509407f199501bf56cfde",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-P0-20261012-FREELANCERS-GOAL-SCOPE",
+      "block": "B4",
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Cierre funcional de alcance conservado en B4-003. Sin prueba LIVE individual por este ID.",
+      "proof": "artifacts/orbit360-recovery/release-control/I6_5_B4_003_CURRENT42_FINAL_LIVE_CLOSEOUT_20261107.json",
+      "owners": [
+        {
+          "path": "functions/assignable-advisor-roster.js",
+          "blob": "9778d74b6d305ff56caf73bb68be3dadac4b14ce",
+          "changed": false
+        },
+        {
+          "path": "orbit360-platform/modules/inicio.js",
+          "blob": "179b7a4b0def0af8b9d509407f199501bf56cfde",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-P0-20261012-INICIO-MOTIVATIONAL-TEXTS",
+      "block": "B4",
+      "original": "RESOLVED_AUTHENTICATED_RUNTIME_PASS",
+      "category": "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL",
+      "reason": "Cierre funcional de alcance conservado en B4-003. Sin prueba LIVE individual por este ID.",
+      "proof": "artifacts/orbit360-recovery/release-control/I6_5_B4_003_CURRENT42_FINAL_LIVE_CLOSEOUT_20261107.json",
+      "owners": [
+        {
+          "path": "orbit360-platform/modules/inicio.js",
+          "blob": "179b7a4b0def0af8b9d509407f199501bf56cfde",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-P0-20261012-QA-CANCELLED-RUN-FIXTURES",
+      "block": "B4",
+      "original": "OWNER_AUTHORIZED_POSTPRODUCTION_PHYSICAL_RETENTION_NOT_DELETED",
+      "category": "DEPENDENCIA",
+      "reason": "Retención de QA decidida por Dirección. Sin borrado.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "tools/gravicentra-i6-5-b4-003-preview-proof.mjs",
+          "blob": "9486e0b5038b68b72e8fa9968428cec96694a092",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "id": "B4-003-P0-20261012-QA-ORPHAN-RENEWALS",
+      "block": "B4",
+      "original": "OWNER_AUTHORIZED_POSTPRODUCTION_PHYSICAL_RETENTION_NOT_DELETED",
+      "category": "DEPENDENCIA",
+      "reason": "Retención de QA decidida por Dirección. Sin borrado.",
+      "proof": null,
+      "owners": [
+        {
+          "path": "artifacts/orbit360-recovery/release-control/I6_5_B4_003_R19_B2_QA_RESIDUE_ADJUDICATION_20261005.json",
+          "blob": "ebdf879d50fd6a32962564c2ce3701b282f6669c",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "phaseBSeparate": [
+    "PHASEB-DATA-IMPORTER-01",
+    "PHASEB-INTEGRATION-MAIL-01",
+    "PHASEB-FINANCE-01"
+  ]
+}

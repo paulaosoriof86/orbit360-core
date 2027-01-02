@@ -403,14 +403,16 @@ Orbit.modules = Orbit.modules || {};
     const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])])):value;
     return JSON.stringify(stable(a||{}))===JSON.stringify(stable(b||{}));
   }
-  function openEndorsementRequest(policyId) {
+  function openEndorsementRequest(policyId, intent) {
     const policy = S().get('polizas', policyId); if (!policy) return toast('Póliza no encontrada.');
     if (!A.canView('polizas', policy, 'cliente360')) return toast('Póliza fuera de tu alcance.');
+    if (intent === 'issued' && !E.canManage()) return toast('Tu rol activo no puede registrar un endoso emitido.');
     const types = E.typeDefs();
     const body = `<div class="cfg-note" style="margin-bottom:12px">Si el endoso aún no fue emitido, crea la solicitud en Ops. Si la aseguradora ya emitió el endoso, revisa los datos heredados y registra el cambio aquí con su soporte, referencia y fecha efectiva.</div><label class="ce-l">Tipo de endoso<select id="end-type" class="o-sel">${types.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('')}</select></label><div id="end-dynamic" style="margin-top:12px"></div><label class="ce-l" style="margin-top:12px">Motivo / detalle<textarea id="end-note" class="o-sel" style="min-height:70px"></textarea></label><label class="ce-l" style="margin-top:10px">Documento inicial / endoso emitido<input id="end-doc" class="o-sel" placeholder="Referencia documental Drive; obligatoria para aplicación directa"></label><div id="end-direct-fields" style="margin-top:12px;display:none"><div class="cgrid"><label class="ce-l">Referencia del endoso emitido *<input id="end-direct-ref" class="o-sel"></label><label class="ce-l">Fecha efectiva *<input id="end-direct-date" type="date" class="o-sel" value="${esc(today())}"></label></div><small class="muted">La aplicación conserva el historial de la póliza y cierra su registro de trazabilidad. La sustitución también conserva el vehículo anterior como histórico.</small></div>`;
     const footer='<button class="btn ghost" data-create>Solicitar endoso en Ops</button>'+
       (E.canManage()?'<button class="btn primary" data-direct>Registrar endoso ya emitido</button>':'');
-    const b = modal('endorsement-request-v1201','Endoso de póliza · ' + (policy.numero || ''),body,footer,720);
+    const b = modal('endorsement-request-v1201',(intent === 'issued' ? 'Registrar endoso emitido · ' : 'Endoso de póliza · ') + (policy.numero || ''),body,footer,720,'Endosos · Solicitud o registro en firme');
+    b.dataset.endorsementIntent = intent === 'issued' ? 'issued' : 'request';
     const type = b.querySelector('#end-type'), dynamic = b.querySelector('#end-dynamic');
     const direct = b.querySelector('[data-direct]'), create = b.querySelector('[data-create]');
     const paint = () => {
@@ -484,6 +486,8 @@ Orbit.modules = Orbit.modules || {};
     const b = modal('endorsement-apply-v1201',documented ? 'Registrar endoso emitido' : 'Aplicar endoso aprobado',body + (documented ? '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input id="enda-documented" type="checkbox"><span>Confirmo que la aseguradora ya emitió este endoso. Los datos de la póliza que cambien se corrigen aparte.</span></label>' : ''),'<button class="btn primary" data-apply>' + (documented ? 'Registrar y cerrar gestión' : 'Aplicar cambio') + '</button>',620);
     const apply = b.querySelector('[data-apply]');
     apply.onclick = async () => {
+      if (apply.disabled) return;
+      if (!currentWorkflowManagement(request.id) || !E.canManage()) return toast('La gestión o la póliza ya no están en tu alcance autorizado.');
       apply.disabled = true;
       try {
         const result = await E.apply(request.id, { documentedOnly: documented && b.querySelector('#enda-documented').checked === true, referenciaAseguradora: b.querySelector('#enda-ref').value.trim(), documentRef: b.querySelector('#enda-doc').value.trim(), fechaEfectiva: b.querySelector('#enda-date').value, motivo: b.querySelector('#enda-mot').value.trim() });
@@ -733,7 +737,7 @@ Orbit.modules = Orbit.modules || {};
 
   function enhanceGestion(id) {
     const g = S().get('gestiones', id), back = document.getElementById('ciclo-modal');
-    if (!g || !back || back.querySelector('[data-workflow-v1201]')) return;
+    if (!g || !back || back.dataset.gestionId && back.dataset.gestionId !== id || back.querySelector('[data-workflow-v1201]')) return;
     const main = back.querySelector('.ciclo-main'); if (!main) return;
     const panel = document.createElement('div'); panel.className = 'ciclo-sec'; panel.dataset.workflowV1201 = '1';
     if (g.workflowType === 'renewal_proposals') {
@@ -822,8 +826,42 @@ Orbit.modules = Orbit.modules || {};
       return toast('El flujo de renovación no está disponible.');
     };
     mod.endoso = function (policyId) { return openEndorsementRequest(policyId); };
+    mod.registrarEndosoEmitido = function (policyId) { return openEndorsementRequest(policyId, 'issued'); };
     mod.__workflowsV1201 = { originalRenew, originalEndorse };
   }
+
+  // Ops and task entrypoints reopen the SAME typed management. Presentation
+  // delegates to the existing owners; no inferred type or second request.
+  function currentWorkflowManagement(value) {
+    const id = typeof value === 'string' ? value : value && value.id;
+    const g = id && S().get('gestiones', id);
+    if (!g || !['renewal_proposals','renewal_accepted','issuance_request','endorsement_request'].includes(g.workflowType) ||
+        !A.canView || !A.canView('gestiones', g, 'ops')) return null;
+    const policyId = g.polizaId || g.sourcePolicyId;
+    const policy = policyId && S().get('polizas', policyId);
+    if (policyId && (!policy || !A.canView('polizas', policy, 'cliente360'))) return null;
+    return g;
+  }
+  Orbit.managementWorkflow = Object.freeze({
+    canOpen: value => !!currentWorkflowManagement(value),
+    async open(id) {
+      if (!currentWorkflowManagement(id) || !Orbit.ciclo || typeof Orbit.ciclo.openGestion !== 'function')
+        return { ok:false, reason:'management_workflow_unavailable' };
+      await Orbit.ciclo.openGestion(id);
+      if (!currentWorkflowManagement(id)) return { ok:false, reason:'management_scope_changed' };
+      const back = document.getElementById('ciclo-modal');
+      if (!back || back.dataset.gestionId !== id) return { ok:false, reason:'management_view_changed' };
+      enhanceGestion(id);
+      return { ok:!!back.querySelector('[data-workflow-v1201]'), managementId:id };
+    },
+    openEndorsement(id) {
+      const g = currentWorkflowManagement(id);
+      if (!g || g.workflowType !== 'endorsement_request' || !directEndorsementAllowed(g.endorsementType) ||
+          !['SOLICITADO','EN_REVISION','APROBADO_PENDIENTE_APLICACION'].includes(g.endorsementStage) ||
+          !g.polizaId) return toast('Esta gestión no permite aplicar un endoso en tu alcance actual.');
+      return openApplyEndorsement(g);
+    }
+  });
 
   installCotizadorContext();
   installComparativo();

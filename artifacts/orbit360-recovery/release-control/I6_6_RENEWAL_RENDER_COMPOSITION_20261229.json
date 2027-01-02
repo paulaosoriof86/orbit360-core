@@ -1,0 +1,134 @@
+{
+  "id": "I6_6_RENEWAL_RENDER_20261229",
+  "scope": "SOURCE_ONLY",
+  "parent": "09e297ec24109a4016190a75de934c2c34add4ad",
+  "preimage": "863ed115292c4f81cc9e9668162675493e044676",
+  "postimage": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db",
+  "patch": "2bdc6c225fc0ea10de34979ab5ee3f0d86924060",
+  "priorComparisons": 24,
+  "priorLedger": "9f77b707660dbd382ba2e70fec52a185f020ba16",
+  "priorFindings": "d34675ea45f8d2153ffd3d35a4d2775f7a36867b",
+  "isolated": {
+    "office": [
+      "d457f4256a6544c12aca2cdb577f213e39487e24",
+      "497f6880dd8c13e2e457c99e597f3db074fe8a53"
+    ],
+    "cobros": [
+      "637a2f866136c89f888e6fd7c6d639ace10ed1f5",
+      "9db1ab66b6ede5bbad3e33b71bb71e2f64aefaf3"
+    ],
+    "request35": [
+      "234422e1c8415246b771196bac01002cf07054a3",
+      "3b8b6c0a2da839b27bd85f1da0c7f50b00753f6b"
+    ],
+    "r83": "4b2b0c164b22e709a9a1768e1982af2a217d96c0",
+    "marketing": "OUTCOME_UNKNOWN_NO_RETRY",
+    "editor": "RETAINED_NO_REBUILD",
+    "academy": "PRIVATE_SOURCE_SEPARATE"
+  },
+  "overlapsKeptAtBaseExceptManifest": [
+    {
+      "path": ".github/workflows/gravicentra-i66-privileged-role-parity-source-qa.yml",
+      "base": "20b940f4d45b82a42b03393776945314096b86cd",
+      "variants": {
+        "office": "dd5c73f1358cb5eb9641d3a203d56dcd293b6c0d",
+        "r83": "abebc2ac065f294c9408053477ecaeb9df182617"
+      }
+    },
+    {
+      "path": "artifacts/orbit360-recovery/release-control/I6_6_APPROVED_PRODUCT_DELTA_MANIFEST_20261110.json",
+      "base": "9f77b707660dbd382ba2e70fec52a185f020ba16",
+      "variants": {
+        "office": "7f693bd0e1a7faaa6cbc95794ef5123c91c5efa4",
+        "cobros": "dcfbe8fb3ea26d32db90616353d99f36f87d8790",
+        "r83": "eee5b852fd8c269322b8efe74d61596176957042"
+      }
+    },
+    {
+      "path": "functions/product-ops-leads-domain.js",
+      "base": "affde2677b4c997b89abdabf3af2cb920128935d",
+      "variants": {
+        "office": "b7921ca88343ced65bdad4cd9de26fa120647083",
+        "r83": "68ce837466beca8b201e5c387ec74f8f8b18b160"
+      }
+    },
+    {
+      "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+      "base": "d9b6806958da950f7a3aff28ca8b164220f827d6",
+      "variants": {
+        "office": "0138ba3d11b767d38a664db76e8a4d4b2c948919",
+        "cobros": "f256d8774a61fed1564b871d94e969b4dfeef695",
+        "r83": "3c3a691ea28ebbca3eb3762e2ddd8696cb14df5a"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/cobros.js",
+      "base": "65aae3301eb3f0727389c6874b1f12d9f699d320",
+      "variants": {
+        "office": "b7813be360a778cd199579cc3898a0179f2e3c2a",
+        "cobros": "57aa6cd3425782962cd4e1fc10b5801d202957e5"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+      "base": "6dabc32d0a012566eb7840ef8774aee3beb17817",
+      "variants": {
+        "office": "496d6975f31f3aa092f3a629d02c3f5fca6961e7",
+        "r83": "3e3fa4cff395f78744681fe3fabfbdaf14d4ccdb"
+      }
+    },
+    {
+      "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+      "base": "74298d8565902895e5b2d2a5de030ed08847243c",
+      "variants": {
+        "office": "25f557054a37c7116fa88863a7357ed79d8a82e0",
+        "r83": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2"
+      }
+    },
+    {
+      "path": "tools/gravicentra-i6-6-carlos-paula-live-synthetic-ops-leads-uat.cjs",
+      "base": "dd53a6056731d4b1c28c48d9efc67953f17a8d94",
+      "variants": {
+        "office": "cdab5a1f2e12dfce569dcda3474a7b68cf3d884c",
+        "r83": "817071dc307dd05cd5dc302614d3da90e82ade89"
+      }
+    },
+    {
+      "path": "tools/gravicentra-i6-6-carlos-real-signed-synthetic-preview-uat.cjs",
+      "base": "8886304d9cb5db87059804d6df6ac6606230ee05",
+      "variants": {
+        "office": "4bdcff0b62961e2c4905a73330609c10c70672c4",
+        "r83": "58bd93cfb6feb54735e8fb4d99cbcaa41abb272a"
+      }
+    },
+    {
+      "path": "tools/gravicentra-i6-6-frontend-preview-authority.cjs",
+      "base": "8fae67412f85c7f04b2e6897fbda216645cbe637",
+      "variants": {
+        "office": "78fbe237714ae6862da321e5e78954c64c6a93ec",
+        "cobros": "d93bada08d705c9dcd7f4ce35979a58c4e6b345e",
+        "r83": "22fbed66523e8f6903a336eb3f8f15be25d2c5e2"
+      }
+    },
+    {
+      "path": "tools/gravicentra-i6-6-operational-release-candidate.cjs",
+      "base": "a25d3d0c344c3bc8227d13353064599f972cc8ae",
+      "variants": {
+        "office": "5f209d1dd59bc5377cff052f6f5a9e9cfb9b397f",
+        "qa": "1d6947f7b44daca74a62e1525cc45990091e2fe2"
+      }
+    },
+    {
+      "path": "tools/gravicentra-i6-6-preview-channel-reuse-guard.cjs",
+      "base": "d08fbd1d96f60ebaeeb1a3b76d034375e9d95845",
+      "variants": {
+        "office": "658d2a4e6f55d18bbaa43c85430947ae7d3eb532",
+        "r83": "63ec999630e043bffcc77bb85d2d743c56044eb1"
+      }
+    }
+  ],
+  "control": "Independent staging only. Do not promote or substitute for R83 entry 99. Reconcile by change ID and exact predecessor following native gates. No claims or authority transferred.",
+  "publication": false,
+  "nativeQA": false,
+  "rollback": "Discard detached source before promotion. Prior release remains unchanged."
+}

@@ -161,7 +161,7 @@
     return JSON.stringify(sanitize(a)) === JSON.stringify(sanitize(b));
   }
   function detectConflicts(proposals) {
-    var grouped = {};
+    var grouped = Object.create(null);
     (proposals || []).forEach(function (proposal) {
       grouped[proposal.clave] = grouped[proposal.clave] || [];
       grouped[proposal.clave].push(proposal);
@@ -190,12 +190,39 @@
       raw: sanitize(item)
     };
   }
+  // Keep historical business keys intact. Only compare within one complete scope.
+  function scopeKey(row) {
+    if (!row) return null;
+    var country = dimensions(row, {}).pais;
+    var fields = [row.tenantId, row.aseguradoraId, country];
+    if (!fields.every(function (v) { return typeof v === 'string' && clean(v); })) return null;
+    if ([row.pais, row.country, row.dimensiones && row.dimensiones.pais, row.dimensions && row.dimensions.pais]
+        .some(function (v) { return v != null && clean(v).toUpperCase() !== country; })) return null;
+    return JSON.stringify(fields.map(clean));
+  }
+  function scopeHold() {
+    return { ok: false, code: 'SCOPE_VALIDATION_REQUIRED', rows: [], proposals: [], conflicts: [],
+      summary: { total: 0, invalid: 1 }, writeAllowed: false, approved: false, requiresHumanValidation: true };
+  }
+  function matchesSource(item, request) {
+    if (!item || typeof item !== 'object') return false;
+    var pairs = {tenantId:'tenantId', aseguradoraId:'aseguradoraId', documentId:'documentId',
+      documentoFuenteId:'documentId', fileRef:'fileRef', archivoRef:'fileRef', sourceHash:'sourceHash',
+      versionFuente:'versionFuente', sourceVersion:'versionFuente'};
+    return Object.keys(pairs).every(function (key) {
+      return item[key] === undefined || clean(item[key]) === request[pairs[key]];
+    }) && [item.pais, item.country, item.dimensiones && item.dimensiones.pais, item.dimensions && item.dimensions.pais]
+      .every(function (v) { return v == null || clean(v).toUpperCase() === request.dimensiones.pais; });
+  }
   function buildDiff(currentItems, proposals) {
-    var currentMap = {};
-    (currentItems || []).map(normalizeCurrent).forEach(function (item) { if (item.clave) currentMap[item.clave] = item; });
+    var currentMap = Object.create(null);
     var normalized = (proposals || []).map(function (item, index) {
       return item && item.clave ? item : normalizeProposal(item, {}, index);
     });
+    var scope = scopeKey(normalized[0]);
+    if (normalized.some(function (item) { return !scope || scopeKey(item) !== scope; })) return scopeHold();
+    (currentItems || []).filter(function (item) { return scope && scopeKey(item) === scope; })
+      .map(normalizeCurrent).forEach(function (item) { if (item.clave) currentMap[item.clave] = item; });
     var conflicts = detectConflicts(normalized);
     var conflictKeys = new Set(conflicts.map(function (item) { return item.clave; }));
     var rows = normalized.map(function (proposal) {
@@ -240,6 +267,11 @@
   }
   function buildConfirmedKnowledgePlan(diff, decisions, ctx) {
     ctx = ctx || {};
+    var rows = diff && diff.rows;
+    var scope = Array.isArray(rows) && rows.length && scopeKey(rows[0] && rows[0].after);
+    if (!diff || diff.ok === false || !Array.isArray(rows) || rows.some(function (row) {
+      return !scope || !row || scopeKey(row.after) !== scope || (row.before && scopeKey(row.before) !== scope);
+    })) return Object.assign(scopeHold(), {records: [], audit: [], errors: [{code:'SCOPE_VALIDATION_REQUIRED'}]});
     var map = decisionMap(decisions);
     var errors = [], records = [], audit = [];
     (diff && diff.rows || []).forEach(function (row) {
@@ -287,7 +319,7 @@
       });
       audit.push({ proposalId: proposal.id, action: action === 'correct' ? 'corregir_propuesta' : 'confirmar_propuesta', motivo: reason, containsRawPayload: false });
     });
-    var groupedRecords = {};
+    var groupedRecords = Object.create(null);
     records.forEach(function (record) {
       groupedRecords[record.clave] = groupedRecords[record.clave] || [];
       groupedRecords[record.clave].push(record);
@@ -337,8 +369,11 @@
     if (typeof extract !== 'function') return { ok: false, code: 'BACKEND_REQUIRED', proposals: [], writeAllowed: false };
     var request = buildExtractionRequest(input, ctx);
     try {
-      var response = await extract(request);
+      if (!scopeKey(request) || !request.documentId || !matchesSource(input, request) ||
+          !matchesSource(ctx, request)) return scopeHold();
+      var response = await extract(clone(request));
       var items = Array.isArray(response) ? response : (response && (response.proposals || response.items) || []);
+      if (!Array.isArray(items) || !items.every(function (item) { return matchesSource(item, request); })) return scopeHold();
       var proposals = items.map(function (item, index) { return normalizeProposal(item, request, index); });
       return {
         ok: true,

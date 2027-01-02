@@ -1,0 +1,96 @@
+{
+  "id": "I6_6_GI_QUALITY_STAGE_20261231",
+  "parent": "295c61d9c39095048a228350607c3127d09595bd",
+  "ledger": "artifacts/orbit360-recovery/release-control/GI_FINDINGS_295_20261229_02.json",
+  "ledgerBlob": "ba27b3c127a173a51740b35c52c523e16f21a77e",
+  "previousDelta": {
+    "path": "artifacts/orbit360-recovery/release-control/I6_6_GI_COMMERCIAL_OPERATIONS_20261230.json",
+    "blob": "83afc9f3bcf5c567796bb0410e51e156a1eb0c41"
+  },
+  "changes": [
+    {
+      "id": "B3-CARRY-COBROS-HEADER-MICROCOPY-20260929",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Receivables header, labels, spacing and action layout"
+    },
+    {
+      "id": "B4-003-R20-Q01",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Search, session scope, contact preparation and filters"
+    },
+    {
+      "id": "B4-003-R20-Q02",
+      "from": "CORRECCION_PENDIENTE",
+      "to": "INTEGRADO_QA_PENDIENTE",
+      "scope": "Reachable actions and mobile search in toolbar"
+    }
+  ],
+  "counts": {
+    "PUBLICADO_EN_ALCANCE": 3,
+    "CODIGO_INTEGRACION_POR_ACREDITAR": 23,
+    "INTEGRADO_QA_PENDIENTE": 18,
+    "CERTIFICADO_PUBLICACION_PENDIENTE": 0,
+    "CORRECCION_PENDIENTE": 36,
+    "DEPENDENCIA": 82,
+    "CIERRE_HISTORICO_SIN_VINCULO_LIVE_INDIVIDUAL": 132,
+    "NO_DEFECTO": 1
+  },
+  "additionalOutside295": [
+    "Prevent late search takeover and carryover after user switch",
+    "Check stage readback, avoid speculative history and overlapping changes",
+    "Reject impossible policy dates before emission",
+    "Suppress unconfirmed Leads totals and rebind Ops/Leads store after bootstrap",
+    "Distinguish phone from WhatsApp field and handle names with apostrophes in mail drafts"
+  ],
+  "paths": [
+    {
+      "path": "orbit360-platform/core/ciclo.js",
+      "gitBlobSha": "fe7d33a866705e91a60574fa60d1d345998393c1"
+    },
+    {
+      "path": "orbit360-platform/modules/calidad.js",
+      "gitBlobSha": "426f37f252395eba8474e99674bdb287a158606e"
+    },
+    {
+      "path": "orbit360-platform/styles/infra.css",
+      "gitBlobSha": "2ec80ed1eef7b92af2829686bf36b9488e6b3618"
+    },
+    {
+      "path": "orbit360-platform/core/config.js",
+      "gitBlobSha": "33be8df02c00b756b3f4d9ee2ae746de23ef9a8a"
+    },
+    {
+      "path": "orbit360-platform/modules/ops.js",
+      "gitBlobSha": "9e87b938c10efc714a5c36a91a793c91c3ecd723"
+    },
+    {
+      "path": "orbit360-platform/modules/leads.js",
+      "gitBlobSha": "6a69db2f27436410626e53770546c9ecba04d461"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tools/gravicentra-i6-6-gi-quality-stage-20261231.test.cjs",
+      "gitBlobSha": "01831e8c65e17141d23cb050cd60f30fb7dbcd9a"
+    }
+  ],
+  "regression": {
+    "mode": "Offline Chromium with in-memory stores. No link followed or message sent.",
+    "widths": [
+      390,
+      1366
+    ],
+    "newScenariosPerWidth": 22,
+    "affectedPriorChecksPerWidth": 57,
+    "priorTestBlobs": [
+      "686ec02e609b7c62d7b7451eadff1fcc3851ae27",
+      "1d89f08bb4d0c61cd2b08d45897d26d0176dee50"
+    ],
+    "result": "PASS",
+    "limitations": "Local only. No native writes or authorization proof. In-flight exclusion limited to current UI instance. Requires Preview and authenticated release gates."
+  },
+  "releaseAuthorized": false,
+  "productionClosures": 0
+}

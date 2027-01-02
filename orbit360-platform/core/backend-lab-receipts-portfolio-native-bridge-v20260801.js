@@ -379,7 +379,42 @@
     if(/low|baja|conflict|ambigu/.test(s))return'Requiere revisión';
     return'';
   }
+  // A plan with applied payments stays editable: the editor itself keeps every paid receipt.
+  // Only a missing permission or an unconfirmed read stops it here.
+  function planBlockReason(policyId,receiptId){
+    var domain=Orbit.policyReceipts, store=Orbit.store;
+    var pending='Sin confirmar · revisa los recibos y cobros antes de editar';
+    try{
+      if(!policyId || !receiptId || !domain || !domain.canManagePolicies())return 'Sin permiso para editar el plan';
+      var status=store._productStatus && store._productStatus();
+      var collections=['recibosEsperados','cobros'];
+      if(store._productStatus && collections.some(function(key){
+        return !status || !(status.serverConfirmedCollections||[]).includes(key) ||
+          (status.deniedCollections||[]).includes(key) || (status.snapshotErrors||{})[key];
+      }))return pending;
+      var receipt=store.get('recibosEsperados',receiptId);
+      if(!receipt || receipt.polizaId!==policyId || !store.get('polizas',policyId))return pending;
+      return '';
+    }catch(_){return pending;}
+  }
+  function bindPlanEdit(button,policyId,receiptId,beforeOpen){
+    function refresh(){
+      var reason=planBlockReason(policyId,receiptId);
+      button.disabled=!!reason;
+      button.textContent=reason || 'Editar plan de recibos';
+      return !reason;
+    }
+    refresh();
+    button.addEventListener('click',function(){
+      if(!refresh())return;
+      var mod=Orbit.modules&&Orbit.modules.cliente360;
+      if(!mod || typeof mod.editarPoliza!=='function')return;
+      if(beforeOpen)beforeOpen();
+      mod.editarPoliza(policyId);
+    });
+  }
   function receiptLockedForEdit(r){
+    if(Orbit.policyReceipts && typeof Orbit.policyReceipts.receiptEditLocked==='function' && Orbit.policyReceipts.receiptEditLocked(r))return true;
     var op=low(r&&r.estadoOperativo);return !!(r&&(r.fechaPago||r.conciliado===true||r.conciliadoPago===true||op==='pago_reportado'||clean(r.fechaPagoReportada)||clean(r.reportado)||low(r.estado)==='pagado'||low(r.estado)==='conciliado'));
   }
   // The engine retains a callable/transport code, never display its raw message.
@@ -418,7 +453,7 @@
     back.innerHTML=`<div class="card" data-rp-edit-receipt-card="1" style="width:min(760px,96vw);max-height:92vh;overflow:auto;padding:0"><div style="padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px"><div><small class="muted">Edición individual controlada</small><b style="display:block;font-family:var(--f-display);font-size:18px">Recibo ${esc(receiptOrdinalLabel(r))}</b><small class="muted">Solo cambia este recibo; no modifica los recibos hermanos.</small></div><button class="imp-x" data-rp-close>✕</button></div><div style="padding:18px 20px;display:grid;gap:12px"><div class="cfg-note">Los recibos pagados, conciliados o con pago reportado están protegidos. Si el total deja de coincidir con la póliza, la diferencia seguirá visible para conciliación.</div>${documentedNote}<div class="cgrid"><label class="ce-l">Serie / cuota interna<input class="o-sel" data-rp-serie value="${esc(val(r.serie||r.cuota))}"></label><label class="ce-l">Número de requerimiento de aseguradora<input class="o-sel" data-rp-source-receipt value="${esc(val(r.numeroReciboFuente))}"></label><label class="ce-l">Fecha límite operativa<input type="date" class="o-sel" data-rp-due value="${esc(dueDate(r))}"></label><label class="ce-l">Prima neta<input type="number" step="0.01" class="o-sel" data-rp-net value="${esc(n(displayed.primaNeta))}"></label><label class="ce-l">Gastos expedición<input type="number" step="0.01" class="o-sel" data-rp-exp value="${esc(n(displayed.gastosExpedicion))}"></label><label class="ce-l">Gastos financieros<input type="number" step="0.01" class="o-sel" data-rp-fin value="${esc(n(displayed.gastosFinanciamiento))}"></label><label class="ce-l">Descuento / ajuste<input type="number" step="0.01" class="o-sel" data-rp-adj value="${esc(n(r.descuento))}"></label><label class="ce-l">IVA / impuestos<input type="number" step="0.01" class="o-sel" data-rp-tax value="${esc(n(displayed.impuestosIVA))}"></label><label class="ce-l">Total del recibo<input type="number" step="0.01" class="o-sel" data-rp-total value="${esc(n(displayed.primaTotal))}"></label></div><label class="ce-l">Motivo del cambio *<textarea class="o-sel" data-rp-reason rows="2" placeholder="Describe por qué se corrige este recibo"></textarea></label><div class="hint error" data-rp-error style="display:none"></div></div><div style="padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" data-rp-close>Cancelar</button><button class="btn primary" data-rp-save>Guardar recibo</button></div></div>`;
     document.body.appendChild(back);var close=function(){back.remove();};back.querySelectorAll('[data-rp-close]').forEach(function(x){x.addEventListener('click',close);});
     var contractButton=back.querySelector('[data-rp-edit-contract]');
-    if(contractButton)contractButton.addEventListener('click',function(){var mod=Orbit.modules&&Orbit.modules.cliente360;if(mod&&typeof mod.editarPoliza==='function'){close();mod.editarPoliza(r.polizaId);}});
+    if(contractButton)bindPlanEdit(contractButton,r.polizaId,receiptId,close);
     var editFields=[['serie','[data-rp-serie]',false],['numeroReciboFuente','[data-rp-source-receipt]',false],['fechaLimite','[data-rp-due]',false],['primaNeta','[data-rp-net]',true],['gastosExpedicion','[data-rp-exp]',true],['gastosFinanciamiento','[data-rp-fin]',true],['descuento','[data-rp-adj]',true],['impuestosIVA','[data-rp-tax]',true],['primaTotal','[data-rp-total]',true]];
     var initialValues={};editFields.forEach(function(field){initialValues[field[0]]=clean(back.querySelector(field[1]).value);});
     back.querySelector('[data-rp-save]').addEventListener('click',async function(){
@@ -487,7 +522,7 @@
       fixButton.addEventListener('click',function(){cobrosMod.corregirPago(r.id,{done:function(){renderReceiptDetail(r.id,cid||r.clienteId);}});});
       statusEl.parentElement.appendChild(fixButton);
     }
-    if(canEditPlan){var statusEl=target.querySelector('[data-rp-hero-status="1"]');if(statusEl){var parent=statusEl.parentElement,locked=receiptLockedForEdit(r),edit=document.createElement('button');edit.className='btn primary sm';edit.setAttribute('data-rp-edit-receipt','1');edit.textContent=locked?'🔒 Para editar, primero corrige el pago':'✏ Editar este recibo';edit.style.marginLeft='8px';edit.disabled=locked;if(!locked)edit.addEventListener('click',function(){editReceipt(r.id,cid||r.clienteId);});parent&&parent.appendChild(edit);if(Orbit.recordDelete&&typeof Orbit.recordDelete.can==='function'&&Orbit.recordDelete.can('recibosEsperados',r)){var del=document.createElement('button');del.className='btn ghost sm';del.setAttribute('data-rp-delete-receipt','1');del.style.marginLeft='8px';del.style.color='var(--danger,var(--red))';del.textContent=locked?'Eliminar bloqueado':'Eliminar';del.disabled=locked;if(!locked)del.addEventListener('click',async function(){var out=await Orbit.recordDelete.remove('recibosEsperados',r.id,{label:'Recibo '+(r.serie||r.cuota||r.id)});if(out&&out.ok){var clientId=clean(cid||r.clienteId||p.clienteId),mod=Orbit.modules&&Orbit.modules.cliente360;if(clientId&&mod&&typeof mod.reabrir==='function')mod.reabrir(clientId,'recibos');else location.hash=back;}});parent&&parent.appendChild(del);}var btn=document.createElement('button');btn.className='btn ghost sm';btn.textContent='Editar plan de recibos';btn.style.marginLeft='8px';btn.addEventListener('click',function(){Orbit.modules.cliente360.editarPoliza(p.id);});parent&&parent.appendChild(btn);}}
+    if(canEditPlan){var statusEl=target.querySelector('[data-rp-hero-status="1"]');if(statusEl){var parent=statusEl.parentElement,locked=receiptLockedForEdit(r),edit=document.createElement('button');edit.className='btn primary sm';edit.setAttribute('data-rp-edit-receipt','1');edit.textContent=locked?'🔒 Para editar, primero corrige el pago':'✏ Editar este recibo';edit.style.marginLeft='8px';edit.disabled=locked;if(!locked)edit.addEventListener('click',function(){editReceipt(r.id,cid||r.clienteId);});parent&&parent.appendChild(edit);if(Orbit.recordDelete&&typeof Orbit.recordDelete.can==='function'&&Orbit.recordDelete.can('recibosEsperados',r)){var del=document.createElement('button');del.className='btn ghost sm';del.setAttribute('data-rp-delete-receipt','1');del.style.marginLeft='8px';del.style.color='var(--danger,var(--red))';del.textContent=locked?'Eliminar bloqueado':'Eliminar';del.disabled=locked;if(!locked)del.addEventListener('click',async function(){var out=await Orbit.recordDelete.remove('recibosEsperados',r.id,{label:'Recibo '+(r.serie||r.cuota||r.id)});if(out&&out.ok){var clientId=clean(cid||r.clienteId||p.clienteId),mod=Orbit.modules&&Orbit.modules.cliente360;if(clientId&&mod&&typeof mod.reabrir==='function')mod.reabrir(clientId,'recibos');else location.hash=back;}});parent&&parent.appendChild(del);}var btn=document.createElement('button');btn.className='btn ghost sm';btn.style.marginLeft='8px';bindPlanEdit(btn,p.id,r.id);parent&&parent.appendChild(btn);}}
     return true;
   }
   function openReceiptDetail(receiptId,cid){

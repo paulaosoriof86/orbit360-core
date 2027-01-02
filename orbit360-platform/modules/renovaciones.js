@@ -232,8 +232,8 @@ Orbit.modules.renovaciones = (function () {
     const r=renewabilityState(p);if(r==='NO')return 'No renovable confirmado';if(r==='UNKNOWN'||lifecycleOf(p).reviewOnly)return 'Pendiente de clasificar';if(renewalActionable(p))return 'En gestión';return 'Conflicto explícito';
   }
   function date45DispositionRows(){return S().where('polizas',renewalDate45Universe).map(p=>({p,disposition:dispositionOf(p),days:U.daysFromNow(p.vigenciaFin)})).sort((a,b)=>(a.days??999)-(b.days??999));}
-  function date45Disposition(){
-    const rows=date45DispositionRows(),out={total:rows.length,actionable:0,pending:0,nonrenewable:0,terminal:0,conflict:0};
+  function date45Disposition(rows){
+    const out={total:rows.length,actionable:0,pending:0,nonrenewable:0,terminal:0,conflict:0};
     rows.forEach(({disposition})=>{if(disposition==='Resultado de renovación registrado'){out.terminal++;return;}if(disposition==='No renovable confirmado'){out.nonrenewable++;return;}if(disposition==='Pendiente de clasificar'){out.pending++;return;}if(disposition==='En gestión'){out.actionable++;return;}out.conflict++;});
     out.reconciled=out.total===out.actionable+out.pending+out.nonrenewable+out.terminal+out.conflict;return out;
   }
@@ -258,7 +258,7 @@ Orbit.modules.renovaciones = (function () {
 
   function premiumValue(p){const a=Number(p&&p.primaTotal);if(Number.isFinite(a)&&a>0)return a;const b=Number(p&&p.prima);return Number.isFinite(b)&&b>0?b:null;}
   function expiredContext(){
-    const rows=(S().all('polizas')||[]).filter(p=>p&&selectedCountry(p)&&U.daysFromNow(p.vigenciaFin)!=null&&U.daysFromNow(p.vigenciaFin)<0);
+    const rows=(S().all('polizas')||[]).filter(p=>{if(!p||!selectedCountry(p))return false;const days=U.daysFromNow(p.vigenciaFin);return days!=null&&days<0;});
     const pipeline=rows.filter(renewalPipelineCandidate),nonrenewable=rows.filter(p=>renewabilityState(p)==='NO').length,terminal=rows.filter(terminalRenewalOutcome).length,other=Math.max(0,rows.length-pipeline.length-nonrenewable-terminal);
     return{historicalExpired:rows.length,pipeline:pipeline.length,nonrenewable,terminal,other};
   }
@@ -285,13 +285,13 @@ Orbit.modules.renovaciones = (function () {
     activeLifecycle=Orbit.renewalLifecycle.snapshot();
     const cols = buckets();
     const searchQuery=foldSearch(searchText),searchState=searchHydration(),searchApplied=!!searchQuery&&searchState.state==='ready';
-    const searchTokens=searchQuery.split(/\s+/).filter(Boolean),searchRows=cols.flatMap(c=>c.items.map(it=>it.p));
+    const searchTokens=searchQuery.split(/\s+/).filter(Boolean),searchRows=searchApplied?cols.flatMap(c=>c.items.map(it=>it.p)):null;
     const index=searchApplied?searchIndex(searchRows):null;
     const visibleCols=cols.map(c=>({key:c.key,label:c.label,tone:c.tone,total:c.items.length,items:searchApplied?c.items.filter(it=>searchTokens.every(token=>(index.get(String(it.p.id))||'').includes(token))):c.items}));
     const shown=visibleCols.reduce((n,c)=>n+c.items.length,0),totalResults=cols.reduce((n,c)=>n+c.items.length,0);
     const searchHint=!searchQuery?'Escribe para buscar por póliza, cliente, aseguradora, ramo, producto, asesor o placa.':searchState.state==='pending'?'Preparando datos para buscar en todos los campos. El filtro aún no se aplicó.':searchState.state==='unavailable'?'Búsqueda completa no disponible; las tarjetas originales siguen sin filtrar.':'Mostrando '+shown+' de '+totalResults+' renovaciones en el Kanban.';
     const pendingValidation=S().where('polizas', renewalPendingValidation);
-    const dispositionRows45=date45DispositionRows(),disposition45=date45Disposition();
+    const dispositionRows45=date45DispositionRows(),disposition45=date45Disposition(dispositionRows45);
     const totalPrima = cols.reduce((s, c) => s + c.items.filter(it=>lifecycleOf(it.p).actionable).reduce((ss, it) => ss + q.norm(it.p.prima, it.p.moneda), 0), 0),expired=expiredContext();
     const reviewCases=activeLifecycle.rows.filter(p=>selectedCountry(p)&&lifecycleOf(p).reviewOnly&&!lifecycleOf(p).terminal&&lifecycleOf(p).days!=null&&lifecycleOf(p).days<0&&lifecycleOf(p).reason!=='SUCESORA_DE_FUENTE_PENDIENTE_ENLACE');
     const reviewCount=reviewCases.length;

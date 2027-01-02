@@ -314,7 +314,86 @@
   }
   document.addEventListener('orbit:active-role-changed', () => { state.probed = false; probe(true); });
 
+  // The callable outcome must be reconciled if owner, tenant or assigned scope changes
+  // during an asynchronous Office operation; a successful server write may already exist.
+  function officeContextCurrent(user,uid,role,tenant,country){
+    return !!uid&&!!role&&!!tenant&&Orbit.auth?.productUser===user&&user.uid===uid&&
+      user.productReadOnly===true&&role===activeRole()&&tenant===tenantId()&&user.tenantId===tenant&&
+      Array.isArray(user.roles)&&user.roles.includes(role)&&
+      Array.isArray(user.countries)&&user.countries.includes(country);
+  }
+
+  async function reviewBoundSource(reference,expected){
+    const denied={ok:false,writeAllowed:false}, user=Orbit.auth&&Orbit.auth.productUser;
+    const role=activeRole(),uid=user&&user.uid, tenant=tenantId(), country=reference?.pais;
+    if(!uid||!role||!tenant||user.productReadOnly!==true||!reference||!expected||
+       (expected.prepare!==true&&(!Array.isArray(expected.docs)||!expected.revision))||!Array.isArray(user.roles)||!user.roles.includes(role)||
+       tenant!==user.tenantId||tenant!==reference.tenantId||!Array.isArray(user.countries)||
+       !user.countries.includes(reference.pais)||!reference.aseguradoraId||!reference.documentId||
+       !/^[a-f0-9]{64}$/.test(reference.sourceHash)||!/^[A-Za-z0-9_-]{20,}$/.test(reference.fileRef))return denied;
+    const names=callableNames();
+    const payload=requestBase({entidad:'aseguradora',entidadId:reference.aseguradoraId,sourceModule:'oficina'});
+    // No top-level documentRef. A legacy endpoint cannot fall back to returning file bytes.
+    payload.officeSourceReview={reference,expected:expected.prepare===true?{prepare:true}:{revision:expected.revision,docs:expected.docs}};
+    try{
+      const out=await call(names.read,payload,names.region);
+      if(!officeContextCurrent(user,uid,role,tenant,country)||
+         !out||out.ok!==true||out.code!=='BOUND_FILE_REVIEW_ONLY'||out.persistent!==false||
+         out.writeAllowed!==false||out.base64)return denied;
+      if(expected.prepare===true){
+        if(!/^[a-f0-9]{64}$/.test(out.fingerprint)||!/^\d+\.\d{9}$/.test(out.revision))return denied;
+        return {ok:true,writeAllowed:false,persistent:false,revision:out.revision,fingerprint:out.fingerprint,uid,role,reference:{...reference},parserStatus:out.parserStatus||null};
+      }
+      return {ok:true,writeAllowed:false,persistent:false};
+    }catch(_){return denied;}
+  }
+  // P09b receives only a scoped adapter to the original authenticated Read
+  // callable, never an endpoint or alternate transport.
+  function officeParserBridge(proposal){
+    const user=Orbit.auth?.productUser,ref=proposal?.reference,role=activeRole();
+    const uid=user?.uid,tenant=tenantId(),country=ref?.pais;
+    const live=()=>!!(proposal?.ok&&ref&&proposal.reference===ref&&proposal.uid===uid&&proposal.role===role&&
+      ref.tenantId===tenant&&ref.pais===country&&officeContextCurrent(user,uid,role,tenant,country));
+    const validStatus=()=>live()&&proposal.parserStatus?.connected===true&&proposal.parserStatus.version==='gi-office-p04-p07b-bound-20261225.1'&&proposal.parserStatus.deterministic===true&&proposal.parserStatus.externalAi===false;
+    return Object.freeze({
+      async status(){return validStatus()?proposal.parserStatus:{connected:false,status:'backend_required',tasks:[]};},
+      async execute(task,read){
+        const exact=['tenantId','pais','aseguradoraId','documentId','sourceHash','fileRef'];
+        if(!validStatus()||!proposal.parserStatus.tasks?.includes(task)||exact.some(k=>read[k]!==ref[k])||read.reviewFingerprint!==proposal.fingerprint||read.reviewRevision!==proposal.revision)throw Error('EXTRACTION_SCOPE');
+        const names=callableNames(),payload=requestBase({entidad:'aseguradora',entidadId:ref.aseguradoraId,sourceModule:'oficina'});
+        payload.officeSourceReview={reference:ref,expected:{prepare:true},extraction:{task,reviewFingerprint:proposal.fingerprint,reviewRevision:proposal.revision}};
+        const out=await call(names.read,payload,names.region);
+        if(!live()||out?.ok!==true||out.code!=='BOUND_DOCUMENT_MANIFEST_ONLY'||out.persistent!==false||out.writeAllowed!==false||out.base64||!out.manifest||
+           exact.some(k=>out.manifest[k]!==ref[k]))throw Error('EXTRACTION_SCOPE');
+        return out.manifest;
+      }
+    });
+  }
+  async function confirmBoundSource(proposal,decision){
+    const user=Orbit.auth&&Orbit.auth.productUser, ref=proposal?.reference;
+    const denied={ok:false,writeAllowed:false};
+    const uid=user?.uid,role=activeRole(),tenant=tenantId(),country=ref?.pais;
+    if(!proposal?.ok||!ref||!officeContextCurrent(user,uid,role,tenant,country)||
+       proposal.uid!==uid||proposal.role!==role||tenant!==ref.tenantId||
+       !proposal.revision||!proposal.fingerprint||decision?.fingerprint!==proposal.fingerprint||decision?.revision!==proposal.revision||decision.confirmed!==true||
+       !decision.reason?.trim()||!/^[a-zA-Z0-9_-]{16,100}$/.test(decision.requestId||''))return denied;
+    const names=callableNames();
+    const payload=requestBase({entidad:'aseguradora',entidadId:ref.aseguradoraId,sourceModule:'oficina'});
+    payload.officeSourceReview={reference:ref,expected:{revision:proposal.revision,revisionOnly:true},
+      confirmation:{uid,fingerprint:proposal.fingerprint,revision:proposal.revision,requestId:decision.requestId,
+        confirmed:true,reason:decision.reason}};
+    const unknown={...denied,code:'RECONCILE_BEFORE_RETRY',requestId:decision.requestId};
+    try{
+      const out=await call(names.finalize,payload,names.region);
+      if(out?.ok!==true||out.code!=='BOUND_SOURCE_CONFIRMED'||out.requestId!==decision.requestId||
+         out.persistent!==true||out.canonicalReadback!==true||
+         !officeContextCurrent(user,uid,role,tenant,country))return unknown;
+      return {ok:true,requestId:out.requestId,persistent:true,canonicalReadback:true,writeAllowed:false};
+    }catch(_){return unknown;}
+  }
   Orbit.productDriveDocumentProviderP0 = Object.freeze({
+    confirmBoundSource,
+    reviewBoundSource,officeParserBridge,
     VERSION: 'b3-004-r10-20260930.3-payment-staged-lifecycle',
     connect, bootstrap, probe, upload, finalize, quarantine, pendingDocument, resolve, resolveDossier, listFolder, download,
     status: () => Object.assign({}, state.status),

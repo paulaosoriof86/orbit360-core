@@ -117,15 +117,19 @@ def parse_xml(archive: zipfile.ZipFile, name: str) -> ET.Element | None:
 
 
 def resolve_target(base_file: str, target: str) -> str:
-    base = PurePosixPath(base_file).parent
-    path = base.joinpath(target)
+    # OPC internal absolute part paths are relative to the ZIP package root.
+    # Never follow external URI, ambiguous encoded path or traversal beyond it.
+    if not target or target.startswith("//") or any(ch in target for ch in ("\\", ":", "?", "#", "%", "\0")):
+        return ""
+    path = PurePosixPath(target.lstrip("/")) if target.startswith("/") else PurePosixPath(base_file).parent.joinpath(target)
     parts: list[str] = []
     for part in path.parts:
         if part in ("", "."):
             continue
         if part == "..":
-            if parts:
-                parts.pop()
+            if not parts:
+                return ""
+            parts.pop()
             continue
         parts.append(part)
     return "/".join(parts)
@@ -143,7 +147,7 @@ def relationships(archive: zipfile.ZipFile, rels_path: str, base_file: str) -> d
         target = rel.attrib.get("Target", "")
         result[rid] = {
             "type": rel.attrib.get("Type", ""),
-            "target": resolve_target(base_file, target),
+            "target": "" if rel.attrib.get("TargetMode", "").lower() == "external" else resolve_target(base_file, target),
             "targetMode": rel.attrib.get("TargetMode", ""),
         }
     return result

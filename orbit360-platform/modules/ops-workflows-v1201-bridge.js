@@ -51,7 +51,7 @@ Orbit.modules = Orbit.modules || {};
   function lockWorkflowFields(id) {
     const g = Orbit.store.get('gestiones', id);
     const back = document.getElementById('ciclo-modal');
-    if (!g || !back || !['issuance_request','endorsement_request'].includes(g.workflowType)) return;
+    if (!g || !back || back.dataset.gestionId!==id || !['renewal_proposals','renewal_accepted','issuance_request','endorsement_request'].includes(g.workflowType)) return;
     const list = back.querySelector('#gs-lista');
     if (list) {
       if (![...list.options].some(o => o.value === g.lista)) {
@@ -85,15 +85,16 @@ Orbit.modules = Orbit.modules || {};
   }
 
   const previousOpen = C.openGestion.bind(C);
-  C.openGestion = function (id) {
-    const out = previousOpen(id);
-    setTimeout(() => { lockWorkflowFields(id); lockAdvisorModal(); }, 25);
+  C.openGestion = async function (id) {
+    const out = await previousOpen(id);
+    if(document.getElementById('ciclo-modal')?.dataset.gestionId!==id)return out;
+    lockWorkflowFields(id); lockAdvisorModal();
     return out;
   };
   const previousBusinessOpen = C.openNegocio.bind(C);
-  C.openNegocio = function (id) {
-    const out = previousBusinessOpen(id);
-    setTimeout(lockAdvisorModal, 25);
+  C.openNegocio = async function (id) {
+    const out = await previousBusinessOpen(id);
+    lockAdvisorModal();
     return out;
   };
 

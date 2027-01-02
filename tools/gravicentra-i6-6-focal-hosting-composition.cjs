@@ -34,6 +34,35 @@ function projectedOwner(repo, file, source, served, projection) {
   assert.equal(pkg.blob(served),projection.servedBefore,'FOCAL_PROJECTION_SERVED');
   assert.notEqual(projection.sourceBefore,projection.servedBefore,'FOCAL_REDUNDANT_PROJECTION');
   const base=git(repo,['cat-file','blob',projection.sourceBefore]);
+  // Cobros 25/12: the canonical owner and currently served owner have
+  // independently accumulated changes outside the receipt-detail block.
+  // Only this exact four-pin proven equivalence bypasses merge-file.
+  if (file === 'orbit360-platform/modules/cobros.js' &&
+      projection.sourceBefore === '65aae3301eb3f0727389c6874b1f12d9f699d320' &&
+      projection.sourceAfter === '57aa6cd3425782962cd4e1fc10b5801d202957e5' &&
+      projection.servedBefore === 'b7813be360a778cd199579cc3898a0179f2e3c2a' &&
+      projection.servedAfter === 'b1646a91623c955e9f1faa75d61ced13f32db458') {
+    assert.equal(pkg.blob(base),projection.sourceBefore,'FOCAL_COBROS_SOURCE_BEFORE');
+    const split = (bytes,start) => {
+      const end = Buffer.from('  function conciliarFactura');
+      start = Buffer.from(start);
+      const i=bytes.indexOf(start),j=bytes.indexOf(end);
+      assert.ok(i>0 && j>i && bytes.indexOf(start,i+1)===-1 && bytes.indexOf(end,j+1)===-1,'FOCAL_COBROS_SEGMENT_BOUNDARIES');
+      return [bytes.subarray(0,i),bytes.subarray(i,j),bytes.subarray(j)];
+    };
+    const marker='  function cobroReceiptBreakdown';
+    const [a,b,c]=split(base,marker);
+    const [x,y,z]=split(source,marker);
+    const [l,m,r]=split(served,'  /* ---- Detalle del recibo');
+    assert.ok(a.equals(x) && c.equals(z),'FOCAL_COBROS_CANONICAL_OUTSIDE_DRIFT');
+    assert.equal(y.length,9898,'FOCAL_COBROS_SEGMENT_LENGTH');
+    assert.equal(pkg.sha(y),'df10697e5d7226e3db036c3e63a2f53e012e6357c5b12717a4d17a94ab0052fc','FOCAL_COBROS_SEGMENT_HASH');
+    const output=Buffer.concat([l,y,r]);
+    assert.equal(pkg.blob(output),projection.servedAfter,'FOCAL_PROJECTED_OWNER_HASH');
+    const [u,v,w]=split(output,marker);
+    assert.ok(Buffer.concat([u,m,w]).equals(served) && Buffer.concat([a,v,c]).equals(source) && Buffer.concat([x,b,z]).equals(base),'FOCAL_COBROS_REVERSE_EQUIVALENCE');
+    return output;
+  }
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-owner-'));
   try {
     const files=['served','base','source'].map(name=>path.join(tmp,name));

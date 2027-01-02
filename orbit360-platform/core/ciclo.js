@@ -235,12 +235,19 @@ Orbit.ciclo = (function () {
     return /^b4003qa(?:[_:-]|$)/i.test(id) ||
       /^B2 QA firme(?:\s|$)/i.test(String(row.sourceRef || '').trim());
   }
+  function boardReadState(collection) {
+    if (typeof S()._productStatus !== 'function') return 'ready';
+    try {
+      const status = S()._productStatus() || {};
+      if ((status.deniedCollections || []).includes(collection) || status.snapshotErrors?.[collection]) return 'blocked';
+      return Array.isArray(status.serverConfirmedCollections) && status.serverConfirmedCollections.includes(collection) ? 'ready' : 'loading';
+    } catch (_) { return 'blocked'; }
+  }
   function negocios(opts) {
     opts = opts || {};const surface=opts.surface||'ops';
     // A cached provisional advisor must not drive either Ops or Leads cards,
     // totals or role filters before the negocios snapshot is server confirmed.
-    const status=typeof S()._productStatus==='function'?S()._productStatus():null;
-    if(status&&(!Array.isArray(status.serverConfirmedCollections)||!status.serverConfirmedCollections.includes('negocios')))return[];
+    if(boardReadState('negocios')!=='ready')return[];
     const visible=S().all('negocios').filter(n =>
       (opts.incArchivado ? true : !n.archivado) &&
       (opts.includeSyntheticQa === true || !isSyntheticQaBusiness(n)) &&
@@ -251,6 +258,7 @@ Orbit.ciclo = (function () {
   }
   function gestiones(opts) {
     opts=opts||{};const surface=opts.surface||'ops';
+    if(boardReadState('gestiones')!=='ready')return[];
     const visible=S().all('gestiones').filter(g => !g.archivado &&
       (opts.includeBoardHidden === true || g.opsBoardHidden !== true) &&
       (() => { const c = S().get('clientes', g.clienteId); return !c || paisOK(c.pais); })() &&
@@ -284,7 +292,10 @@ Orbit.ciclo = (function () {
   }
   const PROB = { nuevo: 10, contactado: 25, cotizando: 45, propuesta: 65, negociacion: 78, inspeccion: 85, emision: 92, emitido: 100, perdido: 0 };
 
-  function isoDate(value){ return /^\d{4}-\d{2}-\d{2}$/.test(String(value||'').trim()); }
+  function isoDate(value){ const day=String(value||'').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
+    const parsed=new Date(day+'T00:00:00Z');
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10)===day; }
   function emissionErrorMessage(error){
     const code=String(error&&(error.code||error.message)||'');
     if(/EMISSION_CLIENT_IDENTITY_AMBIGUOUS/i.test(code))return'Hay más de un cliente con ese correo o teléfono. Selecciona el cliente correcto antes de emitir.';
@@ -299,7 +310,7 @@ Orbit.ciclo = (function () {
     const numero=await U.prompt('Número de póliza emitida:',{title:'Confirmar emisión',ok:'Continuar'});if(numero===null)return null;
     const vigenciaInicio=await U.prompt('Inicio de vigencia (AAAA-MM-DD):',{title:'Confirmar emisión',ok:'Continuar'});if(vigenciaInicio===null)return null;
     const vigenciaFin=await U.prompt('Fin de vigencia (AAAA-MM-DD):',{title:'Confirmar emisión',ok:'Continuar'});if(vigenciaFin===null)return null;
-    if(!String(numero||'').trim()||!isoDate(vigenciaInicio)||!isoDate(vigenciaFin)||String(vigenciaInicio)>String(vigenciaFin))throw new Error('EMISSION_POLICY_DATA_REQUIRED');
+    if(!String(numero||'').trim()||!isoDate(vigenciaInicio)||!isoDate(vigenciaFin)||String(vigenciaInicio).trim()>String(vigenciaFin).trim())throw new Error('EMISSION_POLICY_DATA_REQUIRED');
     let vehicle=null;
     if(/auto|veh[ií]cul|moto/i.test(String(n&&n.ramo||''))){
       const placa=await U.prompt('Placa del vehículo (opcional; cancelar u omitir no crea vehículo):',{title:'Vincular vehículo',ok:'Continuar'});
@@ -308,41 +319,60 @@ Orbit.ciclo = (function () {
     return{emissionContract:{policy:{numero:String(numero).trim(),vigenciaInicio:String(vigenciaInicio).trim(),vigenciaFin:String(vigenciaFin).trim(),primaTotal:Number(n&&n.primaEst)||0},vehicle}};
   }
 
-  /** Mueve un negocio a otra etapa y espera commit/readback canónico. */
-  async function setEtapa(id, etapaId, transitionData) {
-    const n = S().get('negocios', id); if (!n || n.etapa === etapaId) return n;
-    if (!S().updateDurable) throw new Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
-    const de = n.etapa;
-    const patch = Object.assign({ etapa: etapaId, prob: PROB[etapaId], actualizado: today() },transitionData||{});
-    if(etapaId==='emitido'&&!patch.emissionContract){
-      const emission=await collectEmissionContract(n);
-      if(!emission)return n;
-      Object.assign(patch,emission);
-    }
-    // La cadencia se elige al CREAR el lead; moverlo a Propuesta no reanuda
-    // unilateralmente una cadencia que el usuario dejó desactivada.
-    log(n, 'Etapa', de, etapaId, 'manual');
-    patch.bitacora = n.bitacora;
-    await S().updateDurable('negocios', id, patch);
-    return S().get('negocios', id) || Object.assign({}, n, patch);
+  // All stage controls share one in-flight write per opportunity, including prompts.
+  const moving=new Set();
+  async function changeBusiness(id,action) {
+    const store=S(), n=store.get('negocios',id);
+    if(!n || !store.updateDurable)throw Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
+    const actor=currentUserIdentity().uid, country=Orbit.pais;
+    const sameContext=()=>store===S() && actor===currentUserIdentity().uid && country===Orbit.pais;
+    if(moving.has(id))throw Error('OPS_BUSINESS_IN_FLIGHT');
+    moving.add(id);
+    try{
+      const before=JSON.stringify([n.etapa,n.archivado,n.actualizado,n.bitacora]);
+      const draft={...n,bitacora:[...(n.bitacora||[])]};
+      const patch=await action(draft);
+      if(!patch)return n;
+      const current=store.get('negocios',id);
+      if(!sameContext()||!current||before!==JSON.stringify([current.etapa,current.archivado,current.actualizado,current.bitacora]))
+        throw Error('OPS_BUSINESS_CHANGED');
+      await store.updateDurable('negocios',id,{...patch,bitacora:draft.bitacora,actualizado:today()});
+      const after=sameContext()&&store.get('negocios',id);
+      if(!after || after.id!==id || (patch.etapa && after.etapa!==patch.etapa) ||
+         (patch.archivado && !after.archivado))throw Error('OPS_BUSINESS_READBACK_REQUIRED');
+      return after;
+    } finally {moving.delete(id);}
   }
 
-  /** Decisión en Cierre (Leads): pasa a Inspección o Emisión → reaparece en Ops. */
-  async function decidirCierre(id, dest) { return setEtapa(id, dest === 'inspeccion' ? 'inspeccion' : 'emision'); }
-
-  async function perder(id, motivo) {
-    const n = S().get('negocios', id); if (!n) return null;
-    if (!S().updateDurable) throw new Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
-    log(n, 'Resultado', n.etapa, 'Perdido' + (motivo ? ' · ' + motivo : ''), 'manual');
-    await S().updateDurable('negocios', id, { etapa: 'perdido', prob: 0, motivoPerdido: motivo || '', actualizado: today(), bitacora: n.bitacora });
-    return S().get('negocios', id);
+  function setEtapa(id, etapaId, transitionData) {
+    return changeBusiness(id,async n=>{
+      if(n.etapa===etapaId)return null;
+      if(!Object.prototype.hasOwnProperty.call(PROB,etapaId))throw Error('OPS_STAGE_INVALID');
+      const patch={...transitionData,etapa:etapaId,prob:PROB[etapaId]};
+      if(etapaId==='emitido'&&!patch.emissionContract){
+        const emission=await collectEmissionContract(n);
+        if(!emission)return null;
+        Object.assign(patch,emission);
+      }
+      log(n,'Etapa',n.etapa,etapaId,'manual');
+      return patch;
+    });
   }
-  async function archivar(id) {
-    const n = S().get('negocios', id); if (!n) return null;
-    if (!S().updateDurable) throw new Error('OPS_BUSINESS_DURABLE_WRITE_REQUIRED');
-    log(n, 'Archivo', '', 'Archivado', 'manual');
-    await S().updateDurable('negocios', id, { archivado: true, bitacora: n.bitacora, actualizado: today() });
-    return S().get('negocios', id);
+
+  async function decidirCierre(id,dest){return setEtapa(id,dest==='inspeccion'?'inspeccion':'emision');}
+  function perder(id,motivo){
+    return changeBusiness(id,n=>{
+      if(n.etapa==='perdido')return null;
+      log(n,'Resultado',n.etapa,'Perdido'+(motivo?' · '+motivo:''),'manual');
+      return {etapa:'perdido',prob:0,motivoPerdido:motivo||''};
+    });
+  }
+  function archivar(id){
+    return changeBusiness(id,n=>{
+      if(n.archivado)return null;
+      log(n,'Archivo','','Archivado','manual');
+      return {archivado:true};
+    });
   }
 
   /** Emisión productiva: el servidor canónico crea/vincula cliente y actividad de emisión. */
@@ -389,10 +419,11 @@ Orbit.ciclo = (function () {
   /* ===================== tableros ===================== */
   function opsBoard() {
     const ng = negocios({surface:'ops'}).filter(n => collaborationOwner(n) !== 'advisor');
+    const management = gestiones({surface:'ops'}).filter(g => collaborationOwner(g) !== 'advisor');
     return opsListas().map(L => {
       let items;
       if (L.kind === 'negocio') items = ng.filter(n => n.etapa === L.etapa).map(n => ({ kind: 'negocio', rec: n }));
-      else items = gestiones({surface:'ops'}).filter(g => g.lista === L.nombre && collaborationOwner(g) !== 'advisor').map(g => ({ kind: 'gestion', rec: g }));
+      else items = management.filter(g => g.lista === L.nombre).map(g => ({ kind: 'gestion', rec: g }));
       return { def: L, items };
     });
   }
@@ -429,8 +460,9 @@ Orbit.ciclo = (function () {
   function collaborationState(n,board){
     const comments=[].concat(n&&n.comentarios||[]),last=comments.length?comments[comments.length-1]:null,direction=collaborationOwner(n);
     const needed=board==='ops'?'operations':board==='leads'?'advisor':'';
-    const latestOther=comments.reduce((i,c,j)=>c&&c.direction&&c.direction!==needed?j:i,-1);
-    const directed=needed?comments.filter((c,i)=>i>latestOther&&c&&c.direction===needed):[];
+    const directionOf=c=>c && (c.direction || collaborationDirection(c.tipo));
+    const latestOther=comments.reduce((i,c,j)=>directionOf(c)&&directionOf(c)!==needed?j:i,-1);
+    const directed=needed?comments.filter((c,i)=>i>latestOther&&directionOf(c)===needed):[];
     const lookup=Orbit.sharedInboxState&&Orbit.sharedInboxState.lookup;
     const states=directed.map(c=>{
       const id=String(c.eventId||'').trim();
@@ -445,10 +477,18 @@ Orbit.ciclo = (function () {
     const lastDirected=directed.length?directed[directed.length-1]:last;
     return{last,direction,needsAction,sharedResolved,noticeKnown,ts:String(lastDirected&&lastDirected.ts||n&&n.actualizado||n&&n.creado||'')};
   }
-    function actionQueueRanks(board){
-    const rows=negocios({surface:board}).map(n=>({n,state:collaborationState(n,board)})).filter(x=>x.state.needsAction);
+  function actionQueueRanks(board,visible){
+    const records=visible || negocios({surface:board});
+    const unique=new Map();
+    for(const row of records){
+      if(!row?.id || unique.has(row.id))continue;
+      if(!visible && !Orbit.access?.canView?.('negocios',row,board))continue;
+      unique.set(row.id,row);
+    }
+    const rows=Array.from(unique.values(),n=>({n,state:collaborationState(n,board)}))
+      .filter(x=>x.state.needsAction && x.state.noticeKnown);
     rows.sort((a,b)=>String(a.state.ts||'').localeCompare(String(b.state.ts||''))||String(a.n.id||'').localeCompare(String(b.n.id||'')));
-    const out={};rows.forEach((x,i)=>{out[x.n.id]=i+1;});return out;
+    const out=Object.create(null);rows.forEach((x,i)=>{out[x.n.id]=i+1;});return out;
   }
   function cardNegocio(n, opts) {
     opts = opts || {};
@@ -459,8 +499,11 @@ Orbit.ciclo = (function () {
     const espejo = opts.espejo && collaborationOwner(n) !== 'advisor';
     const collab=collaborationState(n,opts.board),collabDirection=collab.direction,collabNeedsAction=collab.needsAction;
     const queueRank=Number(opts.actionRank)||0;
-    const collabLabel=!collabDirection?'':collabNeedsAction?('Acción requerida · #'+(queueRank||1)):(collabDirection==='advisor'?'Enviado al asesor':'Enviado a Operaciones');
-    const collabClass=collabNeedsAction?'collab-action':'collab-wait';
+    const unconfirmed=collabNeedsAction && (!collab.noticeKnown || !queueRank);
+    const collabLabel=!collabDirection?'':collab.sharedResolved?'✓ Resuelta para todos':
+      unconfirmed?'Pendiente de confirmar':collabNeedsAction?'Acción requerida · #'+queueRank:
+      (collabDirection==='advisor'?'Enviado al asesor':'Enviado a Operaciones');
+    const collabClass=collab.sharedResolved?'collab-done':unconfirmed?'collab-unknown':collabNeedsAction?'collab-action':'collab-wait';
     const risk = leadRiskSummary(n);
     const origin = leadOrigin(n);
     const contact = leadContactSummary(n);
@@ -468,7 +511,7 @@ Orbit.ciclo = (function () {
     const product = U.text(n.producto || n.ramo, 'Producto pendiente');
     const stage = U.text(ei.label, 'Sin etapa');
     const touch = d == null ? 'Sin próximo toque' : d < 0 ? (-d) + 'd vencido' : 'Próximo toque en ' + d + 'd';
-    return `<div class="kcard ${espejo ? 'kcard-espejo' : ''}" data-neg="${n.id}">
+    return `<div class="kcard ${espejo ? 'kcard-espejo' : ''}" data-neg="${U.esc(n.id)}">
       <div class="kcard-top" style="align-items:center">
         <span class="badge ${pr}">${U.esc(U.text(n.prioridad, 'Sin prioridad'))}</span>
         <span style="margin-left:auto;font-size:10.5px;color:var(--ink-3);white-space:nowrap" title="Origen y país">${flag(n.pais)} ${U.esc(country)} · ${U.esc(origin)}</span>
@@ -512,7 +555,7 @@ Orbit.ciclo = (function () {
   /** Conecta los clicks de tarjetas dentro de un host. */
   function wireCards(host) {
     host.querySelectorAll('[data-neg]').forEach(el => el.addEventListener('click', () => openNegocio(el.dataset.neg)));
-    host.querySelectorAll('[data-ges]').forEach(el => el.addEventListener('click', () => openGestion(el.dataset.ges)));
+    host.querySelectorAll('[data-ges]').forEach(el => el.addEventListener('click', () => Orbit.ciclo.openGestion(el.dataset.ges)));
   }
 
   /* ===================== drawer base ===================== */
@@ -773,7 +816,7 @@ Orbit.ciclo = (function () {
     const paintCollabFile=()=>{const file=comFile&&comFile.files&&comFile.files[0];if(comFileName)comFileName.textContent=file?('Adjunto seleccionado: '+file.name+'. Puedes reemplazarlo o quitarlo antes de registrar.'):'Puedes adjuntar un documento de respaldo.';if(comFileAction)comFileAction.textContent=file?'↻ Reemplazar':'📎 Adjuntar';if(comFileRemove)comFileRemove.hidden=!file;};
     if(comFile)comFile.addEventListener('change',paintCollabFile);
     if(comFileRemove)comFileRemove.addEventListener('click',()=>{if(comFile)comFile.value='';paintCollabFile();});
-    back.querySelectorAll('[data-collab-doc]').forEach(btn=>btn.addEventListener('click',async(e)=>{e.preventDefault();e.stopPropagation();const ref=btn.dataset.collabDoc;if(!ref)return;const provider=Orbit.productDriveDocumentProviderP0;if(!provider||typeof provider.download!=='function')return U.toast('El documento no está disponible en este momento.');btn.disabled=true;try{const out=await provider.download(ref,{entidad:'negocio',entidadId:id,clienteId:n.clienteId,sourceModule:'ops-leads'});if(!out||out.ok!==true)U.toast('No fue posible abrir el documento.');}finally{btn.disabled=false;}}));
+    bindCommentDocuments(back,{entidad:'negocio',entidadId:id,clienteId:n.clienteId,sourceModule:'ops-leads'});
     const comadd = back.querySelector('#ng-com-add');
     if (comadd) comadd.addEventListener('click', async () => {
       const v = back.querySelector('#ng-com-new').value.trim(); if (!v) return;
@@ -870,14 +913,88 @@ Orbit.ciclo = (function () {
   }
 
   /* ===================== ficha de GESTIÓN (Ops) ===================== */
+  const RESOLUTION_LABELS={administrative:'Resultado administrativo · sin modificación de póliza',
+    claim_followup:'Seguimiento de siniestro finalizado',issuance_terminal:'Solicitud de emisión cancelada o rechazada · sin nueva póliza',
+    issuance:'Emisión confirmada',renewal:'Renovación confirmada',endorsement:'Endoso aplicado',cancellation:'Cancelación efectiva'};
+  let gestionOpenSequence=0;
+  function cancelPendingGestion(){
+    ++gestionOpenSequence;
+    document.querySelector('#ciclo-modal[data-pending-gestion]')?.remove();
+  }
+  for(const event of ['orbit:auth','orbit:session','orbit:session:blocked','orbit:pais']){
+    document.addEventListener(event, cancelPendingGestion);
+  }
+  window.addEventListener('hashchange',cancelPendingGestion);
+  function gestionResolutionKind(g){
+    return({issuance_request:'issuance',renewal_proposals:'renewal',renewal_accepted:'renewal',
+      endorsement_request:'endorsement',cancellation_request:'cancellation'})[g&&g.workflowType]||'';
+  }
+  function resolutionErrorMessage(error){
+    const message=String(error&&error.message||error||'');
+    if(/OPS_RESOLUTION_RESULT_REQUIRED/.test(message))return'Describe el resultado antes de resolver la gestión.';
+    if(/permission-denied|SCOPE|COUNTRY|ROLE_REQUIRED/.test(message))return'El resultado no corresponde a tu alcance o al cliente y país de esta gestión.';
+    if(/OPS_RESOLUTION|ENDOSO_/.test(message))return'La operación aún no tiene todos sus vínculos y documentos confirmados. La gestión continúa abierta; verifica la póliza y retoma el cierre sin repetir la operación.';
+    return'No fue posible confirmar el cierre. El resultado permanece en pantalla para reintentar; no ejecutes otra vez una operación de póliza que ya quedó registrada.';
+  }
+  async function resolverGestion(id,input){
+    const current=S().get('gestiones',id);
+    if(!current||!S().updateDurable)throw Error('OPS_RESOLUTION_MANAGEMENT_REQUIRED');
+    if(current.estado==='Resuelta'){
+      if(current.resolution&&current.resolution.verified===true)return current;
+      throw Error('OPS_RESOLUTION_HISTORICAL_UNVERIFIED');
+    }
+    const request=input&&input.resolutionRequest||{},kind=String(request.kind||'');
+    if(!RESOLUTION_LABELS[kind])throw Error('OPS_RESOLUTION_KIND_REQUIRED');
+    if(String(input.resultado||'').trim().length<5)throw Error('OPS_RESOLUTION_RESULT_REQUIRED');
+    await S().updateDurable('gestiones',id,{estado:'Resuelta',resultado:String(input.resultado).trim(),
+      resolutionRequest:{kind,policyId:String(request.policyId||''),operationManagementId:String(request.operationManagementId||'')},actualizado:today()});
+    const saved=S().get('gestiones',id);
+    if(!saved||saved.estado!=='Resuelta'||!saved.resolution||saved.resolution.verified!==true||
+       saved.resolution.kind!==kind)throw Error('OPS_RESOLUTION_DURABLE_READBACK_REQUIRED');
+    return saved;
+  }
   async function openGestion(id) {
-    try{await Orbit.cat.ensure();}catch(error){U.toast('No fue posible confirmar los catálogos del tenant. La operación queda bloqueada.');return;}
-    const g = S().get('gestiones', id); if (!g) return;
+    const opening=++gestionOpenSequence;
+    const scope=()=>[Orbit.auth?.productUser?.uid,Orbit.session?.rol?.(),Orbit.pais,location.hash].join('|');
+    const origin=scope();
+    const readable=()=> {
+      if(boardReadState('gestiones')!=='ready')return null;
+      const record=S().get('gestiones',id);
+      return record && Orbit.access?.canView?.('gestiones',record,'ops') ? record : null;
+    };
+    const first=readable();
+    if(!first){U.toast('No se pudo confirmar el acceso a la gestión.');return;}
+    const clientId=first.clienteId, country=S().get('clientes',clientId)?.pais||Orbit.pais;
+    const pending=modal('<div class="card pad" role="status" aria-live="polite"><b>'+U.esc(first.titulo||first.tipo||'Gestión operativa')+'</b><p>Confirmando catálogos y responsables.</p><button type="button" class="btn ghost" data-close>Cancelar</button></div>',440);
+    pending.dataset.pendingGestion='1';
+    let asesores,g;
+    try{
+      const values=await Promise.all([Orbit.cat.ensure(),assignableAdvisors(country)]);
+      if(!pending.isConnected || opening!==gestionOpenSequence || origin!==scope())return;
+      g=readable();
+      if(!g || g.clienteId!==clientId || (S().get('clientes',g.clienteId)?.pais||Orbit.pais)!==country){
+        U.toast('Cambió la gestión o su alcance. Vuelve a abrirla.');return;
+      }
+      asesores=values[1];
+    }catch(error){
+      if(pending.isConnected && origin===scope())U.toast('No fue posible confirmar los catálogos. La operación queda bloqueada.');
+      return;
+    }finally{pending.remove();}
     const cli = S().get('clientes', g.clienteId), ase = q.asesor(g.asesorId), asg = q.aseguradora(g.aseguradoraId);
-    const asesores = await assignableAdvisors((cli&&cli.pais)||Orbit.pais), asgs = S().all('aseguradoras');
+    const asgs = S().all('aseguradoras');
     const Lcol = (opsListas().find(l => l.nombre === g.lista) || opsListas()[0]);
+    if(!Lcol){U.toast('No hay una lista operativa confirmada para esta gestión.');return;}
     const done = (g.checklist || []).filter(c => c.done).length, tot = (g.checklist || []).length;
     const pols = g.clienteId ? S().where('polizas', p => p.clienteId === g.clienteId) : [];
+    const resolutionKind=gestionResolutionKind(g),proof=g.resolution&&g.resolution.verified===true?g.resolution:null;
+    const resultPolicies=pols.filter(p=>!Orbit.access||!Orbit.access.canView||Orbit.access.canView('polizas',p,'ops'));
+    const candidates=resultPolicies.filter(p=>resolutionKind==='issuance'?p.solicitudEmisionId===id:
+      resolutionKind==='renewal'?p.gestionRenovacionId===id||p.id===g.nuevaPolizaId:
+      resolutionKind==='endorsement'?p.ultimoEndosoId===id:resolutionKind==='cancellation'?p.id===g.polizaId:false);
+    const resultPolicyId=g.policyCreatedId||g.directRenewalPolicyId||g.nuevaPolizaId||g.policyUpdatedId||
+      (candidates.length===1?candidates[0].id:'');
+    const resultManagements=(S().all('gestiones')||[]).filter(x=>x.id!==id&&x.clienteId===g.clienteId&&
+      x.estado==='Resuelta'&&gestionResolutionKind(x)&&(!Orbit.access||!Orbit.access.canView||Orbit.access.canView('gestiones',x,'ops')));
     const html = `
       <div class="ciclo-h" style="background:linear-gradient(120deg,${Lcol.color},${U.shade ? U.shade(Lcol.color, -18) : Lcol.color})">
         <div>
@@ -902,6 +1019,21 @@ Orbit.ciclo = (function () {
               ${fInput('Próxima acción', 'gs-prox', g.proximaAccion)}
             </div>
             ${g.polizaId || pols.length ? `<label class="ce-l" style="margin-top:10px">Póliza vinculada<select id="gs-pol" class="o-sel">${[['', '—']].concat(pols.map(p => [p.id, p.numero + ' · ' + p.ramo])).map(o => `<option value="${o[0]}" ${o[0] === g.polizaId ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>` : ''}
+          </div>
+          <div class="ciclo-sec" data-management-resolution>
+            <div class="ciclo-sec-t">Resultado de la gestión</div>
+            ${g.estado==='Resuelta'?`<div class="cfg-note" data-resolution-status="${proof?'verified':'historical-unverified'}">${proof?
+              U.esc(RESOLUTION_LABELS[proof.kind]||proof.kind)+' · confirmado y vinculado a esta gestión.':
+              'Estado histórico Resuelta: este registro no contiene una confirmación de resultado verificable. Se conserva el estado original; no acredita una modificación de póliza.'}</div><div style="margin-top:9px">${U.esc(g.resultado||'Sin resultado registrado.')}</div>`:
+            `<div class="cfg-note">${resolutionKind?'Ejecuta la operación desde su panel. Si ya fue registrada y sólo faltó el cierre de Ops, vincula aquí su resultado confirmado.':'Selecciona el resultado. Una respuesta administrativa registra el trabajo realizado; una operación de póliza se verifica contra sus datos y documentos.'} Resolver conserva esta misma gestión.</div>
+            <div class="cgrid" style="margin-top:10px">
+              ${fSelectOpt('Resultado', 'gs-resolution-kind', [['','— Selecciona el resultado —']].concat(Object.entries(RESOLUTION_LABELS)),resolutionKind)}
+              ${fSelectOpt('Póliza del resultado', 'gs-resolution-policy', [['','— Selecciona la póliza confirmada —']].concat(resultPolicies.map(p=>[p.id,(p.numero||'Póliza')+' · '+(p.vigenciaInicio||'')+' / '+(p.vigenciaFin||'')])),resultPolicyId)}
+              ${!resolutionKind?fSelectOpt('Gestión de la operación confirmada', 'gs-resolution-management', [['','— Selecciona si corresponde —']].concat(resultManagements.map(x=>[x.id,x.titulo||x.tipo||'Operación'])), ''):''}
+            </div>
+            <label class="ce-l" style="margin-top:10px">Resultado / respuesta registrada *<textarea id="gs-result" class="o-sel" rows="3" placeholder="Qué se realizó, resultado y soporte de la respuesta…">${U.esc(g.resultado||'')}</textarea></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${resolutionKind?'<button type="button" class="btn ghost" data-gact="operacion">Ejecutar / registrar operación</button>':''}<button type="button" class="btn ghost" data-gact="cancelacion" style="display:none">Registrar cancelación efectiva</button><button type="button" class="btn primary" data-gact="resolver">Confirmar resultado y resolver</button></div>
+            <div id="gs-resolution-status" class="muted" role="status" aria-live="polite"></div>`}
           </div>
           <div class="ciclo-sec">
             <div class="ciclo-sec-t">Checklist <span class="muted">· ${done}/${tot}</span></div>
@@ -932,7 +1064,8 @@ Orbit.ciclo = (function () {
           <div class="ciclo-sec">
             <div class="ciclo-sec-t">Acciones</div>
             <div class="ciclo-actions">
-              ${g.estado !== 'Resuelta' ? '<button class="btn primary" data-gact="resolver">✓ Marcar resuelta</button>' : '<button class="btn ghost" data-gact="reabrir">↺ Reabrir</button>'}
+              ${g.estado === 'Resuelta'&&!resolutionKind&&!proof?.policyMutationClaimed ? '<button class="btn ghost" data-gact="reabrir">↺ Reabrir</button>' : ''}
+              ${(proof&&proof.policyId)||g.polizaId?'<button class="btn ghost" data-gact="poliza">Ver póliza vinculada</button>':''}
               ${cli ? `<button class="btn ghost" data-gact="cliente">🧑‍💼 Ver cliente</button>` : ''}
               <button class="btn ghost" data-gact="archivar">📦 Archivar</button>
             </div>
@@ -948,16 +1081,20 @@ Orbit.ciclo = (function () {
         <div style="display:flex;gap:8px">${Orbit.recordDelete && Orbit.recordDelete.can("gestiones", g) ? '<button type="button" class="btn ghost" data-gact="eliminar" aria-label="Eliminar gestión operativa" style="color:var(--danger,var(--red))">Eliminar</button>' : ''}<button class="btn ghost" data-close>Cerrar</button><button class="btn primary" id="gs-save">Guardar cambios</button></div>
       </div>`;
     const back = modal(html, 820);
+    back.dataset.gestionId=id;
+    const resolutionValues=()=>({resultado:(back.querySelector('#gs-result')||{}).value||'',resolutionRequest:{
+      kind:resolutionKind||(back.querySelector('#gs-resolution-kind')||{}).value||'',
+      policyId:(back.querySelector('#gs-resolution-policy')||{}).value||'',
+      operationManagementId:resolutionKind?id:(back.querySelector('#gs-resolution-management')||{}).value||''}});
+    const resolutionSelect=back.querySelector('#gs-resolution-kind');
+    const setResolutionVisibility=()=>{
+      const kind=resolutionKind||(resolutionSelect||{}).value||'';
+      for(const key of ['gs-resolution-policy','gs-resolution-management']){const el=back.querySelector('#'+key);if(el)el.closest('label').style.display=kind&&!['administrative','claim_followup','issuance_terminal'].includes(kind)?'':'none';}
+      const cancellation=back.querySelector('[data-gact="cancelacion"]');if(cancellation)cancellation.style.display=kind==='cancellation'&&g.polizaId?'':'none';
+    };
+    if(resolutionSelect){resolutionSelect.disabled=!!resolutionKind;resolutionSelect.addEventListener('change',setResolutionVisibility);setResolutionVisibility();}
     back.querySelectorAll('[data-gdoc]').forEach(btn => btn.addEventListener('click', () => openGestionDocument((g.adjuntos || [])[+btn.dataset.gdoc], g.id)));
-    back.querySelectorAll('[data-collab-doc]').forEach(btn=>btn.addEventListener('click',async(e)=>{
-      e.preventDefault();e.stopPropagation();
-      const ref=btn.dataset.collabDoc;if(!ref)return;
-      const provider=Orbit.productDriveDocumentProviderP0;
-      if(!provider||typeof provider.download!=='function')return U.toast('El documento no está disponible en este momento.');
-      btn.disabled=true;
-      try{const out=await provider.download(ref,{entidad:'gestion',entidadId:id,clienteId:g.clienteId,polizaId:g.polizaId,sourceModule:'ops-management-collab'});if(!out||out.ok!==true)U.toast('No fue posible abrir el documento.');}
-      finally{btn.disabled=false;}
-    }));
+    bindCommentDocuments(back,{entidad:'gestion',entidadId:id,clienteId:g.clienteId,polizaId:g.polizaId,sourceModule:'ops-management-collab'});
     const managementCommentAdd=back.querySelector('#gs-com-add');
     if(managementCommentAdd)managementCommentAdd.addEventListener('click',async()=>{
       const input=back.querySelector('#gs-com-new'),value=String(input&&input.value||'').trim();
@@ -974,7 +1111,7 @@ Orbit.ciclo = (function () {
         await S().updateDurable('gestiones',id,{comentarios:priorComments.concat([nextComment]),bitacora:priorBits.concat([nextBit]),actualizado:today()});
         const saved=S().get('gestiones',id),savedComment=[].concat(saved&&saved.comentarios||[]).find(x=>String(x&&x.eventId||'')===eventId);
         if(!saved||!savedComment)throw Error('OPS_MANAGEMENT_COLLAB_DURABLE_READBACK_REQUIRED');
-        U.toast('Comentario colaborativo registrado y confirmado.');openGestion(id);
+        U.toast('Comentario colaborativo registrado y confirmado.');Orbit.ciclo.openGestion(id);
       }catch(error){
         managementCommentAdd.disabled=false;managementCommentAdd.textContent=managementCommentAdd.dataset.originalLabel||'Registrar ahora';managementCommentAdd.removeAttribute('aria-busy');
         U.toast(collaborationErrorMessage(error));
@@ -1026,7 +1163,7 @@ Orbit.ciclo = (function () {
           status.textContent=failures.length+' archivo(s) requieren reintento. Se preservaron los confirmados.';
           U.toast('Documentos parcialmente confirmados en Drive. Revisa los pendientes.');
         } else { status.textContent='Archivos guardados y confirmados.'; U.toast('Documentos vinculados a la gestión.'); }
-        openGestion(id);
+        Orbit.ciclo.openGestion(id);
       }catch(error){
         status.textContent='No se pudo confirmar toda la operación. Verifica la ficha antes de reintentar.';
         uploadButton.disabled=false;
@@ -1040,7 +1177,7 @@ Orbit.ciclo = (function () {
         await S().updateDurable('gestiones', id, { checklist: g.checklist, bitacora: g.bitacora, actualizado: today() });
         const resp = S().get('asesores', g.asesorId), cl = S().get('clientes', g.clienteId);
         notify({ tipo: 'gestion', titulo: (next ? '✅ Checklist completado · ' : '↺ Checklist reabierto · ') + (item.t || g.titulo || g.tipo), detalle: cl ? cl.nombre : '', para: resp ? resp.nombre : '', tel: resp ? resp.telefono : '', email: resp ? resp.email : '' });
-        refresh(); openGestion(id);
+        refresh(); Orbit.ciclo.openGestion(id);
       } catch (error) {
         g.checklist[i].done = before; c.checked = before; c.disabled = false; U.toast('No se pudo guardar el cambio del checklist.');
       }
@@ -1049,12 +1186,22 @@ Orbit.ciclo = (function () {
     if (cadd) cadd.addEventListener('click', async () => {
       const v = back.querySelector('#gs-chk-new').value.trim(); if (!v) return;
       const prior = (g.checklist || []).slice(); g.checklist = prior.concat([{ t: v, done: false }]); cadd.disabled = true;
-      try { await S().updateDurable('gestiones', id, { checklist: g.checklist, actualizado: today() }); openGestion(id); }
+      try { await S().updateDurable('gestiones', id, { checklist: g.checklist, actualizado: today() }); Orbit.ciclo.openGestion(id); }
       catch (error) { g.checklist = prior; cadd.disabled = false; U.toast('No fue posible guardar el checklist.'); }
     });
     back.querySelectorAll('[data-gact]').forEach(b => b.addEventListener('click', async () => {
       const a = b.dataset.gact;
       if (a === 'cliente') { back.remove(); location.hash = '#/cliente360?c=' + g.clienteId; return; }
+      if(a==='poliza'){const pid=proof&&proof.policyId||g.polizaId;if(pid&&Orbit.modules.cliente360?.verPoliza){back.remove();Orbit.modules.cliente360.verPoliza(pid);}return;}
+      if(a==='operacion'){
+        if(!Orbit.managementWorkflow||!Orbit.managementWorkflow.canOpen(id))return U.toast('El flujo de esta operación no está disponible en tu alcance.');
+        if(resolutionKind==='endorsement'&&Orbit.managementWorkflow.openEndorsement)return Orbit.managementWorkflow.openEndorsement(id);
+        await Orbit.managementWorkflow.open(id);document.getElementById('ciclo-modal')?.querySelector('[data-workflow-v1201]')?.scrollIntoView({block:'start'});return;
+      }
+      if(a==='cancelacion'){
+        if(Orbit.modules.cliente360?.registrarCancelacionEfectiva&&g.polizaId)return Orbit.modules.cliente360.registrarCancelacionEfectiva(g.polizaId);
+        return U.toast('El formulario de cancelación no está disponible. La gestión sigue abierta.');
+      }
       if (b.disabled) return;
       if (a === 'eliminar') {
         if (!Orbit.recordDelete) { U.toast('Eliminación canónica no disponible.'); return; }
@@ -1072,15 +1219,16 @@ Orbit.ciclo = (function () {
       b.disabled = true;
       try {
         if (a === 'resolver') {
-          log(g, 'Estado', g.estado, 'Resuelta', 'manual');
-          await S().updateDurable('gestiones', id, { estado: 'Resuelta', bitacora: g.bitacora, actualizado: today() });
-          const cl = S().get('clientes', g.clienteId);
-          notify({ tipo: 'gestion', titulo: 'Gestión resuelta · ' + (g.titulo || g.tipo), detalle: cl ? cl.nombre : '', para: (ase || {}).nombre });
-          if (cl && Orbit.notify && /^(solicitud del cliente|portal del cliente)$/i.test(String(g.origen||'').trim())) Orbit.notify.pedir(cl.id, { tipo: 'Respuesta de gestión', icon: '✅', asunto: 'Actualización de tu gestión · ' + (g.tipo || ''), mensaje: 'Hola ' + cl.nombre + ', tu solicitud "' + (g.titulo || g.tipo) + '" ha sido resuelta. ' + (g.resultado ? g.resultado + ' ' : '') + 'Quedamos atentos a cualquier consulta.', onSent: () => openGestion(id) });
-          else openGestion(id);
+          const saved=await resolverGestion(id,resolutionValues()),cl=S().get('clientes',saved.clienteId);
+          notify({tipo:'gestion',titulo:'Gestión resuelta · '+(saved.titulo||saved.tipo),detalle:cl?cl.nombre:'',para:(ase||{}).nombre});
+          U.toast('Resultado confirmado y vinculado a la misma gestión.');
+          if(cl&&Orbit.notify&&/^(solicitud del cliente|portal del cliente)$/i.test(String(saved.origen||'').trim()))
+            Orbit.notify.pedir(cl.id,{tipo:'Respuesta de gestión',icon:'✅',asunto:'Actualización de tu gestión · '+(saved.tipo||''),
+              mensaje:'Hola '+cl.nombre+', tu solicitud "'+(saved.titulo||saved.tipo)+'" ha sido resuelta. '+saved.resultado+' Quedamos atentos a cualquier consulta.',onSent:()=>Orbit.ciclo.openGestion(id)});
+          else Orbit.ciclo.openGestion(id);
         } else if (a === 'reabrir') {
           await S().updateDurable('gestiones', id, { estado: 'Pendiente', actualizado: today() });
-          openGestion(id);
+          Orbit.ciclo.openGestion(id);
         } else if (a === 'archivar') {
           await S().updateDurable('gestiones', id, { archivado: true, actualizado: today() });
           back.remove();
@@ -1088,11 +1236,18 @@ Orbit.ciclo = (function () {
         refresh();
       } catch (error) {
         b.disabled = false;
-        U.toast('No fue posible confirmar la operación de la gestión.');
+        const message=a==='resolver'?resolutionErrorMessage(error):'No fue posible confirmar la operación de la gestión.';
+        const status=back.querySelector('#gs-resolution-status');if(status)status.textContent=message;U.toast(message);
       }
     }));
     back.querySelector('#gs-save').addEventListener('click', async () => {
       const v = sid => (back.querySelector('#' + sid) || {}).value;
+      if(v('gs-estado')==='Resuelta'&&g.estado!=='Resuelta'){
+        const save=back.querySelector('#gs-save');save.disabled=true;
+        try{await resolverGestion(id,resolutionValues());U.toast('Resultado confirmado y vinculado a la misma gestión.');refresh();await Orbit.ciclo.openGestion(id);}
+        catch(error){save.disabled=false;const message=resolutionErrorMessage(error),status=back.querySelector('#gs-resolution-status');if(status)status.textContent=message;U.toast(message);}
+        return;
+      }
       const nuevoAse = v('gs-ase'), nuevaNota = v('gs-nota');
       const cambioAse = nuevoAse && nuevoAse !== g.asesorId;
       const cambioNota = (nuevaNota || '') !== (g.nota || g.notas || '');
@@ -1175,6 +1330,8 @@ Orbit.ciclo = (function () {
     const sourceLabel = opts.desdeCliente ? 'Solicitud del cliente (Portal)' : (opts.origen === 'Ops' ? 'Nueva gestión · Ops' : 'Gestión operativa');
     const headerColor = opts.desdeCliente ? '#15803d,#0c5a2a' : '#1f3a5f,#142840';
     let pendingFiles = [];
+    const attemptedManagementId='ges'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    const canRecordCompleted=!opts.desdeCliente&&!opts.extraFields?.workflowType&&!opts.dynamicFields;
 
     const clientOptions = [['', '— Seleccionar cliente —']].concat(clientes.map(c => [c.id, c.nombre]));
     const managementLists = opsListas().filter(l => l.kind === 'gestion');
@@ -1191,6 +1348,10 @@ Orbit.ciclo = (function () {
         <div class="ciclo-h-act"><button class="imp-x" data-close>✕</button></div>
       </div>
       <div class="ciclo-create-body" style="padding:20px 22px;display:grid;gap:14px;max-height:72vh;overflow:auto">
+        ${canRecordCompleted?`<div class="ciclo-sec" style="margin:0">${fSelectOpt('Qué necesitas registrar','mg-mode',[
+          ['request','Solicitar una gestión pendiente'],['completed','Registrar gestión administrativa ya realizada']],'request')}
+          <label class="ce-l" style="margin-top:10px">Resultado de la gestión realizada<textarea id="mg-result" class="o-sel" rows="3" placeholder="Describe el trabajo realizado y su resultado verificable…"></textarea></label>
+          <div class="muted">Este registro administrativo no modifica la póliza. Las emisiones, renovaciones, endosos y cancelaciones se ejecutan desde su formulario y luego se vincula el resultado confirmado.</div></div>`:''}
         <div class="ciclo-sec" style="margin:0">
           <div class="ciclo-sec-t">Datos de la gestión</div>
           <div class="cgrid">
@@ -1331,7 +1492,10 @@ Orbit.ciclo = (function () {
       const invalidLink = linkLines.find(x => !/^https:\/\/[^\s]+$/i.test(x));
       if (invalidLink) return U.toast('Los enlaces documentales deben iniciar con https://');
 
-      const managementId = 'ges' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const recordCompleted=canRecordCompleted&&el('mg-mode')?.value==='completed';
+      const completedResult=String(el('mg-result')?.value||'').trim();
+      if(recordCompleted&&completedResult.length<5)return U.toast('Registra el resultado de la gestión ya realizada.');
+      const managementId = attemptedManagementId;
       let managementCommitted = false, confirmedGestion = null;
       const linkedDocs = linkLines.map((url, i) => ({
         nombre: 'Documento Drive ' + (i + 1),
@@ -1357,14 +1521,16 @@ Orbit.ciclo = (function () {
           opts.extraFields && typeof opts.extraFields === 'object' ? opts.extraFields : {},
           typeof opts.dynamicFields === 'function' ? (opts.dynamicFields({ clienteId, polizaId, tipo, lista, nota: noteValue }) || {}) : {}
         );
-        let gestion = await crearGestionDurable(Object.assign({}, extra, {
+        const existingManagement=S().get('gestiones',managementId);
+        if(existingManagement&&(existingManagement.clienteId!==clienteId||existingManagement.polizaId!==polizaId))throw Error('OPS_MANAGEMENT_RETRY_CONTEXT_CHANGED');
+        let gestion = existingManagement||await crearGestionDurable(Object.assign({}, extra, {
           id: managementId,
           lista, tipo, titulo: opts.titulo || tipo, clienteId, polizaId,
           asesorId: el('mg-ase').value || cli.asesorId || '',
           aseguradoraId: el('mg-asg').value || (pol ? pol.aseguradoraId : ''),
           ramo: pol ? pol.ramo : '',
           prioridad: el('mg-prio').value || 'Media',
-          estado: el('mg-estado').value || 'Pendiente',
+          estado: recordCompleted?'Pendiente':el('mg-estado').value || 'Pendiente',
           vence: el('mg-vence').value || inDays(7),
           proximaAccion: String(el('mg-prox').value || '').trim() || 'Pendiente de definir',
           nota: noteValue,
@@ -1419,6 +1585,8 @@ Orbit.ciclo = (function () {
           if (!gestion) throw new Error('OPS_MANAGEMENT_POST_DOCUMENT_READBACK_MISSING');
         }
 
+        if(recordCompleted&&!failed.length)gestion=await resolverGestion(managementId,{resultado:completedResult,
+          resolutionRequest:{kind:'administrative',policyId:'',operationManagementId:''}});
         // La actividad nace en la transacción durable del owner de Ops.
         // No escribirla de forma optimista ni ocultar un fallo de sincronización.
         const actividadCliente360Confirmada = !gestion.clienteId || !!gestion.actividadCliente360Id;
@@ -1432,13 +1600,13 @@ Orbit.ciclo = (function () {
         back.remove();
         refresh();
         if (failed.length) U.toast('Gestión creada. ' + failed.length + ' documento(s) no fueron confirmados por Drive; la gestión quedó marcada para completar.');
-        else U.toast('Gestión creada y confirmada en Ops.');
+        else U.toast(recordCompleted?'Gestión administrativa realizada, resultado confirmado en Ops.':'Gestión creada y confirmada en Ops.');
         if (!actividadCliente360Confirmada)
           U.toast('La gestión está guardada en Ops, pero la actividad vinculada en Cliente 360 aún no está confirmada por el servidor.');
         if (typeof opts.onCreated === 'function') {
           try { opts.onCreated(gestion); } catch (callbackError) { U.toast('La gestión quedó guardada, pero no se pudo completar la navegación posterior.'); }
         }
-        if (opts.openAfterCreate !== false) openGestion(managementId);
+        if (opts.openAfterCreate !== false) Orbit.ciclo.openGestion(managementId);
       } catch (error) {
         if (managementCommitted) {
           // Never invite a duplicate create after canonical server readback,
@@ -1721,12 +1889,79 @@ Orbit.ciclo = (function () {
   }
   // One listener for mounted labels only: never rebuild a modal or discard a draft.
   document.addEventListener('orbit:inbox-state',refreshHumanAuthorLabels);
-  function comRow(c) { const a=c&&c.attachment||{},ref=a.documentRef||a.driveUrl||'',direction=String(c&&c.direction||''),stateClass=direction?' collab-'+direction:'';return `<div class="com-row${stateClass}"><div class="com-h"><b>${humanAuthorLabel(c)}</b><span class="muted">${U.esc(displayStamp(c.ts))}</span></div>${c.tipo?'<span class="badge info collab-type" style="font-size:10px;margin-bottom:5px">'+U.esc(c.tipo)+'</span>':''}<div class="collab-message">${U.esc(c.texto)}</div>${ref?'<button type="button" class="btn ghost sm collab-doc" data-collab-doc="'+U.esc(ref)+'" style="margin-top:7px">📎 '+U.esc(a.nombre||'Abrir adjunto')+'</button>':''}</div>`; }
+  function bindCommentDocuments(back, context) {
+    back.querySelectorAll('[data-collab-doc]').forEach(btn=>btn.addEventListener('click', async e=>{
+      e.preventDefault(); e.stopPropagation();
+      const ref=btn.dataset.collabDoc, provider=Orbit.productDriveDocumentProviderP0;
+      const preview=btn.hasAttribute('data-comment-preview');
+      const method=preview?'resolve':'download';
+      if(!ref || btn.disabled) return;
+      if(typeof provider?.[method]!=='function') return U.toast('Documento no disponible.');
+      btn.disabled=true;
+      const events=['orbit:session','orbit:pais'];
+      let invalid=false, url='', dialog, observer, unsubscribe;
+      const collection=context.entidad==='gestion'?'gestiones':'negocios';
+      const surface=Orbit.route?.key;
+      const allowed=()=>{
+        if(invalid || !btn.isConnected || !['ops','leads'].includes(surface) || Orbit.route?.key!==surface) return false;
+        const row=S().get(collection,context.entidadId);
+        return row && boardReadState(collection)==='ready' && Orbit.access?.canView?.(collection,row,surface);
+      };
+      function close(){
+        invalid=true;
+        observer?.disconnect();
+        if(typeof unsubscribe==='function') unsubscribe();
+        events.forEach(name=>document.removeEventListener(name,close));
+        window.removeEventListener('hashchange',close);
+        dialog?.remove();
+        if(url){ URL.revokeObjectURL(url); url=''; }
+        btn.disabled=false;
+      }
+      try {
+        if(!preview){
+          const download=await provider.download(ref,context);
+          if(download?.ok!==true) U.toast('No fue posible descargar el documento.');
+          return;
+        }
+        if(!allowed()) return U.toast('No se pudo verificar el acceso al adjunto.');
+        events.forEach(name=>document.addEventListener(name,close));
+        window.addEventListener('hashchange',close);
+        const out=await provider.resolve(ref,context);
+        if(typeof out?.previewUrl==='string' && out.previewUrl.startsWith('blob:')) url=out.previewUrl;
+        if(!url && typeof out?.downloadUrl==='string' && out.downloadUrl.startsWith('blob:')) URL.revokeObjectURL(out.downloadUrl);
+        if(!allowed()) return;
+        const mime=String(out?.mimeType||'').toLowerCase();
+        if(!url || out.ok!==true || out.previewAvailable!==true || !/^(application\/pdf|image\/(png|jpeg|webp|gif))$/.test(mime))
+          return U.toast('Vista previa no disponible. Puedes solicitar la descarga.');
+        dialog=document.createElement('dialog');
+        dialog.setAttribute('aria-label','Vista previa del adjunto');
+        dialog.style.cssText='width:min(94vw,980px);border:0;border-radius:12px;padding:14px';
+        const exit=document.createElement('button');
+        exit.type='button'; exit.className='btn ghost'; exit.textContent='Cerrar vista previa';
+        exit.onclick=close;
+        const media=document.createElement(mime==='application/pdf'?'iframe':'img');
+        media.title='Documento de colaboración'; media.alt=media.title;
+        media.style.cssText='display:block;border:0;width:100%;height:72vh;object-fit:contain';
+        media.referrerPolicy='no-referrer';
+        media.src=url;
+        dialog.append(exit,media);
+        dialog.addEventListener('cancel',close);
+        document.body.append(dialog);
+        dialog.showModal();
+        observer=new MutationObserver(()=>{if(!btn.isConnected || !dialog.isConnected)close();});
+        observer.observe(document.body,{childList:true,subtree:true});
+        unsubscribe=S().on(()=>{if(!allowed())close();});
+      } catch (_) { close(); U.toast('No fue posible abrir el documento.'); }
+      finally { if(!dialog?.isConnected)close(); }
+    }));
+  }
+
+  function comRow(c) { const a=c&&c.attachment||{},ref=a.documentRef||a.driveUrl||'',direction=String(c&&c.direction||''),stateClass=direction?' collab-'+direction:'';return `<div class="com-row${stateClass}"><div class="com-h"><b>${humanAuthorLabel(c)}</b><span class="muted">${U.esc(displayStamp(c.ts))}</span></div>${c.tipo?'<span class="badge info collab-type" style="font-size:10px;margin-bottom:5px">'+U.esc(c.tipo)+'</span>':''}<div class="collab-message">${U.esc(c.texto)}</div>${ref?'<button type="button" class="btn ghost sm collab-doc" data-collab-doc="'+U.esc(ref)+'" style="margin-top:7px">Descargar '+U.esc(a.nombre||'adjunto')+'</button> <button type="button" class="btn ghost sm" data-comment-preview data-collab-doc="'+U.esc(ref)+'">Vista previa</button>':''}</div>`; }
   function bitRow(b) { return `<div class="bit-row"><span class="bit-dot ${b.origen === 'auto' ? 'auto' : ''}"></span><div><div class="bit-t"><b>${U.esc(b.campo)}</b> ${b.de ? '· ' + U.esc(b.de) + ' → ' : ''}${U.esc(b.a)}</div><div class="muted" style="font-size:10.5px">${U.esc(displayStamp(b.ts))} · ${humanAuthorLabel(b)}${b.origen === 'auto' ? ' · automático' : ''}</div></div></div>`; }
 
   return {
     ETAPAS, E, FLUJO, opsListas, leadsListas, etapaInfo, flag,
-    negocios, gestiones, opsBoard, leadsBoard, metricasLeads,
+    boardReadState, verifiedAdvisor, negocios, gestiones, opsBoard, leadsBoard, metricasLeads,
     cardNegocio, cardGestion, actionQueueRanks, collaborationOwner, collaborationState, wireCards, notify, gestionarListas,
     setEtapa, decidirCierre, perder, archivar, emitir, crearGestion, crearGestionDurable,
     openNegocio, openGestion, managementCreateModal, solicitarGestion, nuevaOportunidadCliente, nuevoNegocio, nuevaGestion, assignableAdvisors

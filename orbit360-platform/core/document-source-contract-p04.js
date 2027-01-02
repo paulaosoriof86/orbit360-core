@@ -28,6 +28,19 @@
     if (n === 'co' || n === 'colombia') return 'CO';
     return clean(value).toUpperCase();
   }
+  // IDs are opaque: never compare tenants or insurers with fuzzy normalization.
+  function documentScope(value) {
+    value = value || {};
+    var tenantId = clean(value.tenantId);
+    var countries = unique([value.pais, value.country].map(normalizeCountry));
+    var insurers = unique([value.aseguradoraId, value.entityId, value.entidadId].map(clean));
+    if (!tenantId || countries.length !== 1 || !COUNTRY_CURRENCY[countries[0]] || insurers.length !== 1) return null;
+    return { tenantId: tenantId, pais: countries[0], aseguradoraId: insurers[0] };
+  }
+  function sameDocumentScope(a, b) {
+    a = documentScope(a); b = documentScope(b);
+    return !!(a && b && a.tenantId === b.tenantId && a.pais === b.pais && a.aseguradoraId === b.aseguradoraId);
+  }
   function defaultCurrency(country) { return COUNTRY_CURRENCY[normalizeCountry(country)] || ''; }
   function unique(values) { return Array.from(new Set((values || []).filter(Boolean))); }
   function stableId(prefix, parts) {
@@ -142,6 +155,17 @@
   function buildVersionProposal(current, previous) {
     current = current || {};
     previous = previous || null;
+    // An explicit previous document must be independently scoped. Do not return
+    // its ID/hash or propose a replacement when authority is incomplete.
+    var claimedId = clean(current.version && current.version.previousDocumentId);
+    var claimedHash = clean(current.version && current.version.previousHash);
+    if (!documentScope(current) || (previous && !sameDocumentScope(current, previous)) ||
+        (claimedId && (!previous || clean(previous.id) !== claimedId)) ||
+        (claimedHash && (!claimedId || !previous || clean(previous.file && previous.file.hash) !== claimedHash))) {
+      return { action: 'hold_scope_validation', currentDocumentId: '', previousDocumentId: '',
+        currentHash: '', previousHash: '', sameHash: false, replaceAllowed: false,
+        requiresHumanConfirmation: true, writeAllowed: false };
+    }
     var sameHash = !!(previous && current.file && previous.file && current.file.hash && current.file.hash === previous.file.hash);
     return {
       action: sameHash ? 'omit_same_version' : (previous ? 'new_version_proposed' : 'create_version_proposed'),
@@ -192,6 +216,8 @@
 
   window.Orbit.documentSourceContractP04 = {
     normalizeCountry: normalizeCountry,
+    documentScope: documentScope,
+    sameDocumentScope: sameDocumentScope,
     defaultCurrency: defaultCurrency,
     sanitize: sanitize,
     redactSample: redactSample,

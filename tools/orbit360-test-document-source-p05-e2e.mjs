@@ -54,7 +54,7 @@ assert(inspectionRequest.executeMacros === false && inspectionRequest.calculateF
 assert(inspectionRequest.includeCellValues === false && inspectionRequest.includeBinaryPayload === false, 'Inspector no recibe payload');
 assert(audit.length === 2, 'Wire debe auditar solicitud y resultado');
 
-const insurer = { id: 'asg-demo', docs: [] };
+const insurer = { id: 'asg-demo', tenantId: 'tenant-demo', pais: 'GT', docs: [] };
 const persistence = wire.buildPersistenceDryRun({ inspection, aseguradoraActual: insurer, documentosActuales: [] });
 assert(persistence.ok && persistence.operations.length === 2, 'Debe generar plan metadata-only');
 assert(persistence.sourceRow.contieneTarifas === true && persistence.sourceRow.contieneFormatoCotizacion === true, 'Fuente debe conservar múltiples usos');

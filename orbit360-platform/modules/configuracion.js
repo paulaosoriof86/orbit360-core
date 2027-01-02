@@ -13,11 +13,21 @@ Orbit.modules.configuracion = (function () {
   let tab = 'marca';
   let glosPais = null;
   let catalogLoadState = 'idle', catalogLoadError = '';
+  let catalogRequest=0;
   function hydrateCatalogs(host, force){
+    const request=++catalogRequest;
     const status=Orbit.cat&&Orbit.cat.status?Orbit.cat.status():{};
     if(!force&&status.hydrated===true&&status.syncPending===false){catalogLoadState='ready';catalogLoadError='';render(host);return;}
-    catalogLoadState='loading';catalogLoadError='';render(host);
-    Promise.resolve(Orbit.cat&&Orbit.cat.ensure?Orbit.cat.ensure(force===true):Promise.reject(new Error('CATALOG_CLIENT_MISSING'))).then(()=>{catalogLoadState='ready';catalogLoadError='';if(tab==='catalogos')render(host);}).catch(error=>{catalogLoadState='error';catalogLoadError=String(error&&error.message||error||'No disponible');if(tab==='catalogos')render(host);});
+    catalogLoadState='loading';catalogLoadError='';render(host,true);
+    const body=host.querySelector('#cfg-body');
+    const valid=()=>request===catalogRequest && tab==='catalogos' && body?.isConnected && host.contains(body);
+    Promise.resolve().then(()=>Orbit.cat.ensure(force===true)).then(()=>{
+      if(!valid())return;
+      catalogLoadState='ready';catalogLoadError='';render(host);
+    }).catch(()=>{
+      if(!valid())return;
+      catalogLoadState='error';catalogLoadError='No se pudo confirmar la lectura.';render(host);
+    });
   }
 
   const TABS = [
@@ -31,7 +41,10 @@ Orbit.modules.configuracion = (function () {
     ['interna', '🔒 Interno (Orbit)', 'int']
   ];
 
-  function render(host) {
+  function render(host,loadingFrame) {
+    if(loadingFrame!==true && tab==='catalogos'&&catalogLoadState==='loading'){
+      catalogLoadState='idle';return hydrateCatalogs(host,false);
+    }
     host.innerHTML = `<div class="page">
       ${K.banner({ icon: '⚙', title: 'Configuración', sub: 'Personalización sin código', features: ['White-label', 'Roles y permisos', 'Módulos por cliente'], actions: '' })}
       <div class="cfg-wrap">
@@ -87,9 +100,16 @@ Orbit.modules.configuracion = (function () {
     for(const p of ['GT','CO']){const known=Object.keys(next.ramosPais[p]||{}),extra=next.ramosSinIva[p].filter(r=>!known.includes(r));if(extra.length)return U.toast('Ramos sin IVA: «'+extra[0]+'» no está en la lista de ramos de '+(p==='GT'?'Guatemala':'Colombia')+'.');}
     next.ramos=[...new Set(Object.keys(next.ramosPais.GT||{}).concat(Object.keys(next.ramosPais.CO||{})))];
     next.puntosIngreso=[].concat(cur.puntosIngreso||[]).map((p,i)=>Object.assign({},p,{label:((document.querySelector('[data-cat-point="'+i+'"]')||{}).value||p.label||'').trim()}));
-    const b=document.getElementById('cf-cat-save');if(b){b.disabled=true;b.textContent='Guardando…';}
-    try{await Orbit.cat.saveDurable(next,reason);U.toast('Catálogos guardados y confirmados.');paint(document.getElementById('host'));}
-    catch(error){if(b){b.disabled=false;b.textContent='Guardar catálogos';}U.toast('No fue posible confirmar los catálogos. No se registró un falso éxito.');}
+    const b=document.getElementById('cf-cat-save');if(!b||b.disabled)return;if(b){b.disabled=true;b.textContent='Guardando…';}
+    try{
+      await Orbit.cat.saveDurable(next,reason);
+      if(b?.isConnected && tab==='catalogos'){U.toast('Catálogos guardados y confirmados.');paint(document.getElementById('host'));}
+    }
+    catch(error){
+      if(!b.isConnected || tab!=='catalogos')return;
+      b.disabled=false;b.textContent='Guardar catálogos';
+      U.toast('No se confirmó el catálogo. Revisa el estado guardado antes de volver a editar.');
+    }
   }
 
   /* ---------- MARCA ---------- */

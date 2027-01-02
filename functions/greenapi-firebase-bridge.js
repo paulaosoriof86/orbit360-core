@@ -115,7 +115,9 @@ async function eventContext(eventId, secret) {
   };
 }
 
-function firestoreRepo() {
+// Bind the authorization checked by the trigger to the current document version.
+// A stale event cannot borrow a later opt-in or route after provider readback.
+function firestoreRepo(triggerSnapshot) {
   return {
     async claim(plan) {
       const ref = deliveries().doc(plan.deliveryId);
@@ -123,6 +125,20 @@ function firestoreRepo() {
       return db.runTransaction(async tx => {
         const [prior, rate] = await Promise.all([tx.get(ref), tx.get(rateRef)]);
         if (prior.exists) return false;
+        const current = await tx.get(tenantRoot().collection('notificationOutbox').doc(plan.eventId));
+        const row = current.exists && current.data();
+        if (!row || !current.updateTime || !triggerSnapshot?.updateTime ||
+            !current.updateTime.isEqual(triggerSnapshot.updateTime) ||
+            row.eventId !== plan.eventId || row.tenantId !== TENANT || row.pais !== PAIS ||
+            row.status !== 'pending_connection' || row.externalDeliveryAuthorized !== true ||
+            row.externalRouteKey !== plan.routeKey ||
+            !Array.isArray(row.externalChannelsPendingConnection) ||
+            !row.externalChannelsPendingConnection.includes('whatsapp')) {
+          return { claimed: false, code: 'OUTBOX_VERSION_OR_AUTHORIZATION_CHANGED' };
+        }
+        // A reroute or provider rotation must not bypass a previous or uncertain send.
+        const other = await tx.get(deliveries().where('eventId', '==', plan.eventId).limit(1));
+        if (!other.empty) return { claimed: false, code: 'PRIOR_EVENT_REQUIRES_RECONCILIATION' };
         const last = rate.exists && (rate.data() || {}).lastClaimAt;
         const previousMs = last && typeof last.toMillis === 'function' ? last.toMillis() :
           last instanceof Date ? last.getTime() : Number.isFinite(Date.parse(last)) ? Date.parse(last) : NaN;
@@ -211,7 +227,7 @@ async function onOutboxUpdate(event) {
   if (!context) return null;
   try {
     const transport = createGreenApiTransport(secret);
-    return processOutbox({ context, repo: firestoreRepo(), transport });
+    return processOutbox({ context, repo: firestoreRepo(event.data.after), transport });
   } catch {
     return null; // Invalid provider configuration must not mutate the outbox.
   }
