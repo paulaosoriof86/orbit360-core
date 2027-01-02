@@ -1810,7 +1810,7 @@ Orbit.modules.cliente360 = (function () {
   function tabCorreos(cid, r) {
     return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
       <b style="font-family:var(--f-display);font-size:15px">Correos de ${U.esc(r.cli.nombre)}</b>
-      <div style="display:flex;gap:8px"><button class="btn ghost sm" onclick="location.hash='#/correo'">Abrir bandeja</button><button class="btn primary sm" onclick="window.__orbitCompose={para:'${U.esc(r.cli.email || '')}',asunto:'',cuerpo:'',clienteId:'${cid}',vinculo:{tipo:'cliente',id:'${cid}',label:'${U.esc(r.cli.nombre)}'}};location.hash='#/correo'">✏ Preparar correo</button></div>
+      <div style="display:flex;gap:8px"><button class="btn ghost sm" onclick="location.hash='#/correo'">Abrir bandeja</button><button class="btn primary sm" onclick="window.__orbitCompose={para:'${U.esc(r.cli.email || '')}',asunto:'',cuerpo:'',clienteId:'${cid}',vinculo:{tipo:'cliente',id:'${cid}',label:'${U.esc(r.cli.nombre)}'}};location.hash='#/correo'">✏ Escribir correo</button></div>
     </div>
 <div class="card pad">${Orbit.correo ? Orbit.correo.bloque('cliente', cid) : ''}</div>`;
   }

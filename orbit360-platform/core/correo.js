@@ -1,7 +1,7 @@
 /* ============================================================
    Orbit 360 · Correo (capa transversal)
    Habla con orbit360MailCommand: buzón propio de cada usuario,
-   vínculo a fichas y correos preparados. Aquí no se guarda ninguna
+   vínculo a fichas, borradores y envío. Aquí no se guarda ninguna
    clave y nada se muestra como enviado si no salió del buzón real.
    ============================================================ */
 (function (global) {
@@ -32,7 +32,7 @@
 
   /* ---- Conexión con el servidor ---- */
   const Orbit = global.Orbit = global.Orbit || {};
-  const vacio = () => ({ cargado: false, conectado: false, estado: '', cuenta: '', mensajes: [], preparados: [], dominios: [], error: '' });
+  const vacio = () => ({ cargado: false, conectado: false, estado: '', cuenta: '', mensajes: [], preparados: [], sinConfirmar: [], dominios: [], error: '' });
   let st = vacio(), dueno = '', cargando = null, revisando = null, fichas = new Map(), reloj = 0;
   const rol = () => { try { return String(Orbit.session && Orbit.session.rol ? Orbit.session.rol() : ''); } catch (_) { return ''; } };
   const uid = () => (Orbit.auth && Orbit.auth.productUser && Orbit.auth.productUser.uid) || '';
@@ -58,7 +58,7 @@
   function cargar(forzar) {
     const k = alDia(); if (!uid()) return Promise.resolve(st);
     if (cargando) return cargando; if (st.cargado && !forzar) return Promise.resolve(st);
-    const c = cargando = pedir('estado').then(r => { Object.assign(st, { cargado: true, error: '', conectado: r.conectado, estado: r.estado, cuenta: r.cuenta, revisado: r.revisado, puedeConfigurar: r.puedeConfigurar, dominios: r.dominios, mensajes: r.mensajes, preparados: r.preparados }); })
+    const c = cargando = pedir('estado').then(r => { Object.assign(st, { cargado: true, error: '', conectado: r.conectado, estado: r.estado, cuenta: r.cuenta, revisado: r.revisado, puedeConfigurar: r.puedeConfigurar, dominios: r.dominios, mensajes: r.mensajes, preparados: r.preparados, sinConfirmar: r.sinConfirmar || [], puedeEnviar: r.puedeEnviar === true, motivoEnvio: r.motivoEnvio || '' }); })
       .catch(e => { if (k === clave()) Object.assign(st, { cargado: true, error: mensaje(e) }); })
       .then(() => { if (cargando === c) cargando = null; avisar(); return st; });
     return c;
@@ -87,14 +87,25 @@
   async function vincular(id, v) { const r = await pedir('vincular', { items: [v ? { id, tipo: v.tipo, entidadId: v.id } : { id }] }); poner(r.mensajes); fichas = new Map(); avisar(); }
   async function adjunto(id, parte) { return pedir('adjunto', { id, parte }); }
 
-  /* Guarda correos preparados. No salen de aquí: se envían desde el correo de cada persona. */
+  /* Envía desde el buzón de la persona. El identificador acompaña a la ventana:
+     repetir tras un corte consulta el mismo envío y nunca manda dos veces. */
+  const nuevoEnvio = () => 'e' + Array.from(crypto.getRandomValues(new Uint8Array(15)), b => b.toString(16).padStart(2, '0')).join('');
+  async function enviar(d) {
+    const r = await pedir('enviar', d);
+    if (r.mensaje) { poner([r.mensaje]); if (!r.mensaje.vinculo) await vincularSolos([r.mensaje]).catch(() => {}); }
+    if (r.estado === 'enviado' && d.borrador) st.preparados = st.preparados.filter(b => b.id !== d.borrador);
+    if (r.estado === 'incierto' && !st.sinConfirmar.some(x => x.id === d.envio)) st.sinConfirmar = st.sinConfirmar.concat({ id: d.envio, para: [].concat(d.para), asunto: d.asunto, fecha: new Date().toISOString() });
+    fichas = new Map(); avisar(); return r;
+  }
+  async function revisado(envio) { await pedir('revisado', { envio }); st.sinConfirmar = st.sinConfirmar.filter(x => x.id !== envio); avisar(); }
+
+  /* Guarda borradores. Salen cuando la persona los abre y pulsa Enviar. */
   async function preparar(items) {
     const hechos = []; items = [].concat(items);
     for (let i = 0; i < items.length; i += 100) hechos.push(...(await pedir('preparar', { items: items.slice(i, i + 100) })).preparados);
     st.preparados = hechos.concat(st.preparados).sort((a, b) => b.fecha.localeCompare(a.fecha)); avisar(); return hechos;
   }
   async function descartar(id) { await pedir('descartar', { id }); st.preparados = st.preparados.filter(b => b.id !== id); avisar(); }
-  const enMiCorreo = b => 'mailto:' + encodeURIComponent(b.para || '').replace(/%40/g, '@').replace(/%2C/gi, ',') + '?subject=' + encodeURIComponent(b.asunto || '') + '&body=' + encodeURIComponent(String(b.cuerpo || '').slice(0, 1800));
 
   /* ---- Correos dentro de cada ficha ---- */
   const esc = v => Orbit.ui.esc(v == null ? '' : String(v));
@@ -119,7 +130,7 @@
   document.addEventListener('orbit:route-ready', () => setTimeout(latir, 1500)); document.addEventListener('visibilitychange', latir); setInterval(latir, CADA);
 
   Orbit.correo = {
-    estado: () => { alDia(); return st; }, cargar, revisar, conectar, desconectar, leer, destacar, vincular, adjunto, preparar, descartar, enMiCorreo, bloque, montar, mensaje,
+    estado: () => { alDia(); return st; }, cargar, revisar, conectar, desconectar, leer, destacar, vincular, adjunto, enviar, nuevoEnvio, revisado, preparar, descartar, bloque, montar, mensaje,
     noLeidos: () => { alDia(); return st.mensajes.filter(m => m.carpeta === 'recibidos' && !m.leido).length; }, revisando: () => !!revisando
   };
 })(typeof window === 'object' ? window : globalThis);

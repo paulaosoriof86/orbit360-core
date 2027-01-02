@@ -27,6 +27,11 @@ test('reconoce a qué ficha pertenece un correo solo cuando es inequívoco', () 
   assert.deepEqual(M.sugerir({ carpeta: 'recibidos', de: 'otra@c.com', para: [], asunto: 'AUT-123456' }, M.indice(Object.assign({}, S, { clientes: S.clientes.concat({ id: 'c9', email: 'otra@c.com' }) }))), { tipo: 'cliente', entidadId: 'c9' });
 });
 
+test('destinatarios: acepta nombres, quita repetidos y rechaza lo que no es una dirección', () => {
+  assert.deepEqual(C.direcciones('José <Jose@c.com>; ana@c.com,\njose@c.com'), ['jose@c.com', 'ana@c.com']);
+  assert.throws(() => C.direcciones('jose@c.com, pendiente'), C.Rechazo);
+});
+
 const emu = process.env.FIRESTORE_EMULATOR_HOST;
 test('servicio: cada buzón es de su dueño y la ficha ve solo lo vinculado', { skip: !emu }, async () => {
   process.env.GCLOUD_PROJECT = process.env.GCLOUD_PROJECT || 'demo-mail';
@@ -35,13 +40,14 @@ test('servicio: cada buzón es de su dueño y la ficha ve solo lo vinculado', { 
   const miembro = (uid, rol, advisorId, extra) => T.collection('members').doc(uid).set(Object.assign({ tenantId: t, status: 'active', roles: [rol], countries: ['GT'], advisorId }, extra));
   await Promise.all([miembro('dir', 'Direccion', 'a0'), miembro('ana', 'Asesor', 'a1'), miembro('beto', 'Asesor', 'a2'), miembro('baja', 'Asesor', 'a3', { status: 'inactive' }),
     P.canonicalRef(t, 'clientes', 'c1').set({ nombre: 'José', email: 'jose@cliente.com', asesorId: 'a1', pais: 'GT' }), P.canonicalRef(t, 'polizas', 'p1').set({ numero: 'AUT-123456', clienteId: 'c1', asesorId: 'a1', pais: 'GT' })]);
-  const secretos = new Map(), buzones = { 'ana@demo.com': { recibidos: [], enviados: [] }, 'dir@demo.com': { recibidos: [], enviados: [] } }; let abiertas = 0, reloj = Date.now();
+  const secretos = new Map(), buzones = { 'ana@demo.com': { recibidos: [], enviados: [] }, 'dir@demo.com': { recibidos: [], enviados: [] } }; let abiertas = 0, reloj = Date.now(), salida = 'aceptado', sinCopia = false; const copias = [], salidos = [];
   const msg = (uid, de, asunto, cuerpo) => ({ uid, envelope: { messageId: '<' + uid + asunto + '>', from: [{ address: de, name: de }], to: [{ address: 'ana@demo.com' }], subject: asunto, date: new Date() }, flags: new Set(), internalDate: new Date(reloj + uid), bodyStructure: { type: 'text/plain' }, cuerpo });
   const abrirBuzon = async ({ correo, clave, host }) => {
     abiertas++; if (clave !== 'buena') throw new C.Rechazo('CLAVE_RECHAZADA', 'no'); assert.equal(host, 'mail.demo.com');
-    return { carpetas: async () => ({ recibidos: 'recibidos', enviados: 'enviados' }), nuevos: async (r, o) => { const u = buzones[correo][r].filter(m => m.uid > o.ultimoUid), v = u.slice(0, o.limite); return { uidValidity: '7', ultimoUid: v.length ? v[v.length - 1].uid : o.ultimoUid, quedan: u.length - v.length, mensajes: v }; }, parte: async () => null, cerrar: async () => {} };
+    return { carpetas: async () => ({ recibidos: 'recibidos', enviados: 'enviados' }), nuevos: async (r, o) => { const u = buzones[correo][r].filter(m => m.uid > o.ultimoUid), v = u.slice(0, o.limite); return { uidValidity: '7', ultimoUid: v.length ? v[v.length - 1].uid : o.ultimoUid, quedan: u.length - v.length, mensajes: v }; }, parte: async () => null, guardarEnviado: async (r, raw, id) => { if (sinCopia) throw new Error('x'); copias.push(id); }, cerrar: async () => {} };
   };
-  const f = __crearServicio({ db, abrirBuzon, fichas: __crearFichas(), boveda: { leer: async n => secretos.get(n) || null, guardar: async (n, v) => { secretos.set(n, v); }, borrar: async n => { secretos.delete(n); } }, ahora: () => reloj });
+  const smtp = { comprobar: async c => { assert.equal(c.host, 'mail.demo.com'); if (c.correo === 'dir@demo.com') throw new C.Rechazo('SERVIDOR_NO_RESPONDE', 'no'); }, componer: async m => ({ raw: 'raw', sobre: m }), enviar: async (c, m) => { salidos.push(m.sobre); if (salida === 'rechazo') throw new C.Rechazo('NO_ACEPTADO', 'El servidor no aceptó el correo.'); if (salida === 'roto') throw new Error('zas'); return { estado: salida, rechazados: [] }; } };
+  const f = __crearServicio({ db, abrirBuzon, smtp, fichas: __crearFichas(), boveda: { leer: async n => secretos.get(n) || null, guardar: async (n, v) => { secretos.set(n, v); }, borrar: async n => { secretos.delete(n); } }, ahora: () => reloj });
   const pide = (uid, rol, accion, d) => f({ auth: uid && { uid }, data: Object.assign({ tenantId: t, activeRole: rol, accion }, d) }), ana = (a, d) => pide('ana', 'Asesor', a, d), dir = (a, d) => pide('dir', 'Direccion', a, d), beto = (a, d) => pide('beto', 'Asesor', a, d);
   const falla = (p, re) => assert.rejects(p, e => re.test(e.code + ' ' + ((e.details || {}).code || '') + ' ' + e.message) || assert.fail(e.stack));
 
@@ -67,7 +73,22 @@ test('servicio: cada buzón es de su dueño y la ficha ve solo lo vinculado', { 
   assert.equal((await dir('deFicha', { tipo: 'cliente', entidadId: 'c1' })).correos.length, 1, 'lo que se quitó a mano no vuelve solo');
   await ana('vincular', { items: [{ id: m2.id, tipo: 'cliente', entidadId: 'c1' }] }); assert.equal((await dir('deFicha', { tipo: 'poliza', entidadId: 'p1' })).correos.length, 0, 'cambiar de ficha no deja copias');
 
+  // Envío: una sola vez, desde la cuenta propia, y el resultado dice lo que se sabe.
+  const env = (n, x) => Object.assign({ envio: 'envio-de-prueba-' + n, para: 'jose@cliente.com', asunto: 'Hola', cuerpo: 'Texto' }, x);
+  assert.equal((await ana('estado')).puedeEnviar, true); e = await dir('estado'); assert.equal(e.conectado, true); assert.equal(e.puedeEnviar, false); assert.match(e.motivoEnvio, /salida/);
+  const dobles = await Promise.all([1, 1, 1].map(n => ana('enviar', env(n, { responde: m2.id, de: 'otra@x.com' })))); assert.equal(salidos.length, 1); assert.equal(salidos[0].de, 'ana@demo.com'); assert.equal(salidos[0].enRespuestaA, '<2A2>');
+  const hecho = dobles.find(x => !x.repetido); assert.equal(hecho.estado, 'enviado'); assert.equal(hecho.mensaje.vinculo.id, 'c1', 'la respuesta hereda la ficha'); assert.equal(copias.length, 1); assert.equal((await ana('enviar', env(1))).estado, 'enviado'); assert.equal(salidos.length, 1);
+  buzones['ana@demo.com'].enviados.push(Object.assign(msg(1, 'ana@demo.com', 'Hola', 'Texto'), { envelope: { messageId: salidos[0].messageId, from: [{ address: 'ana@demo.com' }], to: [{ address: 'jose@cliente.com' }], subject: 'Hola', date: new Date() } }));
+  assert.equal((await ana('sincronizar')).nuevos.length, 0, 'la copia del buzón no duplica el enviado'); assert.ok((await dir('deFicha', { tipo: 'cliente', entidadId: 'c1' })).correos.some(x => x.direccion === 'saliente'));
+  sinCopia = true; const sc = await ana('enviar', env(2)); assert.equal(sc.estado, 'enviado'); assert.deepEqual(sc.avisos, ['copia']);
+  salida = 'rechazo'; await falla(ana('enviar', env(3)), /NO_ACEPTADO/); assert.equal((await ana('enviar', env(3))).estado, 'no_enviado');
+  for (const [n, s] of [[4, 'incierto'], [5, 'roto']]) { salida = s; assert.equal((await ana('enviar', env(n))).estado, 'incierto'); }
+  const k = salidos.length; assert.equal((await ana('enviar', env(4))).estado, 'incierto'); assert.equal(salidos.length, k, 'lo dudoso no se repite');
+  assert.equal((await ana('estado')).sinConfirmar.length, 2); await ana('revisado', { envio: env(4).envio }); assert.equal((await ana('estado')).sinConfirmar.length, 1); salida = 'aceptado';
+  await falla(ana('enviar', env(6, { para: '' })), /SIN_DESTINATARIO/); await falla(ana('enviar', env(6, { para: Array.from({ length: 21 }, (_, i) => 'a' + i + '@x.com').join(',') })), /MUCHOS/); await falla(ana('enviar', env(6, { vinculo: { tipo: 'cliente', id: 'nadie' } })), /not-found/); await falla(ana('enviar', env(6, { adjuntos: [{ nombre: 'a', base64: '' }] })), /ADJUNTOS/); await falla(beto('enviar', env(6)), /SIN_CONECTAR/);
+  await T.collection('mailboxes').doc('ana').set({ enviosDia: { dia: new Date(reloj).toISOString().slice(0, 10), n: 150 } }, { merge: true }); await falla(ana('enviar', env(7)), /LIMITE_DIARIO/); assert.equal(salidos.length, k);
+
   const b = await beto('preparar', { items: [{ para: 'x@y.com', asunto: 'Hola', cuerpo: 'Texto' }] }); e = await beto('estado'); assert.equal(e.preparados.length, 1); assert.equal(e.conectado, false); await beto('descartar', { id: b.preparados[0].id }); assert.equal((await beto('estado')).preparados.length, 0);
-  await ana('desconectar'); e = await ana('estado'); assert.equal(e.mensajes.length, 0); assert.equal(e.conectado, false); assert.equal(secretos.size, 1); assert.equal((await dir('deFicha', { tipo: 'cliente', entidadId: 'c1' })).correos.length, 1, 'el expediente conserva lo vinculado');
+  await ana('desconectar'); e = await ana('estado'); assert.equal(e.mensajes.length, 0); assert.equal(e.conectado, false); assert.equal(secretos.size, 1); assert.equal((await dir('deFicha', { tipo: 'cliente', entidadId: 'c1' })).correos.length, 2, 'el expediente conserva lo vinculado');
   await falla(ana('sincronizar'), /SIN_CONECTAR/);
 });

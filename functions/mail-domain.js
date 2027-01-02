@@ -1,9 +1,10 @@
 'use strict';
-// Gravicentra Insurance · correo recibido de cada usuario.
+// Gravicentra Insurance · correo de cada usuario: recibir, leer, vincular y enviar.
 // Cada persona conecta su propio buzón; la clave vive en Secret Manager y nunca
 // vuelve al navegador. Los mensajes solo los ve su dueño hasta que se vinculan a
 // una ficha: el vínculo guarda un registro que ven quienes ya pueden ver esa ficha.
-// Este servicio no envía correos ni modifica el buzón.
+// Un envío sale solo cuando la persona lo pide, desde su propia dirección, a pocos
+// destinatarios y una sola vez: un resultado dudoso se informa, nunca se repite.
 const { HttpsError, onCall } = require('firebase-functions/v2/https');
 const { getApps, initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -12,18 +13,18 @@ const { resolveProductActiveRole, normalizeRole } = require('./product-active-ro
 
 const DIRECCION = new Set(['direccion', 'superadmin', 'super_admin', 'admintenant', 'admin_tenant', 'admin']);
 const FUERA = new Set(['cliente', 'portal', 'portal_cliente', 'integration']);
-const CAMPOS = ['id', 'carpeta', 'de', 'deNombre', 'para', 'asunto', 'fecha', 'extracto', 'adjuntos', 'leido', 'destacado', 'vinculo', 'vinculoOrigen'];
+const CAMPOS = ['id', 'carpeta', 'responderA', 'de', 'deNombre', 'para', 'asunto', 'fecha', 'extracto', 'adjuntos', 'leido', 'destacado', 'vinculo', 'vinculoOrigen'];
 const INTENTOS = 5, PAUSA = 15 * 60000;
 const no = (code, msg, d) => { throw new HttpsError(code, msg, d); };
 const lista = v => [].concat(v || []).map(x => normalizeRole(x)).filter(Boolean);
 
-function crearServicio({ db, boveda, abrirBuzon, fichas, ahora = () => Date.now() }) {
+function crearServicio({ db, boveda, abrirBuzon, smtp, fichas, ahora = () => Date.now() }) {
   const raiz = t => db.collection('tenants').doc(t);
   const iso = () => new Date(ahora()).toISOString();
   const buzon = s => raiz(s.t).collection('mailboxes').doc(s.uid);
   const mensajes = s => buzon(s).collection('messages');
   const vinculos = t => raiz(t).collection('mailLinks');
-  const conf = async t => { const d = await raiz(t).collection('config').doc('mail').get(); return (d.exists && d.data().servidores) || {}; };
+  const conf = async t => { const d = await raiz(t).collection('config').doc('mail').get(); const c = (d.exists && d.data()) || {}; return { entrada: c.servidores || {}, salida: c.salidas || {} }; };
 
   async function sesion(request, t) {
     const uid = request.auth && request.auth.uid; if (!uid) no('unauthenticated', 'Inicia sesión.');
@@ -34,25 +35,28 @@ function crearServicio({ db, boveda, abrirBuzon, fichas, ahora = () => Date.now(
     const access = a.exists ? a.data() || {} : {}, por = (o, k) => { const x = Object.keys(o || {}).find(y => normalizeRole(y) === k); return x ? o[x] : null; };
     const celda = por(por(access.rolePermissions, rol), 'correo') || {};
     if (FUERA.has(rol) || celda.ver === false || lista(member.modulesRestricted).concat(lista(member.modulosRestringidos)).includes('correo')) no('permission-denied', 'Tu rol no tiene acceso a Correo.');
-    return { t, uid, rol, request, direccion: DIRECCION.has(rol) };
+    return { t, uid, rol, request, direccion: DIRECCION.has(rol), escribe: celda.editar !== false, nombre: C.linea(member.nombre || member.displayName || member.name, 120) };
   }
 
   const llave = s => 'orbit360-mail-' + s.t + '-' + C.sha(s.uid).slice(0, 24);
   const vista = m => { const r = {}; CAMPOS.forEach(k => { if (m[k] !== undefined) r[k] = m[k]; }); return r; };
   async function estado(s) {
-    const [d, serv, ms, bs] = await Promise.all([buzon(s).get(), conf(s.t), mensajes(s).orderBy('fecha', 'desc').limit(C.LIM.lista).select(...CAMPOS).get(), buzon(s).collection('drafts').orderBy('fecha', 'desc').limit(100).get()]);
+    const [d, serv, ms, bs, os] = await Promise.all([buzon(s).get(), conf(s.t), mensajes(s).orderBy('fecha', 'desc').limit(C.LIM.lista).select(...CAMPOS).get(), buzon(s).collection('drafts').orderBy('fecha', 'desc').limit(100).get(), buzon(s).collection('outbox').where('estado', 'in', ['incierto', 'enviando']).limit(50).get()]);
     const b = d.exists ? d.data() : {};
     return {
       conectado: b.estado === 'conectado', estado: b.estado || 'sin_conectar', cuenta: b.cuenta || '', revisado: b.revisado || '', quedan: b.quedan || 0,
-      puedeConfigurar: s.direccion, dominios: Object.keys(serv).sort(), mensajes: ms.docs.map(x => vista(x.data())), preparados: bs.docs.map(x => x.data())
+      puedeConfigurar: s.direccion, puedeEnviar: s.escribe && b.estado === 'conectado' && b.envia === true, motivoEnvio: b.motivoEnvio || '', dominios: Object.keys(serv.entrada).sort(),
+      sinConfirmar: os.docs.map(x => x.data()).filter(x => x.estado === 'incierto' || Date.parse(x.creado) < ahora() - 180000).map(x => ({ id: x.id, para: x.para, asunto: x.asunto, fecha: x.creado })), mensajes: ms.docs.map(x => vista(x.data())), preparados: bs.docs.map(x => x.data())
     };
   }
 
   async function conectar(s, d) {
     const cuenta = C.correo(d.cuenta), clave = typeof d.clave === 'string' ? d.clave : '', dom = C.dominio(cuenta);
     if (!clave || clave.length > 300 || /[\r\n\0]/.test(clave)) throw new C.Rechazo('CLAVE_INVALIDA', 'Escribe la clave de tu correo.');
-    const serv = await conf(s.t); let host = serv[dom] || '';
+    const serv = await conf(s.t); let host = serv.entrada[dom] || '';
     if (d.servidor && C.servidor(d.servidor) !== host) { if (!s.direccion) no('permission-denied', 'Solo Dirección puede cambiar el servidor de correo.'); host = C.servidor(d.servidor); }
+    let salida = serv.salida[dom] || '';
+    if (d.servidorSalida && C.servidor(d.servidorSalida) !== salida) { if (!s.direccion) no('permission-denied', 'Solo Dirección puede cambiar el servidor de correo.'); salida = C.servidor(d.servidorSalida); }
     if (!host) throw new C.Rechazo('FALTA_SERVIDOR', s.direccion ? 'Escribe el servidor de correo de ' + dom + '.' : 'El correo de ' + dom + ' todavía no está habilitado. Pide a Dirección que conecte primero ese servidor.');
     await db.runTransaction(async tx => {
       const x = await tx.get(buzon(s)), f = ((x.exists && x.data().intentos) || []).filter(n => n > ahora() - PAUSA);
@@ -60,11 +64,14 @@ function crearServicio({ db, boveda, abrirBuzon, fichas, ahora = () => Date.now(
       tx.set(buzon(s), { intentos: f.concat(ahora()) }, { merge: true });
     });
     const con = await abrirBuzon({ host, correo: cuenta, clave }); await con.cerrar();
-    await boveda.guardar(llave(s), JSON.stringify({ tenantId: s.t, uid: s.uid, cuenta, clave, host }));
-    if (serv[dom] !== host) await raiz(s.t).collection('config').doc('mail').set({ servidores: { [dom]: host }, actualizado: iso(), por: s.uid }, { merge: true });
+    // Si el envío falla, el buzón queda conectado para leer y se dice por qué.
+    salida = salida || host.replace(/^imap\./, 'smtp.'); let motivo = '';
+    try { await smtp.comprobar({ host: salida, correo: cuenta, clave }); } catch (e) { if (!(e instanceof C.Rechazo)) throw e; motivo = e.code === 'CLAVE_RECHAZADA' ? 'El servidor de salida no aceptó la clave.' : 'El servidor de salida no respondió o no es el correcto.'; }
+    await boveda.guardar(llave(s), JSON.stringify({ tenantId: s.t, uid: s.uid, cuenta, clave, host, salida }));
+    if (serv.entrada[dom] !== host || (!motivo && serv.salida[dom] !== salida && s.direccion)) await raiz(s.t).collection('config').doc('mail').set({ servidores: { [dom]: host }, salidas: motivo ? {} : { [dom]: salida }, actualizado: iso(), por: s.uid }, { merge: true });
     const previo = await buzon(s).get(), cambia = previo.exists && previo.data().cuenta && previo.data().cuenta !== cuenta;
     if (cambia) await db.recursiveDelete(mensajes(s));
-    await buzon(s).set(Object.assign({ tenantId: s.t, uid: s.uid, cuenta, estado: 'conectado', conectadoEl: iso(), intentos: [], revisando: 0 }, cambia || !previo.exists || !previo.data().cursor ? { cursor: {} } : {}), { merge: true });
+    await buzon(s).set(Object.assign({ tenantId: s.t, uid: s.uid, cuenta, estado: 'conectado', envia: !motivo, motivoEnvio: motivo, conectadoEl: iso(), intentos: [], revisando: 0 }, cambia || !previo.exists || !previo.data().cursor ? { cursor: {} } : {}), { merge: true });
     return {};
   }
   async function desconectar(s) {
@@ -74,10 +81,12 @@ function crearServicio({ db, boveda, abrirBuzon, fichas, ahora = () => Date.now(
     return {};
   }
 
-  async function conBuzon(s, fn) {
+  async function secreto(s) {
     const raw = await boveda.leer(llave(s)); if (!raw) throw new C.Rechazo('SIN_CONECTAR', 'Conecta primero tu correo.');
-    const v = JSON.parse(raw); if (v.tenantId !== s.t || v.uid !== s.uid) no('permission-denied', 'Ese buzón no es tuyo.');
-    let con;
+    const v = JSON.parse(raw); if (v.tenantId !== s.t || v.uid !== s.uid) no('permission-denied', 'Ese buzón no es tuyo.'); return v;
+  }
+  async function conBuzon(s, fn) {
+    const v = await secreto(s); let con;
     // Una clave rechazada detiene las revisiones: repetirla bloquearía la cuenta.
     try { con = await abrirBuzon({ host: v.host, correo: v.cuenta, clave: v.clave }); } catch (e) { if (e.code === 'CLAVE_RECHAZADA') await buzon(s).set({ estado: 'clave_rechazada' }, { merge: true }); throw e; }
     try { return await fn(con); } finally { await con.cerrar(); }
@@ -100,7 +109,7 @@ function crearServicio({ db, boveda, abrirBuzon, fichas, ahora = () => Date.now(
           if (filas.length) {
             const refs = filas.map(f => mensajes(s).doc(f.r.id)), hay = await db.getAll(...refs, { fieldMask: ['id'] }), w = db.batch();
             filas.forEach((f, i) => {
-              if (hay[i].exists) { w.set(refs[i], { uid: f.r.uid, uidValidity: f.r.uidValidity }, { merge: true }); return; }
+              if (hay[i].exists) { w.set(refs[i], { uid: f.r.uid, uidValidity: f.r.uidValidity, ruta: rutas[k], adjuntos: f.r.adjuntos }, { merge: true }); return; }
               const fila = Object.assign(f.r, { ruta: rutas[k], leido: k === 'enviados' || !!(f.flags && f.flags.has('\\Seen')), destacado: false, vinculo: null, vinculoOrigen: '', guardado: iso() });
               w.set(refs[i], fila); nuevos.push(fila);
             });
@@ -185,6 +194,44 @@ function crearServicio({ db, boveda, abrirBuzon, fichas, ahora = () => Date.now(
     return { correos: r.sort((a, b) => b.fecha.localeCompare(a.fecha)) };
   }
 
+  async function enviar(s, d) {
+    if (!s.escribe) no('permission-denied', 'Tu rol no puede enviar correos.');
+    const envio = C.texto(d.envio, 64); if (!/^[A-Za-z0-9_-]{16,64}$/.test(envio)) no('invalid-argument', 'Envío inválido.');
+    const para = C.direcciones(d.para), cc = C.direcciones(d.cc).filter(x => !para.includes(x)), cco = C.direcciones(d.cco).filter(x => !para.includes(x) && !cc.includes(x)), total = para.length + cc.length + cco.length;
+    if (!para.length) throw new C.Rechazo('SIN_DESTINATARIO', 'Escribe al menos un destinatario.');
+    if (total > C.LIM.destinatarios) throw new C.Rechazo('MUCHOS_DESTINATARIOS', 'Un correo puede ir a ' + C.LIM.destinatarios + ' direcciones como máximo.');
+    if (typeof d.cuerpo !== 'string' || !d.cuerpo.trim()) throw new C.Rechazo('SIN_TEXTO', 'Escribe el mensaje.');
+    if (d.cuerpo.length > C.LIM.cuerpo) throw new C.Rechazo('TEXTO_LARGO', 'El mensaje es demasiado largo.');
+    const adj = [].concat(d.adjuntos || []).map(a => ({ nombre: C.linea(a && a.nombre, 180).replace(/[\\/:*?"<>|]/g, '-') || 'Adjunto', tipo: /^[\w.+-]+\/[\w.+-]+$/.test(a && a.tipo || '') ? a.tipo : 'application/octet-stream', datos: Buffer.from(String((a && a.base64) || ''), 'base64') }));
+    if (adj.length > 15 || adj.some(a => !a.datos.length) || adj.reduce((n, a) => n + a.datos.length, 0) > C.LIM.adjuntos) throw new C.Rechazo('ADJUNTOS', 'Los adjuntos deben sumar 10 MB como máximo y no estar vacíos.');
+    const previo = d.responde ? (await mio(s, d.responde)).m : null;
+    // La ficha se valida antes de enviar: después ya no habría vuelta atrás.
+    const pide = d.vinculo && C.TIPOS[d.vinculo.tipo] ? { tipo: d.vinculo.tipo, id: C.texto(d.vinculo.id, 180) } : previo && previo.vinculo ? { tipo: previo.vinculo.tipo, id: previo.vinculo.id } : null;
+    if (pide) await fichas.ver(s, pide.tipo, pide.id);
+    const v = await secreto(s), messageId = '<' + C.sha([s.t, s.uid, envio].join('|')).slice(0, 40) + '@' + C.dominio(v.cuenta) + '>', ref = buzon(s).collection('outbox').doc(envio), dia = iso().slice(0, 10), asunto = C.linea(d.asunto, C.LIM.asunto) || '(sin asunto)';
+    const ya = await db.runTransaction(async tx => {
+      const [x, b] = [await tx.get(ref), await tx.get(buzon(s))]; if (x.exists) return x.data();
+      const u = (b.exists && b.data()) || {}; if (u.estado !== 'conectado') throw new C.Rechazo('SIN_CONECTAR', 'Conecta primero tu correo.');
+      const n = u.enviosDia && u.enviosDia.dia === dia ? u.enviosDia.n : 0; if (n >= C.LIM.diarios) throw new C.Rechazo('LIMITE_DIARIO', 'Llegaste al máximo de ' + C.LIM.diarios + ' correos por día.');
+      tx.create(ref, { id: envio, uid: s.uid, messageId, para, cc, cco, asunto, creado: iso(), estado: 'enviando' }); tx.set(buzon(s), { enviosDia: { dia, n: n + 1 } }, { merge: true }); return null;
+    });
+    if (ya) return { estado: ya.estado === 'enviando' ? 'incierto' : ya.estado, repetido: true, rechazados: ya.rechazados || [], motivo: ya.motivo || '' };
+    let m, r;
+    try {
+      m = await smtp.componer({ de: v.cuenta, nombre: s.nombre, para, cc, cco, asunto, cuerpo: d.cuerpo, messageId, fecha: ahora(), adjuntos: adj, enRespuestaA: previo && previo.messageId, referencias: previo ? [previo.enRespuestaA, previo.messageId] : [] });
+      r = await smtp.enviar({ host: v.salida || v.host, correo: v.cuenta, clave: v.clave }, m);
+    } catch (e) { const seguro = !m || e instanceof C.Rechazo; await ref.set({ estado: seguro ? 'no_enviado' : 'incierto', motivo: seguro ? C.linea(e.message, 300) : '' }, { merge: true }); if (seguro) throw e; return { estado: 'incierto', rechazados: [] }; }
+    await ref.set({ estado: r.estado === 'aceptado' ? 'enviado' : 'incierto', rechazados: r.rechazados, resuelto: iso() }, { merge: true });
+    if (r.estado !== 'aceptado') return { estado: 'incierto', rechazados: [] };
+    // Desde aquí el correo ya salió: ningún fallo posterior puede presentarse como no enviado.
+    const fila = { id: C.idMensaje('enviados', messageId), carpeta: 'enviados', uid: 0, uidValidity: '', messageId, enRespuestaA: (previo && previo.messageId) || '', responderA: v.cuenta, de: v.cuenta, deNombre: s.nombre, para: para.concat(cc), asunto, fecha: iso(), cuerpo: C.limpio(d.cuerpo), extracto: C.extracto(d.cuerpo), adjuntos: adj.map(a => ({ parte: '', nombre: a.nombre, tipo: a.tipo, bytes: a.datos.length })), ruta: '', leido: true, destacado: false, vinculo: null, vinculoOrigen: '', guardado: iso() };
+    const avisos = []; let fin = vista(fila);
+    try { await mensajes(s).doc(fila.id).set(fila); if (pide) fin = (await vincular(s, { items: [{ id: fila.id, tipo: pide.tipo, entidadId: pide.id }] })).mensajes[0]; if (/^[A-Za-z0-9]{10,40}$/.test(d.borrador || '')) await buzon(s).collection('drafts').doc(d.borrador).delete(); } catch (e) { console.error('mail after send', e.code || e.name); avisos.push('registro'); }
+    try { await conBuzon(s, async con => { const c = await con.carpetas(); if (!c.enviados) throw new Error('sin carpeta'); await con.guardarEnviado(c.enviados, m.raw, messageId); }); } catch (_) { avisos.push('copia'); }
+    return { estado: 'enviado', rechazados: r.rechazados, mensaje: fin, avisos };
+  }
+  async function revisado(s, d) { const id = C.texto(d.envio, 64); if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) no('invalid-argument', 'Envío inválido.'); const ref = buzon(s).collection('outbox').doc(id), x = await ref.get(); if (x.exists && x.data().estado !== 'enviado') await ref.set({ estado: 'revisado' }, { merge: true }); return {}; }
+
   async function preparar(s, d) {
     const items = Array.isArray(d.items) ? d.items : []; if (!items.length || items.length > 100) no('invalid-argument', 'Lote de correos inválido.');
     const w = db.batch(), r = items.map((x, i) => {
@@ -196,7 +243,7 @@ function crearServicio({ db, boveda, abrirBuzon, fichas, ahora = () => Date.now(
   }
   async function descartar(s, d) { const id = C.texto(d.id, 60); if (!/^[A-Za-z0-9]{10,40}$/.test(id)) no('invalid-argument', 'Correo inválido.'); await buzon(s).collection('drafts').doc(id).delete(); return {}; }
 
-  const ACCIONES = { estado, conectar, desconectar, sincronizar, leer, marcar, adjunto, vincular, deFicha, preparar, descartar };
+  const ACCIONES = { estado, conectar, desconectar, sincronizar, leer, marcar, adjunto, vincular, deFicha, enviar, revisado, preparar, descartar };
   return async request => {
     const d = (request && request.data) || {}, t = C.texto(d.tenantId, 120);
     if (!/^[A-Za-z0-9_-]{2,80}$/.test(t)) no('invalid-argument', 'Empresa inválida.');
@@ -247,7 +294,7 @@ let servicio;
 function activo() {
   if (!servicio) {
     if (!getApps().length) initializeApp();
-    servicio = crearServicio({ db: getFirestore(), abrirBuzon: require('./mail-imap').abrir, fichas: crearFichas(), boveda: crearBoveda(process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || 'ays-orbit-360-lab') });
+    servicio = crearServicio({ db: getFirestore(), abrirBuzon: require('./mail-imap').abrir, smtp: require('./mail-smtp'), fichas: crearFichas(), boveda: crearBoveda(process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || 'ays-orbit-360-lab') });
   }
   return servicio;
 }

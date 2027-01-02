@@ -99,7 +99,7 @@ function syntheticDom() {
 }
 test('el selector y el compositor de correo validan nuevamente antes de registrar un envío',async()=>{
   const f=await fixture();const approved=await f.prepare();const doc=syntheticDom(),requests=[];
-  const orbit={store:{...f.store,where:()=>[]},ui:{esc:String,today:()=> '2026-11-27',toast(){}},modules:{},correo:{mensaje:e=>e.message,preparar:async mail=>{requests.push(mail);return [{id:'b1'}];}}};
+  const orbit={store:{...f.store,where:()=>[]},ui:{esc:String,today:()=> '2026-11-27',toast(){}},modules:{},correo:{mensaje:e=>e.message,nuevoEnvio:()=>'e'.repeat(20),estado:()=>({conectado:true,puedeEnviar:true,cuenta:'yo@example.invalid',preparados:[],sinConfirmar:[]}),enviar:async mail=>{requests.push(mail);return {estado:'enviado',rechazados:[]};},preparar:async mail=>{requests.push(mail);return [{id:'b1'}];}}};
   const context=vm.createContext({Orbit:orbit,window:{Orbit:orbit,open(){throw Error('red externa');}},document:Object.assign(doc,{addEventListener(){}}),setTimeout(){}});
   vm.runInContext(source('core/notify.js'),context);vm.runInContext(source('modules/correo-bandeja.js'),context);
   const opts={tipo:'Comparativo preparado',autorizar:approved.autorizar,asunto:approved.subject,mensaje:approved.message};

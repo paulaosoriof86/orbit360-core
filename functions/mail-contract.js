@@ -3,7 +3,7 @@
 // legible, identidad de cada mensaje y validación de lo que llega del navegador.
 const crypto = require('node:crypto');
 
-const LIM = Object.freeze({ cuerpo: 60000, asunto: 300, extracto: 180, adjunto: 10 * 1024 * 1024, lote: 40, dias: 30, lista: 300, conservar: 180 });
+const LIM = Object.freeze({ cuerpo: 60000, destinatarios: 20, adjuntos: 10 * 1024 * 1024, diarios: 150, asunto: 300, extracto: 180, adjunto: 10 * 1024 * 1024, lote: 40, dias: 30, lista: 300, conservar: 180 });
 const TIPOS = Object.freeze({ cliente: 'clientes', poliza: 'polizas', reclamo: 'reclamos', aseguradora: 'aseguradoras', negocio: 'negocios', gestion: 'gestiones' });
 const sha = v => crypto.createHash('sha256').update(String(v), 'utf8').digest('hex');
 const texto = (v, m = 200) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, m);
@@ -62,7 +62,14 @@ function partes(raiz) {
   return r;
 }
 
+// Direcciones separadas por coma, punto y coma o línea; acepta «Nombre <correo>».
+function direcciones(v) {
+  const l = [].concat(v || []).join(',').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/<([^<>]+)>\s*$/); return correo(m ? m[1] : x); });
+  return [...new Set(l)];
+}
+
 const persona = a => { const x = (a || [])[0] || {}; return { correo: linea(x.address, 254).toLowerCase(), nombre: linea(x.name, 160) }; };
+const idMensaje = (carpeta, clave) => sha([carpeta, clave].join('|')).slice(0, 40);
 function desdeImap(carpeta, uidValidity, m) {
   const e = m.envelope || {}, de = persona(e.from), para = (e.to || []).concat(e.cc || []).map(x => linea(x.address, 254).toLowerCase()).filter(Boolean).slice(0, 30);
   const f = new Date(e.date || m.internalDate || 0), recibido = new Date(m.internalDate || e.date || 0);
@@ -70,11 +77,12 @@ function desdeImap(carpeta, uidValidity, m) {
   const messageId = linea(e.messageId, 400), p = partes(m.bodyStructure);
   const cuerpo = limpio(m.cuerpo);
   return {
-    id: sha([carpeta, messageId || uidValidity + ':' + m.uid].join('|')).slice(0, 40), carpeta, uid: m.uid, uidValidity: String(uidValidity), messageId,
+    id: idMensaje(carpeta, messageId || uidValidity + ':' + m.uid), carpeta, uid: m.uid, uidValidity: String(uidValidity), messageId,
+    enRespuestaA: linea(e.inReplyTo, 400), responderA: persona(e.replyTo).correo || de.correo,
     de: de.correo, deNombre: de.nombre, para, asunto: linea(e.subject, LIM.asunto) || '(sin asunto)', fecha: fecha.toISOString(), cuerpo, extracto: extracto(cuerpo), adjuntos: p.adjuntos
   };
 }
 // El mismo mensaje en dos buzones de la empresa deja un solo registro por ficha.
 const idVinculo = (m, tipo, id) => sha([m.messageId || m.id, m.de, tipo, id].join('|')).slice(0, 40);
 
-module.exports = Object.freeze({ LIM, TIPOS, Rechazo, sha, texto, linea, correo, dominio, servidor, ipPublica, deHtml, limpio, extracto, partes, desdeImap, idVinculo });
+module.exports = Object.freeze({ LIM, TIPOS, Rechazo, sha, texto, linea, correo, dominio, servidor, ipPublica, deHtml, limpio, extracto, partes, direcciones, idMensaje, desdeImap, idVinculo });

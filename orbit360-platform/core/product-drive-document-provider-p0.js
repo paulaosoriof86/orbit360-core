@@ -235,6 +235,13 @@
       return { ok: false, status: 'no_disponible', message: 'No fue posible abrir el documento.', downloadAvailable: false, code: String(error && (error.code || error.message) || '') };
     }
   }
+  // Bytes de un documento autorizado, para adjuntarlo sin descargarlo al equipo.
+  async function content(ref, extra) {
+    const id = driveFileId(ref), names = callableNames(); if (!id) throw new Error('Documento sin referencia Drive.');
+    const out = await call(names.download, Object.assign(requestBase(extra), { documentRef: id }), names.region);
+    if (!out || out.ok !== true || !out.base64) throw new Error('No fue posible leer el documento.');
+    return { nombre: String(out.nombre || 'documento'), tipo: String(out.mimeType || ''), base64: out.base64 };
+  }
   async function download(ref, extra) {
     const id = driveFileId(ref);
     if (!id) return { ok: false, status: 'sin_referencia', message: 'Documento sin referencia Drive.' };
@@ -395,7 +402,7 @@
     confirmBoundSource,
     reviewBoundSource,officeParserBridge,
     VERSION: 'b3-004-r10-20260930.3-payment-staged-lifecycle',
-    connect, bootstrap, probe, upload, finalize, quarantine, pendingDocument, resolve, resolveDossier, listFolder, download,
+    connect, bootstrap, probe, upload, finalize, quarantine, pendingDocument, resolve, resolveDossier, listFolder, download, content,
     status: () => Object.assign({}, state.status),
     previewIsolated: isPreview(),
     oauthDelegated: false,

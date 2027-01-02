@@ -1,6 +1,7 @@
 'use strict';
 // Lectura de un buzón por IMAP sobre TLS. Abre las carpetas solo para lectura:
-// nunca marca, mueve, borra ni envía nada en el buzón de la persona.
+// nunca marca, mueve ni borra nada. Lo único que escribe es la copia en Enviados
+// de un correo que la persona acaba de enviar.
 const dns = require('node:dns').promises;
 const C = require('./mail-contract');
 
@@ -59,7 +60,14 @@ async function abrir({ host, correo, clave }, prueba) {
       const b = await c.mailboxOpen(ruta, { readOnly: true });
       return String(b.uidValidity) === String(uidValidity) ? bajar(uid, parte, max) : null;
     },
+    // Deja la copia una sola vez: si el proveedor ya la guardó, no la repite.
+    async guardarEnviado(ruta, raw, messageId) {
+      await c.mailboxOpen(ruta, { readOnly: true });
+      const hay = await c.search({ header: { 'message-id': messageId } }, { uid: true });
+      if (!hay || !hay.length) await c.append(ruta, raw, ['\\Seen'], new Date());
+    },
+    async buscarEnviado(ruta, messageId) { await c.mailboxOpen(ruta, { readOnly: true }); const hay = await c.search({ header: { 'message-id': messageId } }, { uid: true }); return !!(hay && hay.length); },
     async cerrar() { try { await c.logout(); } catch (_) { try { c.close(); } catch (e) {} } }
   };
 }
-module.exports = { abrir };
+module.exports = { abrir, resolver };
