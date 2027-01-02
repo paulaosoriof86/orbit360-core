@@ -43,7 +43,7 @@ TARGETS = {
     )),
     'operativo': dict(name='orbit360ProductOperationalCommand', region='us-central1', files=(
         ('product-operational-domain.js', 'fb8d4b0cc30905bf6b91f5e1cbfcf1d7f589c6635e7acd851b82613aadbe4939',
-         '6fd136dac27270967eb7a3ec2530850d7362631e51be8a5e45a176bc551c956a'),
+         'fda74134d55f5516cde8a548a5117e41f7f6f64f0fc40035ef83496c1913b595'),
         ('b4-003-scoped-bootstrap-reader.js', '7dbf87b8d8c991111923f8d7ffdfb51e7547193faf11ced65f42d5fb6d04fc7c',
          'd2b866be68e3a2f5167a36b9cc74e7c601b2a40135dc228ec6a8d6f4da0067b6'),
         ('commission-invoice-contract.js', None,
