@@ -97,7 +97,17 @@ class Nube(unittest.TestCase):
         n.previa({'head': H}); k, x = self.avisos[-1]; self.assertEqual(k, 'PREVIA'); self.assertEqual(set(x['hechos']), set(HECHOS)); self.assertEqual([x['hechos']['previewUrl'], x['hechos']['previewVersion']], ['https://x.web.app', '0123456789abcdef'])
 
     def test_salida_publica(self):
-        x = self.n.publico('fallo de persona@correo.com póliza 1234567890'); self.assertNotIn('persona', x); self.assertNotIn('1234567890', x)
+        n = self.n; sucio = 'GCLOUD_FAILED storage cat ERROR: PERMISSION_DENIED persona@correo.com Juan MARIA LOPEZ póliza AUTO_1234567890 Traceback /home/x'
+        self.assertEqual(n.publico(sucio), 'GCLOUD_FAILED PERMISSION_DENIED'); self.assertEqual(n.publico('Juan 123'), 'SIN_CODIGO_VER_REGISTRO_PRIVADO')
+        # La salida real del proceso cuando algo falla: una sola línea con códigos.
+        m = cargar('nube'); m.TMP = n.TMP; m.identidad = lambda: None; guardado = []; m.B.gc = lambda *a, **k: guardado.append(Path(a[2]).read_text())
+        m.aprobada = lambda i: (print('dato privado'), print('dato privado', file=sys.stderr), (_ for _ in ()).throw(m.B.Hold(sucio)))
+        f = n.TMP / 's.json'; f.write_text(json.dumps(SOL)); salida = io.StringIO()
+        with mock.patch.object(sys, '__stdout__', salida), contextlib.redirect_stderr(salida): self.assertEqual(m.main([str(f)]), 1)
+        self.assertEqual(salida.getvalue(), 'GI_NUBE_ALTO {"motivo": "GCLOUD_FAILED PERMISSION_DENIED"}\n'); self.assertIn('dato privado', guardado[0]); self.assertIn('Traceback', guardado[0])
+
+    def test_motivo(self):
+        n = self.n; n.leer = lambda x: b'Step #0: not ok 3 - Juan Perez\nStep #0: Error: I66_CLOUD_BUILD_CHECK_FAILED {"a":1}\ndato de cliente\n'; self.assertEqual(n.motivo('i'), ['I66_CLOUD_BUILD_CHECK_FAILED'])
 
 
 class Instalador(unittest.TestCase):

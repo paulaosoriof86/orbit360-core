@@ -24,6 +24,7 @@ import re
 import subprocess
 import sys
 import time
+import traceback
 
 AQUI = Path(__file__).resolve().parents[1]
 REPO = AQUI.parent
@@ -59,8 +60,10 @@ B, V = R.b, R.server
 
 
 def publico(x):
-    """Nada de correos, cifras largas de identificación ni textos extensos en GitHub."""
-    return re.sub(r'(?<![0-9a-f-])\d{8,}(?![0-9a-f-])', '#', re.sub(r'[^\s"\'<>]+@[^\s"\'<>]+', '(cuenta)', str(x)))[:400]
+    """A GitHub solo salen códigos de error propios (CON_GUION_BAJO), nunca textos
+    de gcloud, trazas, nombres ni cifras. El texto completo queda en el depósito."""
+    vistos = list(dict.fromkeys(re.findall(r'(?<![A-Za-z0-9_])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?![A-Za-z0-9_])', str(x))))
+    return ' '.join(c for c in vistos if not re.search(r'\d{5,}', c))[:200] or 'SIN_CODIGO_VER_REGISTRO_PRIVADO'
 
 
 def di(nombre, **x): print('GI_NUBE_' + nombre + ' ' + json.dumps(x, ensure_ascii=False, sort_keys=True), file=sys.__stdout__, flush=True)
@@ -148,18 +151,12 @@ def esperar(i, region, segundos, hasta=FIN):
     raise Alto('SIGUE_EN_CURSO ' + i)
 
 
-ERROR = re.compile(r'not ok |AssertionError|I66_[A-Z_]+(?:FAILED|HOLD|DRIFT|REQUIRED)|Error:|HOLD', re.I)
-
-
 def motivo(i):
-    """Las primeras líneas de error de una compilación propia, ya limpias."""
+    """Códigos de error de una compilación propia; el registro entero sigue privado."""
     try: t = leer(f'i66/cloud-build-logs/log-{i}.txt').decode('utf-8', 'replace').splitlines()
-    except B.Hold: return ['registro no legible']
-    vistas = []
-    for x in t:
-        x = publico(re.sub(r'\x1b\[[0-9;]*m|^Step #\d+( - "[^"]*")?: ?', '', x).strip())[:170]
-        if ERROR.search(x) and x not in vistas: vistas.append(x)
-    return vistas[:12]
+    except B.Hold: return ['REGISTRO_NO_LEGIBLE']
+    filas = [publico(x) for x in t if re.search(r'not ok |Error|I66_\w*(FAILED|HOLD|DRIFT|REQUIRED)|HOLD', x)]
+    return [x for x in dict.fromkeys(filas) if not x.startswith('SIN_CODIGO')][:12] or ['SIN_CODIGO_VER_REGISTRO_PRIVADO']
 
 
 def exito(b, paso):
@@ -359,12 +356,12 @@ def cerrar(h, obs, espera=5700):
 def main(a):
     TMP.mkdir(parents=True, exist_ok=True); identidad(); propia = os.environ.get('BUILD_ID', ''); detalle = io.StringIO(); nombre = ''; codigo = 0
     try:
-        with contextlib.redirect_stdout(detalle):
+        with contextlib.redirect_stdout(detalle), contextlib.redirect_stderr(detalle):
             if a[:1] == ['--cerrar']: nombre = 'cierre-' + propia; cerrar(*a[1:])
             else:
                 s = json.loads(Path(a[0]).read_text('utf-8')); op = validar(s); nombre = s['requestId']; aprobada(propia); libre(propia); canonica(s['head']); di('APROBADA', operacion=op, solicitud=nombre, commit=s['head'])
                 {'ENSAYO': ensayo, 'PRUEBA': prueba, 'PREVIA': previa}[op](s) if op != 'PUBLICAR' else publicar(s, propia)
-    except BaseException as e: di('ALTO', motivo=publico(e) or type(e).__name__); detalle.write('\n' + repr(e)); codigo = 1
+    except BaseException as e: di('ALTO', motivo=publico(e)); detalle.write('\n' + ''.join(traceback.format_exception(e))); codigo = 1
     try:
         f = TMP / 'registro.txt'; f.write_text(detalle.getvalue(), 'utf-8'); B.gc('storage', 'cp', str(f), uri(f'{ESTADO}registros/{nombre or "sin-nombre"}-{propia[:8]}.txt'), raw=True)
     except BaseException: pass
