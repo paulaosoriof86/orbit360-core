@@ -1,0 +1,45 @@
+{
+  "schema": "GI_I66_SOURCE_RECEIPT_V1",
+  "activeGate": "I6.6",
+  "changeId": "I6_6_WINDOWS_FIT_SCREEN_20270103",
+  "cause": "The premium layer placed only one kind of window; the others opened in a corner and one detail became its own header.",
+  "change": "Every window opens at full width with a short header and readable text, tabs never crop, and the login orbit is narrower.",
+  "pins": [
+    {
+      "path": "orbit360-platform/assets/premium/v1/orbit.js",
+      "beforeBlob": "efb016a9f9021da6f90caab13d271ccba078f381",
+      "afterBlob": "983aa1e3023d165ec70295cda91360539aaf3c5c"
+    },
+    {
+      "path": "orbit360-platform/core/premium-base.js",
+      "beforeBlob": "c2824307dcfcf63760536e0b8842827156333d57",
+      "afterBlob": "31b99d20d7b146e37a95dc90fd441e31bfa29fec"
+    },
+    {
+      "path": "orbit360-platform/core/premium.js",
+      "beforeBlob": "e73a78910d8e0e8099d6eca6e1f6156f94f45002",
+      "afterBlob": "e67d3b42ccd340b1981c69600f5c554ec28f10f8"
+    },
+    {
+      "path": "orbit360-platform/index.html",
+      "beforeBlob": "9508a9ef9468bcffd1da4a00ac37b05623e3591c",
+      "afterBlob": "c66a10e5bc1d9fc3e560eaadb73ef36bdffe4b41"
+    },
+    {
+      "path": "orbit360-platform/modules/comisiones.js",
+      "beforeBlob": "07b00f00bb31c6f2aa2523731d85ebb259758fd6",
+      "afterBlob": "c1af28c31d9fd0a24e51d5ed1f8d7a168372cdc2"
+    },
+    {
+      "path": "orbit360-platform/styles/premium.css",
+      "beforeBlob": "f6eaf765b3e0c55af229d83db1891b6bd1126437",
+      "afterBlob": "7ba8d7b04e4efd4642ce2bdb46bbf1431179930f"
+    }
+  ],
+  "tests": {
+    "tools/gravicentra-i6-6-premium-visual-layer.test.cjs": "e55b0409bb9098fadb809757fa148370bada1836",
+    "tools/gravicentra-i6-6-window-geometry.test.cjs": "64547c85ba46539aca1100e59077796b66d82349"
+  },
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}
