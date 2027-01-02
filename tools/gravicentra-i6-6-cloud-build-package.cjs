@@ -192,9 +192,12 @@ function makePlan(repo,{sourceSha,mechanismSha=git(repo,'rev-parse','HEAD'),gith
 }
 function artifactPrefix(p,id){if(isFocal(p))return focal().prefix(p,id);need(uuid(id)||id==='$BUILD_ID','BUILD_UUID');return 'i66/packages/request-'+p.requestVersion+'/'+p.sourceSha+'/'+id+'/';}
 function lockName(p){if(isFocal(p))return 'i66/package-locks/focal-hosting/'+p.requestDigest+'.json';return 'i66/package-locks/request-'+p.requestVersion+'-'+p.sourceSha+'.json';}
+// Cloud Build limits one argument to 10,000 characters; a release with many
+// files splits its plan and the worker joins it again.
+function planArgs(p){return JSON.stringify(p).match(/[^]{1,9000}/g);}
 function configFor(p){
   validatePlan(p);
-  return {steps:[{id:C.stepId,name:C.image,entrypoint:'node',args:[C.tool,'worker',JSON.stringify(p)],
+  return {steps:[{id:C.stepId,name:C.image,entrypoint:'node',args:[C.tool,'worker',...planArgs(p)],
     env:['GRAVICENTRA_BUILD_PROVIDER=$_I66_PROVIDER','GRAVICENTRA_CLOUD_BUILD_ID=$BUILD_ID','GRAVICENTRA_CLOUD_BUILD_SERVICE_ACCOUNT='+C.serviceAccount,
       'I66_PRODUCT_SOURCE_SHA=$_I66_SOURCE_SHA','I66_MECHANISM_SOURCE_SHA=$_I66_MECHANISM_SHA','I66_REQUEST_VERSION=$_I66_REQUEST_VERSION',
       'PROJECT_ID='+C.projectId,'TENANT_HINT=alianzas-soluciones']}],
@@ -610,9 +613,9 @@ function main(args=process.argv.slice(2)){
     fs.mkdirSync(out,{recursive:false});write(path.join(out,'plan.json'),p);write(path.join(out,'cloudbuild.json'),configFor(p));
     console.log(JSON.stringify({provider:C.provider,scope:C.scope,planSha256:digest(p),sourceSha:p.sourceSha,mechanismSha:p.mechanismSha,
       command:['gcloud','builds','submit',C.repositoryUrl,'--git-source-revision='+p.mechanismSha,'--region='+C.region,'--project='+C.projectId,'--config='+path.join(out,'cloudbuild.json'),'--gcs-source-staging-dir=gs://'+C.bucket+'/i66/source-staging','--async']}));
-  }else if(command==='worker'){need(rest.length===1,'WORKER_PLAN_ARGUMENT');return worker(JSON.parse(rest[0]));}
+  }else if(command==='worker'){need(rest.length>=1,'WORKER_PLAN_ARGUMENT');return worker(JSON.parse(rest.join('')));}
   else if(command==='verify'){const [planFile,buildId,out]=rest;need(rest.length===3,'USAGE_VERIFY_PLAN_UUID_OUT');console.log(JSON.stringify(verify(json(planFile),buildId,out)));}
   else throw Error('I66_CLOUD_BUILD_USAGE prepare <sourceSha> <unexecutedGithubRunId> <attempt> <newOutputDirectory> | prepare-native <sourceSha> <newOutputDirectory> | verify <plan.json> <realBuildUuid> <newOutputDirectory>');
 }
-module.exports={previewRequestTransition,previewRequestTransitionFromTransport,C,N,F,NATIVE_ADMISSION_PATHS,nativePlan,mechanismPaths,mechanismTests,sha,blob,digest,runBlock,workflowBlocks,runtimeBlocks,validatePlan,makePlan,configFor,artifactPrefix,lockName,validateBuild,validateOriginalFailure,validateObject,validateObjectTime,parseArtifactManifest,nativeArtifactMd5,artifactRows,validateWorkerProof,validateExecutionLog,requestCauseCode,providerRequest,requestJson,execLogged,workerIdentity,worker,verify,main};
+module.exports={planArgs,previewRequestTransition,previewRequestTransitionFromTransport,C,N,F,NATIVE_ADMISSION_PATHS,nativePlan,mechanismPaths,mechanismTests,sha,blob,digest,runBlock,workflowBlocks,runtimeBlocks,validatePlan,makePlan,configFor,artifactPrefix,lockName,validateBuild,validateOriginalFailure,validateObject,validateObjectTime,parseArtifactManifest,nativeArtifactMd5,artifactRows,validateWorkerProof,validateExecutionLog,requestCauseCode,providerRequest,requestJson,execLogged,workerIdentity,worker,verify,main};
 if(require.main===module)Promise.resolve().then(()=>main()).catch(error=>{console.error(String(error.message||error));process.exitCode=Number.isInteger(error.exitCode)&&error.exitCode>0&&error.exitCode<256?error.exitCode:1;});

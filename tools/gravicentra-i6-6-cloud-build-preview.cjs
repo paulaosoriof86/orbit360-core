@@ -144,7 +144,7 @@ function prefix(p,id){need(uuid(id)||id==='$BUILD_ID','EXECUTION_UUID');if(isFoc
 function lockName(p){if(isFocalPreview(p))return 'i66/preview-locks/focal-hosting/'+p.packagePlan.requestDigest+(p.schema===protectedPreviewSchema?'/'+p.channel:'')+'.json';return 'i66/preview-locks/request-'+p.requestVersion+'-'+p.sourceSha+'-'+p.packageArtifact.sha256+'.json';}
 function configFor(p){
   validatePlan(p);
-  return {steps:[{id:C.stepId,name:C.image,entrypoint:'node',args:[C.tool,'worker',JSON.stringify(p)],
+  return {steps:[{id:C.stepId,name:C.image,entrypoint:'node',args:[C.tool,'worker',...pkg.planArgs(p)],
     env:['GRAVICENTRA_BUILD_PROVIDER=$_I66_PROVIDER','GRAVICENTRA_CLOUD_BUILD_ID=$BUILD_ID','GRAVICENTRA_CLOUD_BUILD_SERVICE_ACCOUNT='+C.serviceAccount,
       'I66_PRODUCT_SOURCE_SHA=$_I66_SOURCE_SHA','I66_MECHANISM_SOURCE_SHA=$_I66_MECHANISM_SHA','I66_REQUEST_VERSION=$_I66_REQUEST_VERSION','PROJECT_ID='+C.projectId,'TENANT_HINT=alianzas-soluciones']}],
     serviceAccount:'projects/'+C.projectId+'/serviceAccounts/'+C.serviceAccount,timeout:'1800s',logsBucket:'gs://'+C.bucket+'/i66/cloud-build-logs',
@@ -744,7 +744,7 @@ function main(args=process.argv.slice(2)){
     write(path.join(args[3],'cloudbuild.json'),configFor(p));return p;
   }
   if(args[0]==='prepare'&&args.length===5){const p=makePlan(process.cwd(),json(args[1]),json(args[2]),json(args[3]));fs.mkdirSync(args[4],{recursive:false});write(path.join(args[4],'plan.json'),p);write(path.join(args[4],'cloudbuild.json'),configFor(p));console.log('I66_CLOUD_PREVIEW_PREPARED_NO_EXECUTION '+digest(p));return p;}
-  if(args[0]==='worker'&&args.length===2)return worker(JSON.parse(args[1]));
+  if(args[0]==='worker'&&args.length>=2)return worker(JSON.parse(args.slice(1).join('')));
   if(args[0]==='verify'&&args.length===4)return verify(json(args[1]),args[2],args[3]);
   throw new Error('I66_CLOUD_PREVIEW_USE_PREPARE_WORKER_OR_VERIFY');
 }
