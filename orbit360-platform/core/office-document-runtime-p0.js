@@ -74,17 +74,17 @@
   }
   let chain;
   const deps=[
-    ['document-source-contract-p04','documentSourceContractP04'],
-    ['excel-workbook-adapter-p04','excelWorkbookAdapterP04'],
-    ['document-source-wire-p05','documentSourceWireP05'],
-    ['extraction-proposal-p05','documentExtractionProposalP05'],
-    ['document-intelligence-router-p08','documentIntelligenceRouterP08'],
-    ['recurring-insurance-document-extractor','recurringDocumentExtractor']
+    ['core/document-source-contract-p04.js','documentSourceContractP04'],
+    ['core/excel-workbook-adapter-p04.js','excelWorkbookAdapterP04'],
+    ['core/document-source-wire-p05.js','documentSourceWireP05'],
+    ['core/extraction-proposal-p05.js','documentExtractionProposalP05'],
+    ['core/document-intelligence-router-p08.js','documentIntelligenceRouterP08'],
+    ['core/recurring-insurance-document-extractor.js','recurringDocumentExtractor']
   ];
   function loadOne([file,key]){
     if(O[key])return Promise.resolve();
     return new Promise((resolve,reject)=>{const s=document.createElement('script');
-      s.src=new URL('core/'+file+'.js?v=20261225-office-integral',location.href).href;
+      s.src=new URL(file+'?v=20261225-office-integral',location.href).href;
       if(new URL(s.src).origin!==location.origin){reject(Error('ORIGIN'));return;}
       s.onload=()=>O[key]?resolve():reject(Error('OWNER_MISSING'));
       s.onerror=()=>reject(Error('OWNER_LOAD_FAILED'));document.head.appendChild(s);
@@ -101,8 +101,8 @@
   let parserChain;
   function ensureParser(){
     if(!parserChain)parserChain=[
-      ['document-provider-registry-p09','documentProviderRegistryP09'],
-      ['document-provider-bridge-p09b','documentProviderBridgeP09b']
+      ['core/document-provider-registry-p09.js','documentProviderRegistryP09'],
+      ['core/document-provider-bridge-p09b.js','documentProviderBridgeP09b']
     ].reduce((p,d)=>p.then(()=>loadOne(d)),Promise.resolve()).catch(e=>{parserChain=null;throw e;});
     return parserChain;
   }
