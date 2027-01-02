@@ -151,7 +151,7 @@ body{font-size:15px}
 #login .lg-card{padding:18px 22px!important}#login .lg-welcome{font-size:25px!important}#login .lg-box{padding-top:4px!important}#login .lg-field{min-height:44px}#login .lg-submit{min-height:46px}}
 /* órbita sobre una sola pieza completa, sin anillos que se corten */
 .cp-orb[style*="giplato"]{background-image:none!important;container-type:size;isolation:isolate}
-.cp-orb[style*="giplato"]::before{content:"";position:absolute;left:50%;top:50%;width:min(100cqw,161.3cqh);aspect-ratio:1400/868;transform:translate(-50%,-50%);background:url(../assets/premium/v1/fondo-giplatoc.webp) center/100% 100%;z-index:-1;-webkit-mask:radial-gradient(closest-side,#000 91%,transparent 100%);mask:radial-gradient(closest-side,#000 91%,transparent 100%)}
+.cp-orb[style*="giplato"]::before{content:"";position:absolute;left:50%;top:50%;width:min(100cqw,138cqh);aspect-ratio:1.38;transform:translate(-50%,-50%);background:url(../assets/premium/v1/fondo-giplatoc.webp) center/100% 100%;z-index:-1;-webkit-mask:radial-gradient(closest-side,#000 91%,transparent 100%);mask:radial-gradient(closest-side,#000 91%,transparent 100%)}
 .cp-orb.oscuro[style*="giplato"]::before{background-image:url(../assets/premium/v1/fondo-giplatoo.webp)}
 .cp-orb[style*="giplato"] canvas{width:min(94cqw,151cqh)!important}
 #login .lg-orbit .cp-orb{background-color:#f4f0e9}
@@ -160,7 +160,7 @@ body{font-size:15px}
 #login .lg-foot{background:#08090b linear-gradient(180deg,#121417,#060708)!important}#login .lg-foot::before{display:none}
 .gi-hero .cp-orb{background-color:#121417!important}
 .gi-hero .cp-orb{height:auto!important;align-self:stretch;min-height:430px}
-.gi-hero .cp-orb[style*="giplato"]{container-type:normal;--w:min(100%,694px)}.gi-hero .cp-orb[style*="giplato"]::before{width:var(--w)}.gi-hero .cp-orb[style*="giplato"] canvas{width:min(94%,650px)!important}
+.gi-hero .cp-orb[style*="giplato"]{container-type:normal;--w:min(100%,594px)}.gi-hero .cp-orb[style*="giplato"]::before{width:var(--w)}.gi-hero .cp-orb[style*="giplato"] canvas{width:min(94%,650px)!important}
 @media(max-width:1180px){.gi-hero .cp-orb{min-height:0!important;aspect-ratio:1.7;max-height:430px;width:100%}}
 .gi-hero .cp-orb{background-color:#0b0c0e!important}
 .cp-orb.claro[style*="giplato"] canvas{filter:brightness(1.07) contrast(1.06)}
