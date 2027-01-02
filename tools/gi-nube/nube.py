@@ -246,7 +246,7 @@ def previa(s):
     vb = enviar(json.loads((o / 'cloudbuild.json').read_text('utf-8')), 'us-central1', s['head']); di('ENVIADA', paso='PREVIA', compilacion=vb)
     b = esperar(vb, 'us-central1', 2400); exito(b, 'PREVIA'); u, g2 = piezas(manifiesto(b)[2])['gi-i66-cloud-preview-proof.json']
     p = json.loads(B.gc('storage', 'cat', u + '#' + g2, raw=True))
-    hechos = {'bytes': len(datos), 'generation': g, 'packageBuild': pb, 'previewBuild': vb, 'previewUrl': p['previewUrl'], 'previewVersion': p['hostingVersion'].rsplit('/', 1)[1], 'sha256': sha}
+    hechos = {'bytes': len(datos), 'generation': g, 'packageBuild': pb, 'previewBuild': vb, 'previewUrl': p['origin'], 'previewVersion': p['hostingVersion'].rsplit('/', 1)[1], 'sha256': sha}
     h = plan['requestDigest']; raiz, guardar = estado(h); (raiz / 'previa.json').write_text(json.dumps({'head': s['head'], 'hechos': hechos}), 'utf-8'); guardar()
     di('PREVIA', commit=s['head'], requestDigest=h, hechos=hechos)
 

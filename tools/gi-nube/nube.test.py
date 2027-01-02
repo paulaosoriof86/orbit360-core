@@ -86,6 +86,16 @@ class Nube(unittest.TestCase):
                 self.assertEqual(self.avisos[-1][1]['resultado'], r); self.assertEqual(sum(x.startswith('r-') for x in self.hecho), vuelven)
                 self.assertEqual([self.hecho.count('retirar-ventana'), self.hecho.count('quitar-usuarios')], [1, 1])
 
+    def test_previa(self):
+        n = self.n; g = 'gs://' + n.DEPOSITO + '/i66/x/'; man = lambda f: '\n'.join(json.dumps({'location': g + x + '#12'}) for x in (f, 'otro.txt')).encode()
+        self.dep.update({g + 'm1': man('gi-i66-exact-package.tar.gz'), g + 'm2': man('gi-i66-cloud-preview-proof.json'), g + 'gi-i66-exact-package.tar.gz': b'zip', g + 'gi-i66-cloud-preview-proof.json': json.dumps({'origin': 'https://x.web.app', 'hostingVersion': 'sites/p/versions/0123456789abcdef'}).encode()})
+        nodo = n.nodo
+        def con(*a):
+            if 'preview' in a: Path(a[-1]).mkdir(); (Path(a[-1]) / 'cloudbuild.json').write_text('{}'); self.assertEqual(a[3:7], (PB, '12', n.hashlib.sha256(b'zip').hexdigest(), '3')); return ''
+            nodo(*a); (Path(a[2]) / 'cloudbuild.json').write_text('{}')
+        n.nodo = con; ids = [PB, VB]; n.enviar = lambda c, r, v: ids.pop(0); m = [{'status': 'SUCCESS', 'results': {'artifactManifest': g + x + '#9'}} for x in ('m1', 'm2')]; n.esperar = lambda *a: m.pop(0)
+        n.previa({'head': H}); k, x = self.avisos[-1]; self.assertEqual(k, 'PREVIA'); self.assertEqual(set(x['hechos']), set(HECHOS)); self.assertEqual([x['hechos']['previewUrl'], x['hechos']['previewVersion']], ['https://x.web.app', '0123456789abcdef'])
+
     def test_salida_publica(self):
         x = self.n.publico('fallo de persona@correo.com póliza 1234567890'); self.assertNotIn('persona', x); self.assertNotIn('1234567890', x)
 
