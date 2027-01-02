@@ -88,13 +88,45 @@
       : 'position:fixed;right:18px;bottom:18px;z-index:300;background:' + bg + ';color:#fff;border:none;border-radius:30px;padding:11px 20px;font-weight:700;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;font-family:var(--f-display,sans-serif);transition:opacity .3s';
     btn.onclick = function () {
       if (estado === 'instalada') { btn.style.opacity='0'; setTimeout(function(){btn.remove();},300); return; }
-      if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(){ deferredPrompt=null; btn.remove(); }); }
-      else { iosHint(); }
+      openInstall();
     };
-    (slot || document.body).appendChild(btn);
+    (slot || document.body).appendChild(btn); syncEntries();
     if (estado === 'instalada') setTimeout(function(){ if(btn.parentNode){btn.style.opacity='0';setTimeout(function(){btn.remove();},300);} },4000);
   }
-  function iosHint() { var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:301;background:#1E2227;color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;max-width:300px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)'; d.innerHTML = 'Para instalar en iPhone/iPad: toca <b>Compartir</b> ⬆ y luego <b>"Agregar a inicio"</b>.'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 6000); }
-  function init() { try { setFavicons(); buildManifest(); } catch (e) {} document.addEventListener('orbit:company-branding', function () { try { setFavicons(); } catch (e) {} }); var _ab = Orbit.applyBrand; if (_ab) Orbit.applyBrand = function () { try { _ab.apply(this, arguments); } catch (e) {} try { setFavicons(); buildManifest(); } catch (e) {} }; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; if (!(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true)) showInstall('instalar'); }); window.addEventListener('appinstalled', function () { deferredPrompt = null; showInstall('instalada'); }); var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent); var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone; if (standalone) { setTimeout(function () { if (!document.body.classList.contains('pre-auth')) showInstall('instalada'); }, 2500); } else if (isIOS) { setTimeout(function () { if (!document.body.classList.contains('pre-auth')) showInstall('ios'); }, 4000); } Orbit.pwa = { refresh: function () { try { setFavicons(); buildManifest(); } catch (e) {} }, install: showInstall, workerReady: window.OrbitPwaWorkerReady, buildFreshness: buildFreshness, checkBuildFreshness: checkBuildFreshness }; setTimeout(function () { checkBuildFreshness('startup'); }, 1200); window.addEventListener('focus', function () { checkBuildFreshness('focus'); }); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkBuildFreshness('visible'); }); setInterval(function () { if (document.visibilityState !== 'hidden') checkBuildFreshness('interval'); }, 60000); }
+  function isStandalone() { return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true); }
+  function isIOSDevice() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+  /* Pasos exactos cuando el navegador no abre su propio diálogo de instalación. */
+  function installSteps() {
+    var ua = navigator.userAgent;
+    if (isIOSDevice()) return /crios|fxios|edgios/i.test(ua) ? ['Abre esta página en <b>Safari</b>.', 'Toca <b>Compartir</b> ⬆.', 'Elige <b>Agregar a inicio</b> y confirma.'] : ['Toca <b>Compartir</b> ⬆ en la barra de Safari.', 'Elige <b>Agregar a inicio</b>.', 'Confirma con <b>Agregar</b>.'];
+    if (/android/i.test(ua)) return ['Abre el menú <b>⋮</b> del navegador.', 'Elige <b>Instalar aplicación</b> o <b>Agregar a pantalla principal</b>.', 'Confirma con <b>Instalar</b>.'];
+    if (/macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua)) return ['Abre el menú <b>Archivo</b> de Safari.', 'Elige <b>Agregar al Dock</b>.'];
+    if (/firefox/i.test(ua)) return ['Firefox de escritorio no instala aplicaciones web.', 'Abre esta página en <b>Chrome</b> o <b>Edge</b> y vuelve a tocar <b>Instalar como app</b>.'];
+    return ['Busca el icono <b>Instalar</b> al final de la barra de direcciones.', 'Si no aparece, abre el menú del navegador y elige <b>Instalar Gravicentra Insurance</b>.'];
+  }
+  function iosHint() {
+    var prev = document.getElementById('pwa-steps'); if (prev) prev.remove();
+    var d = document.createElement('div'); d.id = 'pwa-steps'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Instalar como app');
+    d.style.cssText = 'position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100001;background:#1E2227;color:#fff;padding:18px 20px;border-radius:16px;font-size:14px;line-height:1.5;width:min(360px,calc(100vw - 32px));box-sizing:border-box;box-shadow:0 18px 48px rgba(0,0,0,.4)';
+    d.innerHTML = '<b style="display:block;font-size:15px;margin-bottom:8px">Instalar como app</b><ol style="margin:0 0 14px;padding-left:20px">' + installSteps().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol><button type="button" style="width:100%;border:0;border-radius:12px;padding:11px;background:var(--red,#C5162E);color:#fff;font:inherit;font-weight:700;cursor:pointer">Entendido</button>';
+    d.querySelector('button').onclick = function () { d.remove(); };
+    document.body.appendChild(d); d.querySelector('button').focus();
+  }
+  function openInstall() {
+    if (isStandalone()) return showInstall('instalada');
+    if (!deferredPrompt) return iosHint();
+    var p = deferredPrompt; deferredPrompt = null; p.prompt();
+    return p.userChoice.then(function () { var b = document.getElementById('pwa-install'); if (b) b.remove(); });
+  }
+  /* Entradas fijas: acceso y menú lateral. Se ocultan cuando ya se usa instalada. */
+  function syncEntries() { var hide = isStandalone(); document.querySelectorAll('[data-pwa-open]').forEach(function (x) { x.hidden = hide; }); }
+  function loggedIn() { var lg = document.getElementById('login'); return !document.body.classList.contains('pre-auth') && !(lg && lg.getClientRects().length && getComputedStyle(lg).visibility !== 'hidden'); }
+  /* El aviso espera a que la persona haya entrado, tarde lo que tarde en escribir su clave. */
+  function offerAfterLogin(tries) {
+    if (isStandalone() || document.getElementById('pwa-install')) return;
+    if (!loggedIn()) { if (tries < 600) setTimeout(function () { offerAfterLogin(tries + 1); }, 2000); return; }
+    syncEntries(); if (deferredPrompt) showInstall('instalar'); else if (isIOSDevice()) showInstall('ios');
+  }
+  function init() { try { setFavicons(); buildManifest(); } catch (e) {} document.addEventListener('orbit:company-branding', function () { try { setFavicons(); } catch (e) {} }); var _ab = Orbit.applyBrand; if (_ab) Orbit.applyBrand = function () { try { _ab.apply(this, arguments); } catch (e) {} try { setFavicons(); buildManifest(); } catch (e) {} }; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; offerAfterLogin(0); }); document.addEventListener('click', function (e) { var x = e.target && e.target.closest && e.target.closest('[data-pwa-open]'); if (x) { e.preventDefault(); openInstall(); } }); window.addEventListener('appinstalled', function () { deferredPrompt = null; showInstall('instalada'); }); var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone; if (standalone) { setTimeout(function () { if (!document.body.classList.contains('pre-auth')) showInstall('instalada'); }, 2500); } else if (isIOSDevice()) { setTimeout(function () { offerAfterLogin(0); }, 4000); } syncEntries(); Orbit.pwa = { refresh: function () { try { setFavicons(); buildManifest(); } catch (e) {} }, install: showInstall, open: openInstall, workerReady: window.OrbitPwaWorkerReady, buildFreshness: buildFreshness, checkBuildFreshness: checkBuildFreshness }; setTimeout(function () { checkBuildFreshness('startup'); }, 1200); window.addEventListener('focus', function () { checkBuildFreshness('focus'); }); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkBuildFreshness('visible'); }); setInterval(function () { if (document.visibilityState !== 'hidden') checkBuildFreshness('interval'); }, 60000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

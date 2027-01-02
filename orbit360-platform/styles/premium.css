@@ -205,3 +205,4 @@ body{font-size:15px}
 /* columnas de la ficha: nunca fuerzan barra horizontal */
 .drawer-back.open>.ciclo-card .ciclo-body{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
 @media(max-width:820px){.drawer-back.open>.ciclo-card .ciclo-body{grid-template-columns:minmax(0,1fr)}}
+.nav-foot button.pwa{background:none;border:1px solid currentColor;border-radius:12px;padding:9px 12px;width:100%;box-sizing:border-box;min-height:40px;font:inherit;font-size:12px;cursor:pointer;justify-content:center}.nav-foot button.pwa[hidden],#login .lg-install[hidden]{display:none}#login .lg-install{display:block;margin:12px auto 0;background:none;border:0;padding:10px 12px;min-height:40px;color:var(--ink-2,#4a5057);font:inherit;font-weight:700;font-size:13px;cursor:pointer}#login .lg-install:hover{text-decoration:underline}
