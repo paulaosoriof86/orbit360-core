@@ -66,7 +66,7 @@ function planear({ piezas, mes, hoy, ritmo: filas }) {
   const destacada = p => { const l = piezas.filter(q => via(q) === via(p) && puntos(q) > 0).map(puntos).sort((a, b) => b - a); return l.length >= 3 && puntos(p) >= l[Math.ceil(l.length / 3) - 1]; };
   const peso = p => pilares.get(p.pais + '|' + p.pilar) || 0;
   for (const l of lugares.slice(0, MAX)) {
-    const codigo = ['AUTO', l.pais, CORTO[l.canal] || 'OT', l.fecha.replace(/-/g, '')].join('-'), libre = p => via(p) === via(l) && !usadas.has(p.id);
+    const codigo = ['AUTO', l.pais, CORTO[l.canal] || l.canal.slice(0, 6).toUpperCase(), l.fecha.replace(/-/g, '')].join('-'), libre = p => via(p) === via(l) && !usadas.has(p.id);
     const reserva = piezas.filter(p => libre(p) && ['reserva', 'diferida'].includes(p.estado) && p.copy && !p.url && fresco(p, l.fecha) && !(DE_TEMPORADA.test(norm([p.titulo, p.copy].join(' '))) && p.fecha && Math.abs(entre(p.fecha, l.fecha)) > 21)).sort((a, b) => peso(a) - peso(b) || (a.fecha || '9').localeCompare(b.fecha || '9') || a.codigo.localeCompare(b.codigo))[0];
     const repetir = !reserva && !codigos.has(codigo) && piezas.filter(p => libre(p) && repetible(p) && entre(p.fecha, l.fecha) >= DESCANSO && fresco(p, l.fecha)).sort((a, b) => puntos(b) - puntos(a) || peso(a) - peso(b) || a.fecha.localeCompare(b.fecha) || a.codigo.localeCompare(b.codigo))[0];
     const p = reserva || repetir;
