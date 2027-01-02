@@ -288,17 +288,17 @@
     {
       "path": "orbit360-platform/core/premium-base.js",
       "beforeBlob": "0000000000000000000000000000000000000000",
-      "afterBlob": "62ae7255e0996f668473111fd4a9159759c629a7"
+      "afterBlob": "c2824307dcfcf63760536e0b8842827156333d57"
     },
     {
       "path": "orbit360-platform/core/premium.js",
       "beforeBlob": "0000000000000000000000000000000000000000",
-      "afterBlob": "b154bcd02b9764fa66769ee880e92b2f67106edf"
+      "afterBlob": "e73a78910d8e0e8099d6eca6e1f6156f94f45002"
     },
     {
       "path": "orbit360-platform/index.html",
       "beforeBlob": "6c0cfd7366c414f9d4dad2130fcf857244e548db",
-      "afterBlob": "6123260405a2c17987e37847d22336a0321ce1e7"
+      "afterBlob": "9508a9ef9468bcffd1da4a00ac37b05623e3591c"
     },
     {
       "path": "orbit360-platform/modules/siniestros.js",
@@ -308,7 +308,7 @@
     {
       "path": "orbit360-platform/styles/premium.css",
       "beforeBlob": "0000000000000000000000000000000000000000",
-      "afterBlob": "6b5704bc5a2df898fb932c126050318b3ad5d91c"
+      "afterBlob": "f6eaf765b3e0c55af229d83db1891b6bd1126437"
     },
     {
       "path": "orbit360-platform/sw.js",
