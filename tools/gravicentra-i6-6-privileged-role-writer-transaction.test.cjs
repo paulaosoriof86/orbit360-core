@@ -44,7 +44,7 @@ function fixture(role,options={}){
     const out=await fn(tx);for(const c of changes){if(c.remove)rows.delete(c.ref);
       else rows.set(c.ref,c.merge?Object.assign({},rows.get(c.ref)||{},c.row):c.row);writeEvents.push(c);}return out;
   }};
-  const cache={};function load(name){const f=path.resolve(root,name.endsWith('.js')?name:name+'.js');
+  const cache={};function load(name){const f=path.resolve(root,/\.c?js$/.test(name)?name:name+'.js');
     if(cache[f])return cache[f].exports;const mod={exports:{}};cache[f]=mod;
     const requireIsolated=id=>{
       if(id.startsWith('.'))return load(id);
@@ -53,6 +53,7 @@ function fixture(role,options={}){
       if(id==='firebase-admin/storage')return{getStorage:()=>({})};
       if(id==='firebase-functions/v2/https')return{HttpsError,onCall:(_opts,fn)=>fn};
       if(id==='node:crypto')return crypto;
+      if(id==='node:util')return require('node:util');
       throw Error('UNEXPECTED_EXTERNAL_MODULE:'+id);
     };
     vm.runInNewContext(fs.readFileSync(f,'utf8'),{module:mod,exports:mod.exports,require:requireIsolated,

@@ -907,19 +907,23 @@
            st.deniedCollections.includes(collection)||st.snapshotErrors[collection]||
            (pending[collection]||{})[key]||(deleted[collection]||{})[key])return null;
         const row=base.get(collection,key);
-        if(!row||text(row.id)!==key||isSoftDeleted(row)||row.tenantId!==m.tenantId||
-           !row.pais||!Array.isArray(countries)||!countries.includes(row.pais)||
-           (selected&&selected!=='TODOS'&&row.pais!==selected)||
+        // Older imported rows can lack tenantId or pais. The server already scoped them:
+        // a stored value must agree, a missing one is taken from the linked policy below.
+        if(!row||text(row.id)!==key||isSoftDeleted(row)||(row.tenantId&&row.tenantId!==m.tenantId)||
+           !Array.isArray(countries)||(row.pais&&(!countries.includes(row.pais)||
+           (selected&&selected!=='TODOS'&&row.pais!==selected)))||
            !A.canView(collection,row,'cobros'))return null;
         return row;
       };
       const c=read('cobros',text(id));
       if(!c)return null;
       const policy=read('polizas',text(c.polizaId)),client=read('clientes',text(c.clienteId));
-      if(!policy||!client||policy.clienteId!==client.id||policy.pais!==c.pais||client.pais!==c.pais)return null;
+      if(!policy||!client||policy.clienteId!==client.id)return null;
+      const country=text(c.pais||policy.pais||client.pais),agrees=function(row){return !row.pais||row.pais===country;};
+      if(!country||!countries.includes(country)||(selected&&selected!=='TODOS'&&country!==selected)||!agrees(policy)||!agrees(client))return null;
       const ids=[...new Set([c.reciboId,c.receiptId].map(text).filter(Boolean))];
       let receipt=ids.length===1?read('recibosEsperados',ids[0]):null;
-      if(receipt&&(receipt.polizaId!==policy.id||receipt.clienteId!==client.id||receipt.pais!==c.pais||
+      if(receipt&&(receipt.polizaId!==policy.id||receipt.clienteId!==client.id||!agrees(receipt)||
          !text(c.moneda)||receipt.moneda!==c.moneda||policy.moneda!==c.moneda))receipt=null;
       return {c,policy,client,receipt,uid:m.uid,role:m.activeRole,tenant:m.tenantId,country:selected};
     }catch(_){return null;}

@@ -17,7 +17,7 @@ window.switchRole=(r)=>{role=r;document.dispatchEvent(new CustomEvent('orbit:act
 window.fixtureCalls=()=>calls;
 </script><script src="/core/product-drive-document-provider-p0.js"></script><script src="/core/office-document-runtime-p0.js"></script><script>routeTo('ia');</script>`;
 test('real Chromium: lazy owners, explicit prepare/confirm, metadata displayed in four consumers; role change removes UI',async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
+ const browser=await chromium.launch({...(fs.existsSync('/usr/bin/chromium')?{executablePath:'/usr/bin/chromium'}:{}),headless:true,args:['--no-sandbox']});try{
  const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[],requests=[];
  page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>requests.push(r.url()));
  await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:fixture});

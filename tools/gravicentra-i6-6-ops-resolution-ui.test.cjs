@@ -41,6 +41,7 @@ class Element{
   querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
   addEventListener(name,fn){(this.listeners[name]||=[]).push(fn);}
   async fire(name){for(const fn of this.listeners[name]||[])await fn({target:this,preventDefault(){},stopPropagation(){}});}
+  get isConnected(){return !this.removed;}
   closest(){return this.parentLabel;}setAttribute(k,v){this.attributes[k]=v;}removeAttribute(k){delete this.attributes[k];}
   appendChild(e){return e;}remove(){this.removed=true;}scrollIntoView(){}
 }
@@ -95,7 +96,9 @@ test('catalogue and roster latency cannot skip workflow locks or allow an old op
   const h=uiHarness();h.rows.gestiones[0].workflowType='renewal_accepted';
   h.load('orbit360-platform/modules/ops-workflows-v1201-bridge.js');
   const catalog=deferred(),roster=deferred();h.setEnsure(()=>catalog.promise);h.setRoster(()=>roster.promise);
-  const first=h.Orbit.ciclo.openGestion('management');assert.equal(h.document.getElementById('ciclo-modal'),null);
+  const first=h.Orbit.ciclo.openGestion('management');
+  // While catalogs and roster are confirmed only a cancellable notice is shown, never the form.
+  assert.equal(h.document.getElementById('ciclo-modal').dataset.pendingGestion,'1');assert.equal(h.document.getElementById('ciclo-modal').querySelector('#gs-estado'),null);
   catalog.resolve();await Promise.resolve();roster.resolve([]);await first;
   assert.equal(h.document.getElementById('ciclo-modal').querySelector('#gs-estado').disabled,true);
   const slow=deferred();h.setEnsure(()=>slow.promise);const stale=h.Orbit.ciclo.openGestion('management');

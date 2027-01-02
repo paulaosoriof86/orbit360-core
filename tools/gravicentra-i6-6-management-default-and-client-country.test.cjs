@@ -106,7 +106,7 @@ test('postcommit failure path retains the same committed management variable',()
   const end=cycle.indexOf('    return back;',start);
   const block=cycle.slice(start,end);
   assert.ok(block.includes('let managementCommitted = false, confirmedGestion = null;'));
-  assert.ok(block.includes('let gestion = await crearGestionDurable('));
+  assert.ok(block.includes('let gestion = existingManagement||await crearGestionDurable('));
   assert.ok(block.includes('confirmedGestion = gestion;'));
   assert.ok(block.includes('opts.onCreated(savedGestion || confirmedGestion)'));
 });

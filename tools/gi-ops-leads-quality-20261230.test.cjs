@@ -106,10 +106,11 @@ const read=p=>fs.readFileSync(path.join(__dirname,'../orbit360-platform',p+'.js'
       });
       await check(()=>planButton().disabled);
       await check(()=>{statusGI.serverConfirmedCollections.push('cobros','recibosEsperados');const b=planButton();b.click();return !b.disabled && edits.join()==='p';});
-      await check(()=>{const b=planButton();rows.recibosEsperados[1].fechaPagoReportada='2026-12-01';b.click();return b.disabled && edits.length===1 && planButton().disabled;});
-      await check(()=>{delete rows.recibosEsperados[1].fechaPagoReportada;rows.cobros.push({polizaId:'p',estado:'Pagado'});return planButton().disabled;});
-      await check(()=>{rows.cobros=[];rows.recibosEsperados[0].estadoOperativo='pago_reportado';return planButton().disabled;});
-      await check(()=>{delete rows.recibosEsperados[0].estadoOperativo;Orbit.access.activeRole=()=> 'Asesor';return planButton().disabled && writes.length===1;});
+      // A plan with applied payments stays editable (I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101):
+      // the editor keeps every paid receipt. An unconfirmed read still stops it.
+      await check(()=>{rows.recibosEsperados[1].fechaPagoReportada='2026-12-01';rows.cobros.push({polizaId:'p',estado:'Pagado'});const b=planButton();b.click();return !b.disabled && edits.length===2;});
+      await check(()=>{statusGI.snapshotErrors={cobros:'x'};const off=planButton().disabled;statusGI.snapshotErrors={};return off;});
+      await check(()=>{Orbit.access.activeRole=()=> 'Asesor';return planButton().disabled && writes.length===1;});
       assert.deepEqual(errors,[]);
       console.log(width,'OK');
       await page.close();

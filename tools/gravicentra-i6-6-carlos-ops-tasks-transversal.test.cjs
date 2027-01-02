@@ -27,7 +27,7 @@ function opsFixture(role='Operativo'){
  const orbit={route:{key:'ops'},pais:'GT',session:{esAsesor:()=>role==='Asesor'},
   store:{all:c=>c==='tareas'?tasks:[],get:()=>null,on:()=>()=>{}},
   access:{can:(m,a)=>m==='ops'&&a==='view',canView:(coll,row,m)=>m==='ops'&&row.pais==='GT'&&(role!=='Asesor'||row.asesorId==='advisor-1')},
-  ciclo:{opsBoard:()=>[],negocios:()=>[],actionQueueRanks:()=>({}),wireCards:()=>{},nuevaGestion:()=>{},nuevoNegocio:()=>{}},
+  ciclo:{boardReadState:()=>'ready',opsBoard:()=>[],negocios:()=>[],actionQueueRanks:()=>({}),wireCards:()=>{},nuevaGestion:()=>{},nuevoNegocio:()=>{}},
   ui:{esc:v=>String(v||'').replace(/</g,'&lt;').replace(/"/g,'&quot;')},
   kit:{bannerFor:()=>''},modules:{cronograma:{nuevaTarea:()=>{created.push(true);},toggleTarea:id=>{toggled.push(id);}}}};
  const doc={body:{contains:()=>true},addEventListener:()=>{},removeEventListener:()=>{},getElementById:()=>null};
