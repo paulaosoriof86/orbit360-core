@@ -17,7 +17,8 @@ class Nube(unittest.TestCase):
         def gc(*a, raw=False):
             if a[:2] == ('storage', 'cp'): self.dep[a[3]] = Path(a[2]).read_bytes(); return b''
             if a[:2] == ('storage', 'cat'): return self.dep[a[2].split('#')[0]]
-            if a[:3] == ('storage', 'objects', 'list'): return [{'name': u[len(n.uri('')):]} for u in self.dep if u.startswith(a[3][:-2])]
+            if a[:3] == ('storage', 'objects', 'list'): return [{'name': u[len(n.uri('')):]} for u in self.dep if (u.startswith(a[3][:-2]) if a[3].endswith('**') else u == a[3])]
+            if a[:2] == ('storage', 'rm'): del self.dep[a[2]]; return b''
             if a[:2] == ('builds', 'list'): return self.filas
             if a[:3] == ('storage', 'objects', 'describe'): return {'generation': '77'}
             raise AssertionError(a)
@@ -46,6 +47,15 @@ class Nube(unittest.TestCase):
         n.V.live = live; n.V.revert = lambda k: (self.hecho.append('r-' + k), n.V.store(k, {'status': 'REVERTED'}))
         n.pendientes = lambda: list(n.V.TARGETS); n.R.functions_ready = lambda: {}
         n.R.s.check = lambda: {}; n.B.prepare = lambda a: (n.B.save('disparador-anterior.json', {}), hace('ventana')()); n.B.retire = hace('retirar-ventana'); n.R.s.admit = hace('admitir')
+        # La constancia aparece un rato después de que el observador empieza.
+        self.vueltas = 0; self.estado_obs = 'WORKING'; self.cancelados = []
+        def describir(i, r):
+            if i != OBS: return {'status': 'FAILURE'}
+            self.vueltas += 1
+            if self.vueltas == 3: self.dep[n.uri(f'{n.B.EVIDENCE}runtime/{n.B.PREVIEW}/preview/attestation.json')] = b'{}'
+            return {'status': self.estado_obs}
+        self.reales = n.describir, n.http; n.describir = describir; n.http = lambda m, u, c=None: self.cancelados.append(u)
+        n.V.settle = lambda k: self.hecho.append('s-' + k) or 'r'
         n.observador = lambda f: OBS; n.esperar = lambda i, r, s, hasta=n.FIN: {'status': 'WORKING' if hasta == {'WORKING'} else self.rol}; self.rol = 'SUCCESS'
         n.enviar = lambda c, r, v=None: self.hecho.append('cierre') or VB
         self.dep[n.uri(f'{n.ESTADO}{D}/previa.json')] = json.dumps({'head': H, 'hechos': HECHOS}).encode()
@@ -59,6 +69,7 @@ class Nube(unittest.TestCase):
     def test_aprobacion(self):
         n = self.n; b = {'buildTriggerId': 't', 'serviceAccount': 'x/' + n.COMPUTE, 'approval': {'state': 'APPROVED', 'config': {'approvalRequired': True}, 'result': {'decision': 'APPROVED'}}}
         t = {'name': n.ACTIVADOR, 'approvalConfig': {'approvalRequired': True}}
+        n.describir = self.reales[0]
         def con(b, t): n.http = lambda m, u, c=None: t if '/triggers/' in u else b; n.aprobada('i')
         con(b, t)
         for x, y in (({**b, 'approval': {}}, t), (b, {**t, 'name': 'otro'}), (b, {**t, 'approvalConfig': {}}), ({**b, 'serviceAccount': 'x/otra'}, t)): self.assertRaises(n.Alto, con, x, y)
@@ -69,7 +80,34 @@ class Nube(unittest.TestCase):
 
     def test_publica(self):
         self.n.publicar(SOL, VB); self.assertEqual(self.hecho[0], 'usuarios'); self.assertEqual(self.hecho[-3:], ['ventana', 'admitir', 'cierre']); self.assertEqual(self.avisos[-1][0], 'LISTA')
-        self.assertTrue(any(k.endswith('servidor/lectura.json') for k in self.dep)); self.assertRaises(self.n.Alto, self.n.publicar, SOL, VB)
+        self.assertTrue(any(k.endswith('servidor/lectura.json') for k in self.dep)); self.assertEqual(self.vueltas, 3)
+        self.n.TMP = self.n.TMP / 'dos'; self.n.TMP.mkdir()
+        with self.assertRaisesRegex(self.n.Alto, 'HACE_FALTA_OTRA_VISTA_PREVIA'): self.n.publicar(SOL, VB)
+
+    def test_segundo_intento(self):
+        n = self.n; self.falla = 'admitir'; self.assertRaises(n.Alto, n.publicar, SOL, VB); self.assertEqual(len(self.cancelados), 1); viejo = n.TMP; n.Q.state_file().unlink()
+        for k in [k for k in self.dep if k.endswith('qa/state.json')]: del self.dep[k]
+        otra = 'e' * 8 + PB[8:]; self.dep[n.uri(f'{n.ESTADO}{D}/previa.json')] = json.dumps({'head': H, 'hechos': {**HECHOS, 'previewBuild': otra}}).encode(); self.falla = None
+        # Otra ejecución: disco vacío; solo queda el depósito.
+        n.TMP = viejo / 'dos'; n.TMP.mkdir(); self.hecho.clear(); nodo = n.nodo
+        def con(*a):
+            out = nodo(*a)
+            if 'publish' in a: x = Path(a[-1]) / 'hechos-publicar.json'; x.write_text(json.dumps({**json.loads(x.read_text()), 'previewBuild': otra}))
+            return out
+        n.nodo = con; self.vueltas = 0; n.publicar(SOL, VB); self.assertEqual(self.avisos[-1][0], 'LISTA')
+        self.assertEqual(self.hecho[:5], ['s-' + k for k in n.V.TARGETS] + ['usuarios']); self.assertTrue(any(f'/intentos/{VB}/publicar.json' in k for k in self.dep))
+        self.assertEqual(json.loads(self.dep[n.uri(f'{n.ESTADO}{D}/publicar.json')])['hechos']['previewBuild'], otra)
+
+    def test_no_repite_si_el_anterior_publico(self):
+        n = self.n; n.publicar(SOL, VB); self.dep[n.uri(f'{n.ESTADO}{D}/cierre.json')] = b'{"resultado": "PUBLICADA"}'
+        n.TMP = n.TMP / 'dos'; n.TMP.mkdir(); self.hecho.clear()
+        with self.assertRaisesRegex(n.Alto, 'SI_PUBLICO'): n.publicar(SOL, VB)
+        self.assertEqual(self.hecho, [])
+
+    def test_observador_sin_constancia(self):
+        n = self.n; self.estado_obs = 'FAILURE'
+        with self.assertRaisesRegex(n.Alto, 'EN_OBSERVADOR'): n.publicar(SOL, VB)
+        self.assertNotIn('admitir', self.hecho); self.assertEqual(sum(x.startswith('r-') for x in self.hecho), 4)
 
     def test_rama_avanzo_solo_en_herramientas(self):
         n = self.n; self.dep[n.uri(f'{n.ESTADO}{D}/previa.json')] = json.dumps({'head': 'c' * 40, 'hechos': HECHOS}).encode()
@@ -123,7 +161,7 @@ class Nube(unittest.TestCase):
             veces.append(m)
             if len(veces) == 1: raise OSError('corte')
             return (503, b'') if len(veces) == 2 else (200, b'{"a": 1}')
-        n.B.http = red; self.assertEqual(n.http('GET', 'x'), {'a': 1}); self.assertEqual(len(veces), 3)
+        n.http = self.reales[1]; n.B.http = red; self.assertEqual(n.http('GET', 'x'), {'a': 1}); self.assertEqual(len(veces), 3)
         veces.clear(); self.assertRaises(OSError, n.http, 'POST', 'x', {}); self.assertEqual(len(veces), 1)
 
     def test_manifiesto_ajeno(self):

@@ -130,7 +130,7 @@ def estado(huella):
 def recuperar(huella, raiz):
     for x in B.gc('storage', 'objects', 'list', uri(ESTADO + huella + '/**')) or []:
         u = uri(x['name'])
-        if u.endswith('/'): continue
+        if u.endswith('/') or '/intentos/' in u: continue
         a = raiz / u[len(uri(ESTADO + huella + '/')):]; need(raiz in a.resolve().parents, 'RUTA_DE_ESTADO'); a.parent.mkdir(parents=True, exist_ok=True)
         a.write_bytes(B.gc('storage', 'cat', u, raw=True))
 
@@ -292,13 +292,13 @@ def publicar(s, propia):
     # La rama puede haber avanzado solo en herramientas: el plan se recalcula
     # desde la punta y debe ser el mismo de la vista previa, salvo el commit.
     correr(['git', 'merge-base', '--is-ancestor', x['head'], s['head']]); di('PASO', hecho='VISTA_PREVIA_RECUPERADA')
-    need(not (raiz / 'publicar.json').exists(), 'ESTA_VERSION_YA_SE_INTENTO_PUBLICAR')
     d = TMP / 'paquete'; nodo('tools/gravicentra-i6-6-cloud-build-package.cjs', 'prepare-focal', str(d)); need(json.loads((d / 'plan.json').read_text('utf-8'))['requestDigest'] == h, 'SOLICITUD_FOCAL_DISTINTA'); di('PASO', hecho='SOLICITUD_FOCAL_IGUAL')
     (TMP / 'hechos.json').write_text(json.dumps(f), 'utf-8'); o = TMP / 'publicar'
     nodo('tools/gravicentra-i66-focal-release-files.cjs', 'publish', str(d / 'plan.json'), str(TMP / 'hechos.json'), s['authorization'], str(o))
     hechos = json.loads((o / 'hechos-publicar.json').read_text('utf-8')); ventana = B.ROOT; R.use(hechos); B.ROOT = ventana; di('PASO', hecho='HECHOS_LISTOS')
     nodo('tools/gravicentra-i66-focal-release-dry-check.cjs', str(o / 'hechos-publicar.json'), str(TMP / 'seco')); di('PASO', hecho='ENSAYO_EN_SECO')
     need(B.live() == B.LIVE, 'LIVE_CAMBIO'); need(B.launcher(B.google('GET', B.TRIGGER_URL)) == 'CERTIFICAR', 'LANZADOR_ABIERTO')
+    if (raiz / 'publicar.json').exists(): saldar(h, raiz, f)
     (raiz / 'publicar.json').write_text(json.dumps({'hechos': hechos, 'inicio': B.stamp(B.utcnow()), 'solicitud': propia}), 'utf-8'); guardar(); paso = 'USUARIOS'
     try:
         Q.release(h, f['previewBuild']); Q.prepare(); di('PASO', hecho='USUARIOS_FICTICIOS_CREADOS')
@@ -307,10 +307,44 @@ def publicar(s, propia):
         if pendientes(): V.live()
         di('PASO', hecho='FUNCIONES', revisiones=R.functions_ready())
         paso = 'VENTANA'; R.s.check(); B.prepare(R.c.AUTH); di('PASO', hecho='VENTANA_ABIERTA')
-        paso = 'OBSERVADOR'; r = observador(o / 'observer-release.cloudbuild.json'); b = esperar(r, 'global', 600, {'WORKING'}); need(b['status'] == 'WORKING', 'OBSERVADOR_' + b['status']); R.s.admit(r); guardar()
+        paso = 'OBSERVADOR'; r = None; r = observador(o / 'observer-release.cloudbuild.json'); b = esperar(r, 'global', 600, {'WORKING'}); need(b['status'] == 'WORKING', 'OBSERVADOR_' + b['status']); atestada(r); R.s.admit(r); guardar()
         paso = 'CIERRE'; c = enviar(cierre(h, s['head'], r), 'global'); di('LISTA', commit=s['head'], cierre=c, observador=r, minutos=80, integrar=json.loads((o / 'publication-request.json').read_text('utf-8')))
     except BaseException as e:
-        malo = deshacer(paso); di('SIN_PUBLICAR', paso=paso, motivo=publico(e), sinDeshacer=[publico(m) for m in malo]); raise Alto('PUBLICACION_DETENIDA_EN_' + paso) from e
+        malo = deshacer(paso) + (detener(r) if paso in ('OBSERVADOR', 'CIERRE') else []); di('SIN_PUBLICAR', paso=paso, motivo=publico(e), sinDeshacer=[publico(m) for m in malo]); raise Alto('PUBLICACION_DETENIDA_EN_' + paso) from e
+
+
+def atestada(obs, segundos=900):
+    """El observador abre primero la vista previa con los dos roles y deja su constancia;
+    solo entonces se puede admitir. Estar en marcha no basta."""
+    nombre = uri(f'{B.EVIDENCE}runtime/{B.PREVIEW}/preview/attestation.json'); fin = time.time() + segundos
+    while time.time() < fin:
+        if B.gc('storage', 'objects', 'list', nombre): di('PASO', hecho='VISTA_PREVIA_ATESTADA'); return
+        e = describir(obs, 'global')['status']; need(e == 'WORKING', 'OBSERVADOR_' + e); time.sleep(15)
+    raise Alto('OBSERVADOR_SIN_CONSTANCIA')
+
+
+def detener(obs):
+    try:
+        if obs and describir(obs, 'global')['status'] not in FIN: http('POST', f'{API}global/builds/{obs}:cancel', {})
+    except BaseException as e: return [f'OBSERVADOR_SIGUE {e}']
+    return []
+
+
+def saldar(h, raiz, f):
+    """Un intento anterior solo deja paso a otro si terminó sin publicar y todo volvió:
+    cuentas retiradas, disparador cerrado, las cuatro funciones con su código anterior
+    en la última revisión, y una vista previa nueva. Su registro se conserva aparte."""
+    antes = json.loads((raiz / 'publicar.json').read_text('utf-8')); c = raiz / 'cierre.json'
+    need(re.fullmatch(r'[0-9a-f-]{36}', antes['solicitud']) and describir(antes['solicitud'], 'global')['status'] in FIN, 'EL_INTENTO_ANTERIOR_SIGUE')
+    need(not c.is_file() or json.loads(c.read_text('utf-8'))['resultado'] == 'NO_PUBLICADA_SE_DESHIZO', 'EL_INTENTO_ANTERIOR_SI_PUBLICO')
+    need(antes['hechos']['previewBuild'] != f['previewBuild'], 'HACE_FALTA_OTRA_VISTA_PREVIA'); need(Q.load() is None, 'USUARIOS_SIN_RETIRAR')
+    vuelven = {k: V.settle(k) for k in V.TARGETS if V.load(k)}; need(len(pendientes()) == len(V.TARGETS), 'FUNCIONES_SIN_RESTITUIR')
+    previa_, archivo = raiz / 'previa.json', f"{h}/intentos/{antes['solicitud']}/"
+    for a in sorted(x for x in raiz.rglob('*') if x.is_file() and x != previa_ and 'intentos' not in x.relative_to(raiz).parts):
+        n = a.relative_to(raiz).as_posix(); B.gc('storage', 'cp', str(a), uri(ESTADO + archivo + n), raw=True); need(leer(ESTADO + archivo + n) == a.read_bytes(), 'ARCHIVO_DEL_INTENTO')
+        if B.gc('storage', 'objects', 'list', uri(f'{ESTADO}{h}/{n}')): B.gc('storage', 'rm', uri(f'{ESTADO}{h}/{n}'), raw=True)
+        a.unlink()
+    di('PASO', hecho='INTENTO_ANTERIOR_SALDADO', revisiones=vuelven)
 
 
 def pendientes():
@@ -369,7 +403,7 @@ def cerrar(h, obs, espera=5700):
     elif live == B.LIVE: r = 'NO_PUBLICADA_SE_DESHIZO'; malo = deshacer('CIERRE')
     else: r = 'LIVE_INESPERADO_REVISAR'
     malo += cerrar_ventana() if r != 'NO_PUBLICADA_SE_DESHIZO' else []
-    if r != 'PUBLICADA' and describir(obs, 'global')['status'] not in FIN: http('POST', f'{API}global/builds/{obs}:cancel', {})
+    if r != 'PUBLICADA': malo += detener(obs)
     (raiz / 'cierre.json').write_text(json.dumps({'resultado': r, 'pendiente': malo, 'fin': B.stamp(B.utcnow())}), 'utf-8'); guardar()
     di('CIERRE', resultado=r, pendiente=[publico(m) for m in malo]); need(not malo and r != 'LIVE_INESPERADO_REVISAR', 'CIERRE_INCOMPLETO')
 
