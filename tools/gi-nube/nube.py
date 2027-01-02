@@ -129,7 +129,13 @@ def recuperar(huella, raiz):
 # --- Compilaciones
 def http(metodo, url, cuerpo=None):
     t = B.gc('auth', 'print-access-token', raw=True).decode().strip()
-    codigo, datos = B.http(url, cuerpo, {'Authorization': 'Bearer ' + t, 'X-Goog-User-Project': PROYECTO}, metodo)
+    for i in range(4):  # solo se repite una lectura; un envío se hace una vez
+        try: codigo, datos = B.http(url, cuerpo, {'Authorization': 'Bearer ' + t, 'X-Goog-User-Project': PROYECTO}, metodo)
+        except OSError:
+            if metodo != 'GET' or i == 3: raise
+            codigo = 0
+        if metodo != 'GET' or i == 3 or codigo not in (0, 429, 500, 502, 503, 504): break
+        time.sleep(5)
     need(codigo == 200, f'{metodo}_HTTP_{codigo} ' + datos.decode('utf-8', 'replace')[:200]); return json.loads(datos)
 
 
@@ -164,7 +170,10 @@ def exito(b, paso):
 
 
 def manifiesto(b):
-    u, g = b['results']['artifactManifest'].split('#'); need(u.startswith(uri('i66/')) and g.isdigit(), 'MANIFIESTO')
+    # Cloud Build no siempre añade «#generación»: entonces se lee la del objeto y se usa esa exacta.
+    u, _, g = b['results']['artifactManifest'].partition('#'); need(u.startswith(uri('i66/')) and '/' + b['id'] + '/' in u, 'MANIFIESTO')
+    if not g: g = str(B.gc('storage', 'objects', 'describe', u)['generation'])
+    need(g.isdigit(), 'MANIFIESTO')
     d = B.gc('storage', 'cat', u + '#' + g, raw=True); return u, g, d
 
 
