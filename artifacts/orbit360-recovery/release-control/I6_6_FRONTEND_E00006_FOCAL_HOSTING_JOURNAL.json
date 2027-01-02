@@ -1,5 +1,5 @@
 {
-  "phase": "VERIFIED",
+  "phase": "COMMITTED",
   "key": "f600a773051e912163b27614cdb87cd108733db8fc998138f32e9c3b86302d9c",
   "generation": 6,
   "request": {
@@ -87,5 +87,17 @@
     "artifactDigest": "sha256:609dd50af8e4489cd25b04aef2881f424f5b424a4582c40395dbf5ba1f2b4973",
     "hostingVersion": "sites/ays-orbit-360-lab/versions/2553fe2b86c16b34",
     "manifestDigest": "sha256:d0e10c3aaf0a58635baaa28fa192206d8412987d2ea92b9b079dfb50928b8330"
+  },
+  "receipt": {
+    "blob": "43060d6e1253311ca7c5059b26bcf657fc44b655",
+    "commit": "fcb5768b31fcdc668a13da3cb1c96ef41e40ced2",
+    "verified": true,
+    "verificationMethod": "NATIVE_AUTHENTICATED_CAS_V1",
+    "runId": "sites/ays-orbit-360-lab/channels/live/releases/1798851613647000"
+  },
+  "liveUi": {
+    "result": "PASS",
+    "buildId": "gi-i66-187b4bdce796-5a96b177142e",
+    "receiptBlob": "1f00b6554fb689aa8cda94fc9c25b1f7d3c83cf3"
   }
 }
