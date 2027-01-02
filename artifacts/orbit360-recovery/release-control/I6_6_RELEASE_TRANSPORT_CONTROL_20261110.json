@@ -11545,26 +11545,26 @@
   "focalHostingRequest": {
     "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
     "scope": "HOSTING_ONLY",
-    "generation": 7,
-    "sourceSha": "d33a7d446fafd86e74372bdcb1ff372003ebc33d",
-    "manifestBlob": "eb7f2f27e332a2f9a3651662afb0ba34aa4b0da4",
-    "previousReceiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00006_RECEIPT.json",
-    "previousReceiptBlob": "43060d6e1253311ca7c5059b26bcf657fc44b655",
+    "generation": 8,
+    "sourceSha": "9bed2b1c20e5e42014445eb3786eadf471bb99b7",
+    "manifestBlob": "028ca97464ee858f76a5df8bf92b729d08da4dff",
+    "previousReceiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00007_RECEIPT.json",
+    "previousReceiptBlob": "d883863350d727c561cc339893852920a0836632",
     "protectedPreviewRequestVersion": 35,
     "changes": [
-      "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+      "I6_6_WINDOWS_FIT_SCREEN_20270103"
     ],
     "servedOwnerProjections": [],
     "qa": {
-      "buildId": "8ac597d0-e508-4439-b768-84fff2cceecb",
-      "generation": "1798854286771463",
-      "sha256": "c4e7769e1420e3596f2d7b6237e7978cbe25476ad93d901788f44fc8fc0441d3"
+      "buildId": "ed764e6d-16a8-4d9c-9af1-959efe62c810",
+      "generation": "1798863729155190",
+      "sha256": "c30b3e9e397c8c4740aba901765a9d624ee2f7f7a1da90cc2708f4769fef4c79"
     },
     "baselineArchive": {
-      "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/000f7b72155a07ba00ca8dccce6b3925c2005c66232b27f124dc7d7e13516ec4/187b4bdce7963af52042e2f149b96a14dcf6b881/4d311e85-ff92-40d9-8cc5-e5d8dbe14649/gi-i66-exact-package.tar.gz",
-      "generation": "1798849283356484",
-      "sha256": "609dd50af8e4489cd25b04aef2881f424f5b424a4582c40395dbf5ba1f2b4973",
-      "bytes": 1585666
+      "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/e2baea8c02ebcdf8434b0ff744f0737d856bb976a2cff8b1f2600476008dd9c3/d33a7d446fafd86e74372bdcb1ff372003ebc33d/6e494e84-5e6f-471e-82b3-65afa3411d49/gi-i66-exact-package.tar.gz",
+      "generation": "1798855879460504",
+      "sha256": "6cc5e5cbcdc9fbfbd300fafca8239668345ea1ca4c2dbae83d410cd49cc7efea",
+      "bytes": 3504379
     }
   },
   "lastConsumedFocalHostingRelease": {
