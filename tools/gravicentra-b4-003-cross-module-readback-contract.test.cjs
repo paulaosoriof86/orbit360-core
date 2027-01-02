@@ -66,10 +66,10 @@ test('the approved 32-route navigation and 15 frozen core lineages remain intact
     .split('Orbit.NAV = [')[1].split('];')[0];
   const observed = [...navigation.matchAll(/route:\s*'([^']+)'/g)].map(match => match[1]);
   const approved = [
-    'inicio', 'cronograma', 'ops', 'leads', 'aseguradoras', 'cotizador', 'comparativo',
+    'inicio', 'oficina', 'cronograma', 'ops', 'leads', 'aseguradoras', 'cotizador', 'comparativo',
     'cliente360', 'polizas', 'cobros', 'conciliaciones', 'renovaciones',
     'cancelaciones', 'siniestros', 'historial', 'comisiones', 'importar',
-    'calidad', 'plantillas', 'reportes', 'oficina', 'ia', 'academia', 'insights', 'correo',
+    'calidad', 'plantillas', 'reportes', 'ia', 'academia', 'insights', 'correo',
     'automatizaciones', 'notificaciones', 'marketing', 'portal', 'finanzas',
     'equipo', 'configuracion'
   ];

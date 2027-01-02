@@ -3,7 +3,8 @@
 // Módulo puro, sin nombres de personas en los textos: llevan {nombre} y la pantalla lo pone.
 // Recibe los registros ya leídos por el servidor y devuelve un
 // borrador o el motivo por el que no corresponde. No lee, no guarda y no envía.
-// «activo» prepara borradores; «previsto» está en el diseño y todavía no trabaja.
+// «activo» trabaja hoy; «previsto» está en el diseño y espera una conexión.
+// Los agentes que preparan tareas internas están en agent-office-team.js.
 
 const AREAS = Object.freeze([
   ['direccion', 'Dirección y gobierno'], ['administracion', 'Administración gerencial'], ['marketing', 'Marketing'], ['comercial', 'Comercial'],
@@ -11,17 +12,19 @@ const AREAS = Object.freeze([
   ['conocimiento', 'Documentos y conocimiento'], ['tecnologia', 'Datos, seguridad y tecnología'], ['experiencia', 'Experiencia y continuidad']
 ].map(([id, nombre]) => Object.freeze({ id, nombre })));
 
+// Los que todavía no trabajan, con lo que les falta. [id, nombre, especialidad, qué espera]
 const PREVISTOS = {
-  direccion: [['alys', 'Alys Dirección', 'Coordina la bandeja, las prioridades y las excepciones'], ['cautelia', 'Cautelia', 'Políticas, autorizaciones y riesgos']],
-  administracion: [['amalia', 'Amalia', 'Asistencia de gerencia'], ['celia', 'Celia', 'Correspondencia y bandejas'], ['custodia', 'Custodia', 'Archivo administrativo y estados de cuenta']],
-  marketing: [['aurora', 'Aurora', 'Inteligencia de mercado'], ['lumina', 'Lúmina', 'Contenidos y piezas'], ['comunia', 'Comunia', 'Comunidad e interacciones'], ['metria', 'Metria', 'Resultados y atribución']],
-  comercial: [['alys_atencion', 'Alys Atención', 'Recepción en la web'], ['calia', 'Calía', 'Calificación y asignación de prospectos']],
-  cotizacion: [['primia', 'Prímia', 'Tarifas de las aseguradoras'], ['portia', 'Pórtia', 'Portales de aseguradoras'], ['valia', 'Valia', 'Lectura de cotizaciones oficiales'], ['claria', 'Claria', 'Comparativo y explicación'], ['certia', 'Certia', 'Control de calidad antes de enviar']],
-  operacion: [['emilia', 'Emilia', 'Emisión y requisitos'], ['endora', 'Endora', 'Endosos y modificaciones'], ['insperia', 'Insperia', 'Inspecciones y evidencias']],
-  cartera: [['concilia', 'Concilia', 'Cotejo de pagos'], ['causia', 'Causia', 'Comisiones de planilla'], ['livia', 'Livia', 'Liquidaciones de asesores'], ['tesora', 'Tesora', 'Bancos y tesorería']],
-  conocimiento: [['docelia', 'Docelia', 'Expediente documental'], ['savia', 'Savia', 'Procedimientos y formación']],
-  tecnologia: [['vigilia', 'Vigilia', 'Integridad y excepciones'], ['trazia', 'Trazia', 'Evidencia de cada ejecución'], ['nexora', 'Nexora', 'Integraciones'], ['seguria', 'Seguria', 'Permisos y confidencialidad']],
-  experiencia: [['vozia', 'Vozia', 'Satisfacción y quejas'], ['alianzia', 'Alianzia', 'Cuentas empresariales y alianzas']]
+  administracion: [['celia', 'Celia', 'Correspondencia y bandejas', 'Trabajará cuando el correo esté conectado']],
+  marketing: [['aurora', 'Aurora', 'Inteligencia de mercado', 'Necesita fuentes de mercado e IA'], ['comunia', 'Comunia', 'Comunidad e interacciones', 'Trabajará cuando las redes estén conectadas']],
+  comercial: [['alys_atencion', 'Alys Atención', 'Recepción en la web', 'Necesita conectar la página web con Leads']],
+  cotizacion: [['primia', 'Prímia', 'Tarifas de las aseguradoras', 'Espera las tarifas de las aseguradoras'], ['valia', 'Valia', 'Lectura de cotizaciones oficiales', 'Necesita IA para leer documentos'], ['claria', 'Claria', 'Comparativo y explicación', 'Espera el cotizador y el comparativo']],
+  conocimiento: [['savia', 'Savia', 'Procedimientos y formación', 'Espera los procedimientos aprobados']],
+  tecnologia: [['nexora', 'Nexora', 'Integraciones', 'Espera las conexiones con otros servicios']]
+};
+// Trabajan con la bandeja, no con registros: ordenan lo pendiente y muestran el recorrido de cada borrador.
+const VIVOS = {
+  alys: { nombre: 'Alys Dirección', area: 'direccion', especialidad: 'Prioridades y excepciones', hace: 'Reúne lo que prepararon los demás agentes y pone primero lo más urgente.', limite: 'No aprueba ni descarta: Dirección decide.' },
+  trazia: { nombre: 'Trazia', area: 'tecnologia', especialidad: 'Evidencia de cada ejecución', hace: 'Guarda quién preparó, aprobó, descartó o envió cada borrador, y cuándo.', limite: 'No cambia ni borra el historial.' }
 };
 
 /* ---- utilidades ---- */
@@ -62,7 +65,7 @@ const clienteValido = c => { exigir(c && nombreDe(c), 'No se encontró el client
 // hay guardado: lo que la pantalla proponga nunca basta por sí solo.
 const ACTIVOS = {
   renata: {
-    nombre: 'Renata', area: 'experiencia', especialidad: 'Renovaciones', modulo: 'renovaciones', coleccion: 'polizas', accion: 'Mensaje de renovación', flujo: 'F10',
+    nombre: 'Renata', area: 'experiencia', especialidad: 'Renovaciones', modulo: 'renovaciones', coleccion: 'polizas', accion: 'Mensaje de renovación',
     hace: 'Revisa las pólizas renovables que vencen en los próximos 45 días y prepara el mensaje para cada cliente.',
     limite: 'No renueva, no cambia la póliza y no envía el mensaje.',
     preparar({ registros, cliente, aseguradora, sucesoras, hoy, pais }) {
@@ -84,7 +87,7 @@ const ACTIVOS = {
     }
   },
   carmina: {
-    nombre: 'Carmina', area: 'cartera', especialidad: 'Cartera y cobros', modulo: 'cobros', coleccion: 'carteraPrimas', accion: 'Recordatorio de pago', flujo: 'F05', varios: 12,
+    nombre: 'Carmina', area: 'cartera', especialidad: 'Cartera y cobros', modulo: 'cobros', coleccion: 'carteraPrimas', accion: 'Recordatorio de pago', varios: 12,
     hace: 'Agrupa por cliente las cuotas vencidas o que vencen en 5 días y prepara un solo recordatorio.',
     limite: 'No registra pagos, no cambia recibos y no envía el mensaje.',
     preparar({ registros, recibos, polizas, aseguradoras, cliente, hoy, pais }) {
@@ -116,7 +119,7 @@ const ACTIVOS = {
     }
   },
   ampara: {
-    nombre: 'Ampara', area: 'operacion', especialidad: 'Siniestros', modulo: 'siniestros', coleccion: 'reclamos', accion: 'Aviso de seguimiento', flujo: 'F11',
+    nombre: 'Ampara', area: 'operacion', especialidad: 'Siniestros', modulo: 'siniestros', coleccion: 'reclamos', accion: 'Aviso de seguimiento',
     hace: 'Encuentra los reclamos abiertos sin novedades en 7 días y prepara el aviso para el cliente.',
     limite: 'No decide coberturas, no cambia el reclamo y no envía el mensaje.',
     preparar({ registros, cliente, poliza, aseguradora, hoy, pais }) {
@@ -137,7 +140,7 @@ const ACTIVOS = {
     }
   },
   nexia: {
-    nombre: 'Nexia', area: 'comercial', especialidad: 'Seguimiento comercial', modulo: 'leads', coleccion: 'negocios', accion: 'Mensaje de seguimiento', flujo: 'F08',
+    nombre: 'Nexia', area: 'comercial', especialidad: 'Seguimiento comercial', modulo: 'leads', coleccion: 'negocios', accion: 'Mensaje de seguimiento',
     hace: 'Encuentra las oportunidades abiertas sin movimiento en 5 días y prepara el siguiente mensaje según su etapa.',
     limite: 'No mueve la oportunidad, no cambia su cadencia y no envía el mensaje.',
     preparar({ registros, hoy, pais }) {
@@ -158,8 +161,25 @@ const ACTIVOS = {
       };
     }
   },
+  vozia: {
+    nombre: 'Vozia', area: 'experiencia', especialidad: 'Satisfacción y quejas', modulo: 'siniestros', coleccion: 'reclamos', accion: 'Mensaje después del reclamo',
+    hace: 'Encuentra los reclamos pagados en los últimos 15 días y prepara el mensaje para saber cómo fue la atención.',
+    limite: 'No pide calificaciones, no cambia el reclamo y no envía el mensaje.',
+    preparar({ registros, cliente, poliza, hoy, pais }) {
+      const r = registros[0]; clienteValido(cliente); exigir(!esPrueba(r) && !esPrueba(poliza), 'Es un registro de prueba.');
+      exigir(norm(r.estado) === 'pagado', 'El reclamo no está pagado.');
+      const pago = [].concat(r.bitacora || []).filter(b => b && /pagad/i.test(text(b.t))).map(b => fecha(b.ts)).filter(Boolean).sort().pop();
+      exigir(pago, 'El reclamo no tiene la fecha del pago.'); const d = dias(pago, hoy); exigir(d >= 1 && d <= 15, 'El pago no fue en los últimos 15 días.');
+      const ref = text(r.numero, 60) ? 'reclamo ' + text(r.numero, 60) : 'reclamo';
+      return {
+        clave: text(r.id, 180), titulo: 'Después del reclamo', motivo: 'Se pagó el ' + enLetras(pago), prioridad: 3, caduca: finDelDia(new Date(Date.parse(pago) + 15 * 864e5).toISOString().slice(0, 10), pais),
+        texto: trato(pais, `Hola, {nombre}. Su ${ref} ya figura como pagado. Quiero confirmar que todo haya quedado resuelto y saber cómo fue su experiencia. Si algo no salió como esperaba, cuénteme y lo revisamos.`, `Hola, {nombre}. Tu ${ref} ya figura como pagado. Quiero confirmar que todo haya quedado resuelto y saber cómo fue tu experiencia. Si algo no salió como esperabas, cuéntame y lo revisamos.`),
+        revisar: ['Confirma que el cliente recibió el pago.'], hechos: { pago }
+      };
+    }
+  },
   fidela: {
-    nombre: 'Fidela', area: 'experiencia', especialidad: 'Bienvenida y posventa', modulo: 'polizas', coleccion: 'polizas', accion: 'Mensaje de bienvenida', flujo: 'F04',
+    nombre: 'Fidela', area: 'experiencia', especialidad: 'Bienvenida y posventa', modulo: 'polizas', coleccion: 'polizas', accion: 'Mensaje de bienvenida',
     hace: 'Encuentra las pólizas nuevas que empezaron en los últimos 15 días y prepara la bienvenida.',
     limite: 'No entrega documentos, no cambia la póliza y no envía el mensaje.',
     preparar({ registros, cliente, aseguradora, hoy, pais }) {
@@ -178,6 +198,9 @@ const ACTIVOS = {
     }
   }
 };
+const equipo = require('./agent-office-team');
+Object.entries(equipo({ text, norm, fecha, dias, enLetras, exigir, nombreDe, esPrueba, polizaTxt, dinero, numero, paisDe, NoCorresponde, clienteValido })).forEach(([id, a]) => { ACTIVOS[id] = Object.assign({ interno: true }, a); });
+Object.assign(ACTIVOS.carmina, { grupo: 'clienteId' });
 function pagada(r) {
   if (!r) return false;
   const e = norm(r.estado), op = norm(r.estadoOperativo);
@@ -194,9 +217,11 @@ function montoDe(r, rec, p) {
   const m = numero(rec.primaTotal != null ? rec.primaTotal : rec.montoTotal != null ? rec.montoTotal : rec.monto); return a === b && m > 0 ? m : null;
 }
 
+const fila = (id, x, mas) => Object.freeze(Object.assign({ id, area: x.area, nombre: x.nombre, especialidad: x.especialidad, hace: x.hace, limite: x.limite }, mas));
 const CATALOGO = Object.freeze(AREAS.flatMap(a => [
-  ...Object.keys(ACTIVOS).filter(k => ACTIVOS[k].area === a.id).map(k => { const x = ACTIVOS[k]; return Object.freeze({ id: k, area: a.id, nombre: x.nombre, especialidad: x.especialidad, estado: 'activo', modulo: x.modulo, accion: x.accion, hace: x.hace, limite: x.limite }); }),
-  ...(PREVISTOS[a.id] || []).map(([id, nombre, especialidad]) => Object.freeze({ id, area: a.id, nombre, especialidad, estado: 'previsto' }))
+  ...Object.keys(VIVOS).filter(k => VIVOS[k].area === a.id).map(k => fila(k, VIVOS[k], { estado: 'activo', vivo: true })),
+  ...Object.keys(ACTIVOS).filter(k => ACTIVOS[k].area === a.id).map(k => { const x = ACTIVOS[k]; return fila(k, x, { estado: 'activo', modulo: x.modulo, accion: x.accion, interno: x.interno === true, servidor: x.servidor === true }); }),
+  ...(PREVISTOS[a.id] || []).map(([id, nombre, especialidad, espera]) => Object.freeze({ id, area: a.id, nombre, especialidad, estado: 'previsto', espera }))
 ]));
 
-module.exports = Object.freeze({ AREAS, ACTIVOS: Object.freeze(ACTIVOS), CATALOGO, NoCorresponde, text, norm, fecha, dias, hoyEn, paisDe, dinero, nombreDe, esPrueba });
+module.exports = Object.freeze({ AREAS, ACTIVOS: Object.freeze(ACTIVOS), VIVOS, GRADOS: equipo.GRADOS, CATALOGO, NoCorresponde, text, norm, fecha, dias, hoyEn, paisDe, dinero, nombreDe, esPrueba });

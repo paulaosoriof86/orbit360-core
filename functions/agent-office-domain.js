@@ -12,6 +12,7 @@ const { createWriter } = require('./agent-writer');
 const { text, norm } = C;
 
 const DIRECCION = ['direccion', 'superadmin', 'super_admin', 'admintenant', 'admin_tenant', 'admin'];
+const GRADO = Object.fromEntries(Object.entries(C.GRADOS).map(([k, l]) => [k, l.includes('direccion') ? [...DIRECCION, ...l, ...(k === 'finanzas' ? ['finance'] : [])].map(C.norm) : l]));
 const MAX_CASOS = 60, MAX_FILAS = 2000, MEMORIA_DIAS = 90, TOPE_USD = 30;
 const idValido = v => { const s = text(v, 200); return s && !/[\/]/.test(s) && !/^\.{1,2}$/.test(s) && !/^__.*__$/.test(s) ? s : ''; };
 const MENSAJES = {
@@ -28,18 +29,22 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
   const raiz = t => db.collection('tenants').doc(t), cfgRef = t => raiz(t).collection('config').doc('agentOffice');
   const item = (t, c, id) => raiz(t).collection('data').doc(c).collection('items').doc(id);
 
+  const paisesDe = m => [...new Set([].concat((m && m.countries) || [], (m && m.paises) || []).map(x => text(x, 8).toUpperCase()))].filter(x => x === 'GT' || x === 'CO');
+  // Las piezas y las cuentas no tienen asesor: su alcance es el país y el rol que exige el agente.
+  const alcance = (actor, a, r) => a.soloPais ? paisesDe(actor.member).includes(C.paisDe(r)) : alcanza(actor, a.coleccion, a.modulo, r);
+
   async function sesion(request, t) {
-    const agentes = new Map(); let negado = null;
+    const agentes = new Map(), pedidos = new Map(); let negado = null;
     await Promise.all(Object.keys(C.ACTIVOS).map(async id => {
-      const a = C.ACTIVOS[id];
-      try { agentes.set(id, await permiso(request, t, a.coleccion, a.modulo)); } catch (e) { if (!(e instanceof HttpsError) || !['permission-denied', 'unauthenticated'].includes(e.code)) throw e; negado = e; }
+      const a = C.ACTIVOS[id], k = a.modulo + '/' + a.coleccion; if (!pedidos.has(k)) pedidos.set(k, permiso(request, t, a.coleccion, a.modulo));
+      try { const actor = await pedidos.get(k); if (!a.grado || GRADO[a.grado].includes(norm(actor.activeRole))) agentes.set(id, actor); } catch (e) { if (!(e instanceof HttpsError) || !['permission-denied', 'unauthenticated'].includes(e.code)) throw e; negado = e; }
     }));
-    if (!agentes.size) throw negado;
+    if (!agentes.size) throw negado || new HttpsError('permission-denied', 'Tu rol no tiene acceso a la Oficina.');
     const actor = [...agentes.values()][0];
     return { uid: actor.uid, rol: norm(actor.activeRole), dirige: DIRECCION.map(norm).includes(norm(actor.activeRole)), agentes };
   }
   // Ver un borrador exige hoy el mismo permiso que ver el registro del que salió.
-  const visible = (s, r) => { const actor = s.agentes.get(r.agent), a = C.ACTIVOS[r.agent]; return !!actor && !!a && alcanza(actor, a.coleccion, a.modulo, { id: r.key, pais: r.area, asesorId: (r.meta && r.meta.asesorId) || '' }); };
+  const visible = (s, r) => { const actor = s.agentes.get(r.agent), a = C.ACTIVOS[r.agent]; return !!actor && !!a && alcance(actor, a, { id: r.key, pais: r.area, asesorId: (r.meta && r.meta.asesorId) || '' }); };
 
   function almacen(s) {
     return { transaction: ({ t }, fn) => db.runTransaction(async tx => {
@@ -71,37 +76,77 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
   const quien = s => ({ uid: s.uid, role: s.rol, areas: '*' });
 
   /* ---- comprobar un caso con lo que hay guardado ---- */
+  // Lo que algunos agentes necesitan además del registro, su póliza, su cliente y su aseguradora.
+  const consulta = (t, c, f, op, v, n) => raiz(t).collection('data').doc(c).collection('items').where(f, op, v).limit(n).get().then(q => q.docs.map(d => Object.assign({}, d.data(), { id: d.id })).filter(r => !text(r.tenantId) || text(r.tenantId) === t));
+  const sucesoras = (t, { registros }) => consulta(t, 'polizas', 'renuevaDe', '==', registros[0].id, 1).then(l => ({ sucesoras: l.map(x => x.id) }));
+  const EXTRA = {
+    renata: sucesoras, vigilia: sucesoras,
+    livia: async (t, { registros, leer }) => ({ asesor: await leer('asesores', registros[0].asesorId) }),
+    seguria: async (t, { registros, leer }) => ({ asesor: await leer('asesores', registros[0].advisorId || registros[0].asesorId) }),
+    lumina: async () => ({ faltantes: require('./marketing-calendar-contract').faltantes }),
+    alianzia: async (t, { registros, pais }) => ({ polizasCliente: (await consulta(t, 'polizas', 'clienteId', '==', registros[0].id, 200)).filter(p => C.paisDe(p) === pais) }),
+    custodia: async (t, { registros, pais }) => ({ ultimoCorte: registros[0].aseguradoraId ? (await consulta(t, 'carteraPrimas', 'aseguradoraId', '==', registros[0].aseguradoraId, 1500)).filter(r => (C.paisDe(r) || pais) === pais).map(r => C.fecha(r.fechaCorte)).filter(Boolean).sort().pop() : '' }),
+    // Solo cuenta un registro que esta misma persona puede ver.
+    calia: async (t, { registros, s }) => {
+      const n = registros[0], igual = {};
+      if (text(n.clienteId)) return { coincidencias: igual };
+      const ve = (c, m, r) => { const actor = s.agentes.get('calia'); return alcanza(actor, c, m, r); };
+      await Promise.all(['telefono', 'email'].filter(k => text(n[k])).map(async k => {
+        const [cs, ns] = await Promise.all([consulta(t, 'clientes', k, '==', n[k], 5), consulta(t, 'negocios', k, '==', n[k], 10)]);
+        if (cs.some(c => c.fusionado !== true && !C.esPrueba(c) && ve('clientes', 'cliente360', c))) igual.cliente = true;
+        if (ns.some(x => x.id !== n.id && x.archivado !== true && !['emitido', 'perdido', 'ganado'].includes(norm(x.etapa)) && ve('negocios', 'leads', x))) igual.otra = true;
+      }));
+      return { coincidencias: igual };
+    }
+  };
+  // Los agentes que no dependen de lo que la pantalla tenga cargado buscan aquí sus casos.
+  const dia = (pais, n) => new Date(Date.parse(C.hoyEn(pais, ahora().toISOString())) + n * 864e5).toISOString().slice(0, 10);
+  const BUSCA = {
+    lumina: async t => (await raiz(t).collection('marketingPieces').where('fecha', '>=', dia('GT', 0)).where('fecha', '<=', dia('GT', 7)).limit(200).get()).docs.filter(d => ['borrador', 'por_aprobar', 'rechazada'].includes(d.data().estado)).map(d => [d.id]),
+    seguria: async t => (await raiz(t).collection('members').limit(300).get()).docs.map(d => [d.id]),
+    metria: async (t, s) => {
+      const hoy = dia('GT', 0), ini = new Date(Date.UTC(Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7)) - 2, 1)).toISOString().slice(0, 10);
+      const l = (await raiz(t).collection('data').doc('negocios').collection('items').where('creado', '>=', ini).where('creado', '<', hoy.slice(0, 7) + '-01').limit(2000).get()).docs.map(d => [d.id, d.data()]);
+      return paisesDe(s.agentes.get('metria').member).map(p => l.filter(([, n]) => C.paisDe(n) === p).map(([id]) => id)).filter(x => x.length);
+    }
+  };
+
   async function comprobar(t, s, agentId, casos) {
-    const a = C.ACTIVOS[agentId], actor = s.agentes.get(agentId), leidos = new Map();
-    const leer = (c, id) => { id = idValido(id); if (!id) return Promise.resolve(null); const k = c + '/' + id; if (!leidos.has(k)) leidos.set(k, item(t, c, id).get().then(d => { const r = d.exists ? Object.assign({}, d.data(), { id: d.id }) : null; return r && (!text(r.tenantId) || text(r.tenantId) === t) ? r : null; })); return leidos.get(k); };
+    const a = C.ACTIVOS[agentId], actor = s.agentes.get(agentId), leidos = new Map(), grupo = a.grupo || '', misPaises = paisesDe(actor.member);
+    const ref = (c, id) => a.fuente === 'raiz' && c === a.coleccion ? raiz(t).collection(c).doc(id) : item(t, c, id);
+    const leer = (c, id) => { id = idValido(id); if (!id) return Promise.resolve(null); const k = c + '/' + id; if (!leidos.has(k)) leidos.set(k, ref(c, id).get().then(d => { const r = d.exists ? Object.assign({}, d.data(), { id: d.id }) : null; return r && (!text(r.tenantId) || text(r.tenantId) === t) ? r : null; })); return leidos.get(k); };
     const propuestas = [], omitidos = {};
     await Promise.all(casos.map(async ids => {
       try {
         let registros = (await Promise.all(ids.map(id => leer(a.coleccion, id)))).filter(Boolean);
-        const esPoliza = a.coleccion === 'polizas';
-        let polizas = await Promise.all(registros.map(r => esPoliza ? r : leer('polizas', r.polizaId)));
-        const clienteId = text((registros[0] && registros[0].clienteId) || (polizas[0] && polizas[0].clienteId), 180), cliente = await leer('clientes', clienteId);
-        const paisDeFila = i => C.paisDe(registros[i]) || C.paisDe(polizas[i]);
-        const pais = registros.length ? paisDeFila(0) : '', asesorId = text((registros[0] && registros[0].asesorId) || (polizas[0] && polizas[0].asesorId) || (cliente && cliente.asesorId), 180);
-        // Sin país, sin permiso, de otro cliente o con países que se contradicen: la fila no entra.
+        const esPoliza = a.coleccion === 'polizas', esCliente = a.coleccion === 'clientes', esAseg = a.coleccion === 'aseguradoras';
+        let polizas = await Promise.all(registros.map(r => esPoliza ? r : leer('polizas', r.polizaId || r.sourcePolicyId)));
+        const clienteDe = i => esCliente ? registros[i].id : text(registros[i].clienteId || (polizas[i] && polizas[i].clienteId), 180);
+        let clientes = await Promise.all(registros.map((r, i) => esCliente ? r : leer('clientes', clienteDe(i))));
+        // Una cuenta puede tener varios países; basta con uno que esta persona administre.
+        const paisDeFila = i => a.coleccion === 'members' ? paisesDe(registros[i]).find(p => misPaises.includes(p)) || (paisesDe(registros[i]).length ? '' : misPaises[0]) : C.paisDe(registros[i]) || C.paisDe(polizas[i]) || C.paisDe(clientes[i]);
+        const duenoDe = i => text(registros[i].asesorId || (polizas[i] && polizas[i].asesorId) || (clientes[i] && clientes[i].asesorId), 180);
+        const claveDe = i => !grupo ? registros[i].id : grupo === 'pais' ? paisDeFila(i) : grupo === 'clienteId' ? clienteDe(i) : text(registros[i][grupo] || (polizas[i] && polizas[i][grupo]), 180);
+        const pais = registros.length ? paisDeFila(0) : '', asesorId = registros.length ? duenoDe(0) : '', clienteId = registros.length ? clienteDe(0) : '';
+        // Sin país, sin permiso, de otro grupo o con países que se contradicen: la fila no entra.
         const sirve = registros.map((r, i) => {
-          const p = polizas[i], dueno = text(r.asesorId || (p && p.asesorId) || (cliente && cliente.asesorId), 180), suCliente = text(r.clienteId || (p && p.clienteId), 180);
-          return !!pais && paisDeFila(i) === pais && (!p || !C.paisDe(p) || C.paisDe(p) === pais) && suCliente === clienteId && dueno === asesorId && (!p || !text(p.clienteId) || text(p.clienteId, 180) === clienteId) && alcanza(actor, a.coleccion, a.modulo, Object.assign({}, r, { pais, asesorId: dueno }));
+          const p = polizas[i];
+          return !!pais && paisDeFila(i) === pais && (!p || !C.paisDe(p) || C.paisDe(p) === pais) && claveDe(i) === claveDe(0) && !!claveDe(0) && (grupo !== 'clienteId' || duenoDe(i) === asesorId) && (!p || !text(p.clienteId) || !clienteDe(i) || text(p.clienteId, 180) === clienteDe(i)) && alcance(actor, a, Object.assign({}, r, { pais, asesorId: duenoDe(i) }));
         });
-        registros = registros.filter((_, i) => sirve[i]); polizas = polizas.filter((_, i) => sirve[i]);
+        [registros, polizas, clientes] = [registros, polizas, clientes].map(l => l.filter((_, i) => sirve[i]));
         if (!registros.length) throw new C.NoCorresponde('No tienes acceso a ese registro o ya no existe.');
-        const [recibos, aseguradoras, sucesoras] = await Promise.all([
-          Promise.all(registros.map(r => a.varios ? leer('recibosEsperados', r.reciboId || r.receiptId) : null)),
-          Promise.all(registros.map((r, i) => leer('aseguradoras', r.aseguradoraId || (polizas[i] && polizas[i].aseguradoraId)))),
-          agentId === 'renata' ? raiz(t).collection('data').doc('polizas').collection('items').where('renuevaDe', '==', registros[0].id).limit(1).get().then(q => q.docs.map(d => d.id)) : []
+        const base = { registros, polizas, poliza: polizas[0], cliente: clientes[0], pais, leer, s };
+        const [recibos, aseguradoras, extra] = await Promise.all([
+          Promise.all(registros.map(r => agentId === 'carmina' ? leer('recibosEsperados', r.reciboId || r.receiptId) : null)),
+          Promise.all(registros.map((r, i) => esAseg ? r : leer('aseguradoras', r.aseguradoraId || (polizas[i] && polizas[i].aseguradoraId)))),
+          EXTRA[agentId] ? EXTRA[agentId](t, base) : {}
         ]);
-        const hoy = C.hoyEn(pais, ahora().toISOString());
-        const b = a.preparar({ registros, polizas, poliza: polizas[0], recibos, aseguradoras, aseguradora: aseguradoras[0], cliente, sucesoras, hoy, pais });
-        const prospecto = a.coleccion === 'negocios';
+        const b = a.preparar(Object.assign(base, { recibos, aseguradoras, aseguradora: aseguradoras[0], hoy: C.hoyEn(pais, ahora().toISOString()) }, extra));
+        const prospecto = a.coleccion === 'negocios', mismo = registros.every((_, i) => text(registros[i].asesorId || (polizas[i] && polizas[i].asesorId) || (clientes[i] && clientes[i].asesorId), 180) === asesorId);
         propuestas.push({
           key: b.clave, area: pais, title: b.titulo, reason: b.motivo, text: b.texto, basis: b.hechos, expiresAt: b.caduca,
-          audience: { type: prospecto ? 'prospecto' : 'cliente', id: prospecto ? registros[0].id : clienteId, nombre: C.nombreDe(prospecto ? registros[0] : cliente) },
-          meta: { asesorId, prioridad: b.prioridad, revisar: b.revisar, ids: registros.map(r => r.id) }
+          audience: a.interno ? { type: 'equipo', id: b.sujeto.id, nombre: b.sujeto.nombre } : { type: prospecto ? 'prospecto' : 'cliente', id: prospecto ? registros[0].id : clienteId, nombre: C.nombreDe(prospecto ? registros[0] : clientes[0]) },
+          meta: { asesorId: mismo ? asesorId : '', prioridad: b.prioridad, revisar: b.revisar, ids: registros.map(r => r.id) }
         });
       } catch (e) { if (!(e instanceof C.NoCorresponde)) throw e; omitidos[e.message] = (omitidos[e.message] || 0) + 1; }
     }));
@@ -115,16 +160,20 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
     if (!cfg.encendida) throw new HttpsError('failed-precondition', 'La Oficina está apagada.');
     const e = motor(s, cfg), abiertos = (await e.list({ scope: { t }, actor: quien(s) })).filter(r => r.agent === agentId && r.state === 'draft');
     const grupos = new Map(), poner = (k, ids) => { const l = grupos.get(k) || new Set(); ids.forEach(i => { if (l.size < (a.varios || 1)) l.add(i); }); grupos.set(k, l); };
-    abiertos.forEach(r => poner(a.varios ? r.audience.id : r.key, (r.meta && r.meta.ids) || []));
-    const casos = Array.isArray(entrada) ? entrada : []; if (casos.length > MAX_CASOS) throw new HttpsError('invalid-argument', 'Prepara hasta ' + MAX_CASOS + ' casos por vez.');
+    // Los abiertos conservan su lugar; los nuevos se agregan al mismo grupo o abren otro.
+    const nombreGrupo = a.grupo === 'pais' ? r => r.area : r => a.varios ? r.audience.id : r.key;
+    abiertos.forEach(r => poner(nombreGrupo(r), (r.meta && r.meta.ids) || []));
+    const casos = a.servidor ? (await BUSCA[agentId](t, s)).map((ids, i) => ({ ids, cliente: a.varios ? 'grupo' + i : '' })) : Array.isArray(entrada) ? entrada : []; if (!a.servidor && casos.length > MAX_CASOS) throw new HttpsError('invalid-argument', 'Prepara hasta ' + MAX_CASOS + ' casos por vez.');
     for (const c of casos) {
       const ids = [...new Set([].concat((c && c.ids) || []).map(idValido).filter(Boolean))], k = a.varios ? idValido(c && c.cliente) : ids[0];
-      if (!k || !ids.length || ids.length > 200) throw new HttpsError('invalid-argument', 'Caso inválido.');
+      if (!k || !ids.length || ids.length > 500) throw new HttpsError('invalid-argument', 'Caso inválido.');
       poner(k, ids);
     }
     const { propuestas, omitidos } = await comprobar(t, s, agentId, [...grupos.values()].map(x => [...x]));
-    const unicas = [...new Map(propuestas.map(p => [p.key, p])).values()];
-    return Object.assign(await e.prepare({ scope: { t }, actor: quien(s), agentId, input: unicas }), { omitidos });
+    // Cada agente del equipo mantiene una cantidad manejable de tareas abiertas; lo demás espera su turno.
+    const todas = [...new Map(propuestas.map(p => [p.key, p])).values()], yaAbierto = new Set(abiertos.map(r => r.key));
+    const unicas = a.tope ? todas.sort((x, z) => yaAbierto.has(z.key) - yaAbierto.has(x.key)).slice(0, a.tope) : todas; const esperan = todas.length - unicas.length;
+    return Object.assign(await e.prepare({ scope: { t }, actor: quien(s), agentId, input: unicas }), { omitidos, casos: grupos.size, esperan });
   }
 
   const salida = r => ({ id: r.id, agente: r.agent, pais: r.area, titulo: r.title, motivo: r.reason, texto: r.text, para: r.audience, revisar: (r.meta && r.meta.revisar) || [], prioridad: (r.meta && r.meta.prioridad) || 3, registros: (r.meta && r.meta.ids) || [], estado: r.state, version: r.version, creado: r.createdAt, actualizado: r.updatedAt, vence: r.expiresAt || '', editado: r.edited === true, nota: r.note || '' });
@@ -133,7 +182,7 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
     const [borradores, gastado] = await Promise.all([cfg.encendida ? motor(s, cfg).list({ scope: { t }, actor: quien(s) }) : [], lista && s.dirige ? libro(t).usado(m) : 0]);
     return {
       encendida: cfg.encendida, puede: { decidir: s.dirige, encender: s.dirige }, areas: C.AREAS,
-      agentes: C.CATALOGO.map(a => Object.assign({}, a, { disponible: s.agentes.has(a.id) })), borradores: borradores.map(salida),
+      agentes: C.CATALOGO.map(a => Object.assign({}, a, { disponible: a.vivo === true ? true : s.agentes.has(a.id) })), borradores: borradores.map(salida),
       ia: Object.assign({ activa: lista && cfg.encendida }, lista && s.dirige ? { gastadoUsd: gastado / 1e6, limiteUsd: limiteDe(cfg.ia) } : {})
     };
   }
@@ -151,6 +200,13 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
       }
     }
     return { borrador: salida(await e.decide({ scope, actor, id: text(d.id, 64), decision: d.decision, text: d.texto === undefined ? undefined : String(d.texto), note: d.nota, version: Number(d.version) })) };
+  }
+  // Trazia: el recorrido de un borrador, solo para quien hoy puede verlo.
+  async function rastro(t, s, cfg, d) {
+    const id = text(d.id, 64), r = (await motor(s, cfg).list({ scope: { t }, actor: quien(s) })).find(x => x.id === id); if (!r) throw new HttpsError('not-found', 'Ese borrador ya no está disponible.');
+    const ev = (await raiz(t).collection('agentEvents').where('draftId', '==', id).limit(50).get()).docs.map(x => x.data()), ids = [...new Set(ev.map(e => text(e.by, 128)).filter(Boolean))];
+    const gente = new Map(await Promise.all(ids.map(async u => { const m = await raiz(t).collection('members').doc(u).get(), x = m.exists ? m.data() : {}; return [u, C.nombreDe({ nombre: x.nombre || x.displayName || x.name })]; })));
+    return { rastro: ev.sort((a, b) => a.version - b.version).map(e => ({ accion: e.action, en: e.at, quien: gente.get(e.by) || '', rol: text(e.rol, 40), nota: text(e.note, 400) })) };
   }
   async function redactar(t, s, cfg, d) {
     if (!s.dirige) throw new HttpsError('permission-denied', 'Solo Dirección puede usar la IA, porque tiene costo.');
@@ -177,6 +233,7 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
       else if (d.accion === 'preparar') r = { resultado: await preparar(t, s, cfg, text(d.agente, 40), d.casos) };
       else if (d.accion === 'decidir') r = await decidir(t, s, cfg, d);
       else if (d.accion === 'enviado') r = { borrador: salida(await motor(s, cfg).use({ scope: { t }, actor: quien(s), id: text(d.id, 64), version: Number(d.version) })) };
+      else if (d.accion === 'rastro') r = await rastro(t, s, cfg, d);
       else if (d.accion === 'redactar') r = await redactar(t, s, cfg, d);
       else if (d.accion === 'encender') r = await encender(t, s, d);
       else throw new HttpsError('invalid-argument', 'Acción inválida.');
