@@ -939,6 +939,8 @@ const correctionUnit = ['I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101'];
 const premiumUnit = ['I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102'];
 // Windows that fit the screen, and every later accumulated release.
 const windowsUnits = ['I6_6_WINDOWS_FIT_SCREEN_20270103','I6_6_ACCUMULATED_RELEASE_20270103'];
+// Units that may travel inside one accumulated release; its role check is the widest.
+const accumulatedParts = ['I6_6_RECEIPT_AND_CLAIM_CHECKS_20270102'];
 const screenBatch = require('./gravicentra-i66-screen-batch-role-qa.cjs');
 
 function focalUnitScope(changes) {
@@ -947,6 +949,8 @@ function focalUnitScope(changes) {
   if (changes?.length === 1 && changes[0] === correctionUnit[0]) return screenBatch.CORRECTION_SCOPE;
   if (changes?.length === 1 && changes[0] === premiumUnit[0]) return screenBatch.PREMIUM_SCOPE;
   if (changes?.length === 1 && windowsUnits.includes(changes[0])) return screenBatch.WINDOWS_SCOPE;
+  if (Array.isArray(changes) && changes.length > 1 && changes[0] === windowsUnits[1] && new Set(changes).size === changes.length &&
+    changes.slice(1).every(id => accumulatedParts.includes(id))) return screenBatch.WINDOWS_SCOPE;
   assert.deepEqual(changes, comparisonUnit, 'FOCAL_UNSUPPORTED_PRODUCT_SCOPE');
   return comparisonScope;
 }
