@@ -156,7 +156,7 @@ test('native AI sections and existing provider prompt never combine USD into GTQ
   assert.doesNotMatch(prompt,/4156\.54/);assert.deepEqual(data,before);assert.equal(h.writes,0);
 });
 // Mixed or foreign sources are rejected by the server owner: see
-// gravicentra-commission-invoices.test.cjs (COMMISSION_MISMATCH, CURRENCY_INVALID).
+// gravicentra-i6-6-commission-invoices.test.cjs (COMMISSION_MISMATCH, CURRENCY_INVALID).
 test('invoice creation stays closed for foreign insurers and until the server list is read, without any generic write',()=>{
   const failed=fixture();failed.facturasError='Lectura no confirmada';
   const h=harness(failed);h.finance.empresa();h.Orbit.modules.finanzas.facturaAseg('qa-ins');

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const crypto=require('node:crypto').webcrypto;
-const {preservesOfficeMarkers}=require('../functions/gi-office-marker-boundary.cjs');
+const {preservesOfficeMarkers}=require('../functions/gi-office-marker-boundary.js');
 const root=path.resolve(__dirname,'..');
 const src=p=>fs.readFileSync(path.join(root,p),'utf8');
 const docRef='drive_fixture_1234567890123456';
@@ -81,5 +81,5 @@ test('product entrypoint loads owner before quote contracts, actual insurer docu
  assert.ok(index.indexOf('core/office-document-runtime-p0.js')<index.indexOf('core/quote-comparison-contracts-v1203.js'));
  assert.ok(index.includes('core/office-document-runtime-p0.js'));assert.ok(asg.includes("mount(body,'aseguradoras',id,true)"));
  assert.ok(server.includes("preservesOfficeMarkers(before,mutation.payload,mutation.action)"));
- assert.ok(src('functions/gi-office-bound-review.cjs').includes('tx.update(target.ref,{documentos}'));
+ assert.ok(src('functions/gi-office-bound-review.js').includes('tx.update(target.ref,{documentos}'));
 });

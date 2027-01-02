@@ -457,7 +457,7 @@ async function finalizeDocument(request,previewOnly){
       throw new HttpsError('failed-precondition','Archivo no confirmado.');
     const bytes=await driveBinary(fileId,accessToken);
     const sourceHash=crypto.createHash('sha256').update(bytes).digest('hex');
-    const result=await require('./gi-office-bound-review.cjs').finalizeBound({
+    const result=await require('./gi-office-bound-review.js').finalizeBound({
       request,authorized,sourceHash,db,auth:require('firebase-admin/auth').getAuth(app),
       domain:__productOperationalDomain,folder
     }).catch(()=>{throw new HttpsError('aborted','Reconciliar el vínculo antes de reintentar.');});
@@ -560,7 +560,7 @@ async function readDocument(request,previewOnly,downloadMode){
   if(office&&(!clientFolderId||!parents.includes(clientFolderId)))throw new HttpsError('permission-denied','Carpeta no confirmada.');
   const bytes=await driveBinary(authz.fileId,accessToken),mime=clean(meta.mimeType,160)||'application/octet-stream';
   if(office){
-    const result=await require('./gi-office-bound-review.cjs').check({
+    const result=await require('./gi-office-bound-review.js').check({
       request,authorized:authz,sourceHash:crypto.createHash('sha256').update(bytes).digest('hex'),db,
       auth:require('firebase-admin/auth').getAuth(app),domain:__productOperationalDomain,folder:clientFolderId
     }).catch(()=>null);
@@ -580,7 +580,7 @@ async function readDocument(request,previewOnly,downloadMode){
     let parserStatus=parserBase;
     if(extension&&runtimeReady&&review.expected?.prepare===true&&result.fingerprint&&result.revision){
       const reference=review.reference,receiptId=crypto.createHash('sha256').update(JSON.stringify([reference,result.fingerprint,result.revision,authz.target.actor.uid,parserVersion])).digest('hex');
-      const provider=require('./gi-office-native-p09b-provider.cjs')({
+      const provider=require('./gi-office-native-p09b-provider.js')({
         runtimeAttest:async()=>({serverVerified:true,authorized:runtimeReady,receiptId,version:parserVersion}),
         openBoundFile:async binding=>{
           if(binding.task!==task||binding.reviewFingerprint!==result.fingerprint||binding.reviewRevision!==result.revision||
@@ -597,7 +597,7 @@ async function readDocument(request,previewOnly,downloadMode){
         catch(_){throw new HttpsError('failed-precondition','No fue posible extraer el documento de forma segura.');}
         // Revalidate original authenticated owner/record after the parser and
         // before returning its bounded structural proposal.
-        const fresh=await require('./gi-office-bound-review.cjs').check({request,authorized:authz,sourceHash:crypto.createHash('sha256').update(bytes).digest('hex'),
+        const fresh=await require('./gi-office-bound-review.js').check({request,authorized:authz,sourceHash:crypto.createHash('sha256').update(bytes).digest('hex'),
           db,auth:require('firebase-admin/auth').getAuth(app),domain:__productOperationalDomain,folder:clientFolderId}).catch(()=>null);
         if(!fresh?.ok||fresh.revision!==result.revision||fresh.fingerprint!==result.fingerprint)
           throw new HttpsError('failed-precondition','La revisión documental cambió durante la extracción.');

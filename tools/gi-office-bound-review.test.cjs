@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {check}=require('../functions/gi-office-bound-review.cjs');
+const {check}=require('../functions/gi-office-bound-review.js');
 function setup(){
  const tenantId='fixture-tenant',fileId='fixture-file',uid='synthetic-admin',folder='fixture-folder',sourceHash='a'.repeat(64);
  const member={tenantId,uid,roles:['Admin'],countries:['GT'],status:'active'};

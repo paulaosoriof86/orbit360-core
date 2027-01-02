@@ -634,7 +634,7 @@ async function main(){
   const phase=process.argv[2],control=JSON.parse(fs.readFileSync(CONTROL,'utf8'));
   const p=candidateForPhase(control,phase);
   assertDirectFormsPersonalAuthority(p,phase.toUpperCase()); // Before any backend/Make deployment.
-  verifyPinnedOwners(p,{phase,isolationStage:'runtime'});
+  verifyPinnedOwners(p);
   if(require('./gravicentra-i6-6-cloud-build-operational.cjs').native(p)){
     await require('./gravicentra-i6-6-cloud-build-operational.cjs').admitRuntime(p,phase);
     console.log('I66_OPERATIONAL_'+phase.toUpperCase()+'_NATIVE_SOURCE_ARTIFACT_AUTHORITY_PASS');return;

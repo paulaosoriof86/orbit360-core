@@ -1,8 +1,8 @@
 'use strict';
-// node --test functions/marketing-calendar.test.js
+// node --test tools/gravicentra-i6-6-marketing-calendar.test.cjs
 // Con FIRESTORE_EMULATOR_HOST también se prueba la función contra Firestore.
 const test = require('node:test'), assert = require('node:assert/strict');
-const C = require('./marketing-calendar-contract');
+const C = require('../functions/marketing-calendar-contract');
 const I = require('../orbit360-platform/core/marketing-calendar-import.js');
 const T0 = '2027-01-02T12:00:00.000Z';
 const fila = o => Object.assign({ codigo: 'DEMO-01', pais: 'GT', fecha: '2027-02-02', hora: '12:00', canal: 'Facebook', titulo: 'Título', copy: 'Texto', estado: 'por_aprobar' }, o);
@@ -54,12 +54,12 @@ test('aprobar exige versión, datos y fecha futura; cambiar el contenido la anul
 });
 
 test('función contra Firestore', { skip: !process.env.FIRESTORE_EMULATOR_HOST }, async t => {
-  const { initializeApp } = require('firebase-admin/app'), { getFirestore } = require('firebase-admin/firestore');
+  const { initializeApp } = require('../functions/node_modules/firebase-admin/app'), { getFirestore } = require('../functions/node_modules/firebase-admin/firestore');
   const db = getFirestore(initializeApp({ projectId: 'demo-gravicentra' }, 'mk' + Date.now())), T = 'demo' + Date.now(), r = db.collection('tenants').doc(T);
   const m = (u, roles, x) => r.collection('members').doc(u).set(Object.assign({ tenantId: T, status: 'active', roles, countries: ['GT', 'CO'] }, x));
   await Promise.all([m('dir', ['Dirección']), m('mk', ['Marketing'], { countries: ['GT'] }), m('ase', ['Asesor']), m('sus', ['Dirección'], { status: 'suspended' })]);
   let llamadas = [], respuesta = () => ({ status: 200, json: async () => ({ data: { createPost: { post: { id: 'buf1' } } } }) });
-  const f = require('./marketing-calendar-domain').__crearServicio({ db, leerSecreto: async () => 'k', pedir: async (u, o) => { llamadas.push({ u, o }); return respuesta(u); }, ahora: () => T0 });
+  const f = require('../functions/marketing-calendar-domain').__crearServicio({ db, leerSecreto: async () => 'k', pedir: async (u, o) => { llamadas.push({ u, o }); return respuesta(u); }, ahora: () => T0 });
   const go = (uid, accion, d) => f({ auth: uid && { uid }, data: Object.assign({ tenantId: T, accion }, d) }), no = (p, code) => assert.rejects(p, e => e.code === code);
   await t.test('acceso', async () => { await no(go(null, 'listar'), 'unauthenticated'); await no(go('ase', 'listar'), 'permission-denied'); await no(go('sus', 'listar'), 'permission-denied'); await no(go('mk', 'listar', { activeRole: 'Dirección' }), 'permission-denied'); await no(f({ auth: { uid: 'dir' }, data: { tenantId: 'otra', accion: 'listar' } }), 'permission-denied'); });
   const filas = [fila(), fila({ codigo: 'DEMO-02', pais: 'CO' }), fila({ codigo: 'DEMO-03', estado: 'programada', proveedor: 'Buffer', proveedorRef: 'z' })];

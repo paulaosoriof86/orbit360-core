@@ -1,7 +1,7 @@
 'use strict';
 // Contract tests for newly added confirmation path. The database and token provider are test doubles.
 const test=require('node:test'),assert=require('node:assert/strict');
-const {check,finalizeBound}=require('../functions/gi-office-bound-review.cjs');
+const {check,finalizeBound}=require('../functions/gi-office-bound-review.js');
 async function fixture(pais='GT'){
  const tenantId='test-tenant',uid='test-user',fileId='test-file-123456789012345678',folder='folder',sourceHash='a'.repeat(64);
  const member={tenantId,uid,roles:['Admin'],countries:[pais],status:'active'};

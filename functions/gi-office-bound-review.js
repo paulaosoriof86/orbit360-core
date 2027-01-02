@@ -1,6 +1,6 @@
 'use strict';
 const digest=v=>require('node:crypto').createHash('sha256').update(v).digest('hex');
-const {review}=require('./gi-document-source-preconditions.cjs');
+const {review}=require('./gi-document-source-preconditions.js');
 const scope=require('./b4-003-scoped-access-boundary.js');
 const {isDeepStrictEqual}=require('node:util');
 const deny=()=>({ok:false,code:'OFFICE_REVIEW_DENIED',writeAllowed:false});

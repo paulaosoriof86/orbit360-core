@@ -55,7 +55,7 @@ for(const [name,raw] of Object.entries({ok:'GT,A,T,one',country:'CO,A,T,two',ins
  const r=await e.extractScopedTable(file,'receipt_schedule',{...request,tenantId:'T',aseguradoraId:'A',sourceHash:name==='hash'?'bad':await e.fileHash(file)});
  assert.equal(r.ok,name==='ok');assert.equal(r.rows.length,name==='ok'?1:0);assert.equal(r.writesStore,false);
 });
-const {review}=require('../functions/gi-document-source-preconditions.cjs');
+const {review}=require('../functions/gi-document-source-preconditions.js');
 for(const [label,delta] of Object.entries({ok:{},revoked:{revoked:true},cross:{reference:{...request,pais:'CO'}},stale:{revision:'v2'},concurrent:{docs:[base]},replay:{hashAbsent:false},duplicate:{documentAbsent:false},wrongUid:{uid:'other'},denied:{},anonymous:{}}))
  test('server contract '+label,async()=>{
  const tx={}, prior={docs:[],revision:'v1'};

@@ -825,7 +825,7 @@ async function execute(request, metaPreviewContext = null) {
         row.createdByUid = metaProof?actor.uid:(row.createdByUid || actor.uid);
       }
       if(mutation.collection==='aseguradoras'){
-        if(!require('./gi-office-marker-boundary.cjs').preservesOfficeMarkers(before,mutation.payload,mutation.action))
+        if(!require('./gi-office-marker-boundary.js').preservesOfficeMarkers(before,mutation.payload,mutation.action))
           throw new HttpsError('failed-precondition','El marcador documental de Oficina solo puede cambiar mediante su escritor autorizado.');
         const entry=insurerActivityEntry(mutation,before,insurerActor,eventId,insurerActivityDate);
         // No slice: existing canonical entries survive stale tabs and every

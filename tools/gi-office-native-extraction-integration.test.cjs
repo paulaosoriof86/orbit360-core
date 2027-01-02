@@ -3,7 +3,7 @@
 // local fixture contracts, not native authentication or persistence.
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process'),{createHash,webcrypto}=require('node:crypto');
-const createNativeProvider=require('../functions/gi-office-native-p09b-provider.cjs');
+const createNativeProvider=require('../functions/gi-office-native-p09b-provider.js');
 const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'gi-office-actual-fixtures-'));
 const version='gi-office-p04-p07b-bound-20261225.1';
 const fp='a'.repeat(64),rev='1234.000000001',id='insurer_fixture',refId='synthetic_file_id_1234567890';
@@ -81,6 +81,6 @@ test('legacy XLS is not falsely described as extracted',async()=>{const h=harnes
 test('native runtime without authority cannot report connected',async()=>{const h=harness('source.pdf',{unauthorizedRuntime:true}),p=await h.prepare();assert.equal(p.ok,true,p.code);assert.equal(p.extraction.reason,'NATIVE_PARSER_NOT_CONNECTED');assert.equal(h.opened(),0);});
 test('native proof missing, bound bytes wrong and actor hash drift fail closed',async()=>{for(const opts of [{wrongProof:true},{wrongFile:true},{scopeDrift:true}]){const h=harness('source.pdf',opts),p=await h.prepare();assert.equal(p.ok,false);assert.equal(h.calls.length,2);}});
 
-test('source uses existing authenticated Drive Read, current revision and no raw bytes on extraction branch',()=>{const server=fs.readFileSync(path.join(root,'functions/document-drive-domain.js'),'utf8');const begin=server.indexOf('    // Optional, exact bound extraction'),end=server.indexOf('  const previewAvailable=',begin);const branch=server.slice(begin,end);assert.ok(branch.includes('extraction.reviewFingerprint!==result.fingerprint'));assert.ok(branch.includes('gi-office-bound-review.cjs'));assert.ok(branch.includes('BOUND_DOCUMENT_MANIFEST_ONLY'));assert.ok(!branch.includes('base64:'));assert.ok(!branch.includes('tx.update'));});
+test('source uses existing authenticated Drive Read, current revision and no raw bytes on extraction branch',()=>{const server=fs.readFileSync(path.join(root,'functions/document-drive-domain.js'),'utf8');const begin=server.indexOf('    // Optional, exact bound extraction'),end=server.indexOf('  const previewAvailable=',begin);const branch=server.slice(begin,end);assert.ok(branch.includes('extraction.reviewFingerprint!==result.fingerprint'));assert.ok(branch.includes('gi-office-bound-review.js'));assert.ok(branch.includes('BOUND_DOCUMENT_MANIFEST_ONLY'));assert.ok(!branch.includes('base64:'));assert.ok(!branch.includes('tx.update'));});
 
 test('ambiguous duplicate OOXML part is rejected before parser reads',async()=>{const h=harness('duplicate.xlsx'),p=await h.prepare();assert.equal(p.ok,false);assert.equal(h.calls.length,2);});

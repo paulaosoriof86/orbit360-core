@@ -21,9 +21,7 @@ const F=Object.freeze({proof:'gi-i66-native-operational-proof.json',signed:'gi-i
 // functional profiles never belong to this set. Every admitted byte is pinned
 // to a real mechanism commit and its real preimage at the package source.
 const HISTORICAL_ADMISSION_TEST='tools/gravicentra-i6-6-composite-preview-admission.test.cjs';
-const REQUEST35_ISOLATION='tools/gravicentra-i6-6-request35-isolation.cjs',REQUEST35_ISOLATION_TEST='tools/gravicentra-i6-6-request35-isolation.test.cjs';
 const MECHANISM_PATHS=Object.freeze([
-  REQUEST35_ISOLATION,REQUEST35_ISOLATION_TEST,
   HISTORICAL_ADMISSION_TEST,'tools/gravicentra-i66-composite-acceptance.test.cjs',
   C.tool,C.test,pkg.C.tool,pkg.C.test,pkg.C.branding,pkg.C.brandingTest,
   preview.C.tool,preview.C.test,preview.C.readback,preview.C.readbackTest,
@@ -115,24 +113,14 @@ function validateBinding(p,physical){
   require('./gravicentra-i6-6-cloud-build-compensated-retry.cjs').validateReference(b.compensatedRetry,p,'preview');
   return b;
 }
-function verifyPinnedOwners(p,{head='HEAD',cwd=process.cwd(),gitRead,readFile=fs.readFileSync,phase,isolationStage='runtime'}={}){
+function verifyPinnedOwners(p,{head='HEAD',cwd=process.cwd(),gitRead,readFile=fs.readFileSync}={}){
   const b=validateBinding(p),m=b.mechanism;
   const read=gitRead||((...a)=>execFileSync('git',a,{cwd,stdio:'pipe',maxBuffer:64*1024*1024}));
   const text=(...a)=>String(read(...a)).trimEnd(),at=(ref,file)=>Buffer.from(read('show',ref+':'+file));
   read('merge-base','--is-ancestor',p.sourceSha,m.commit);read('merge-base','--is-ancestor',m.commit,head);
-  const productDrift=text('diff','--name-only',p.sourceSha,head,'--',...PRODUCT_PATHS);
-  let productIsolation=null;
-  if(productDrift){
-    // NO_PRODUCT_CHANGE stays strict except for this exact compensated Preview.
-    // The preparation-only observation never admits a running worker.
-    need(phase==='preview'&&b.requestVersion===35&&b.compensatedRetry,'NO_PRODUCT_CHANGE');
-    need(Object.hasOwn(m.files,REQUEST35_ISOLATION)&&Object.hasOwn(m.files,REQUEST35_ISOLATION_TEST),'SEALED_REQUEST35_ISOLATION_REQUIRED');
-    productIsolation=require('./gravicentra-i6-6-request35-isolation.cjs').verify(p,{phase,head,cwd,stage:isolationStage,productPaths:PRODUCT_PATHS,read,readFile});
-  }else{
-    equal(productDrift,'','NO_PRODUCT_CHANGE');
-    equal(text('diff','--name-only','--',...PRODUCT_PATHS),'','NO_WORKING_PRODUCT_CHANGE');
-    equal(text('ls-files','--others','--exclude-standard','-z','--',...PRODUCT_PATHS),'','NO_UNTRACKED_PRODUCT_OWNER');
-  }
+  equal(text('diff','--name-only',p.sourceSha,head,'--',...PRODUCT_PATHS),'','NO_PRODUCT_CHANGE');
+  equal(text('diff','--name-only','--',...PRODUCT_PATHS),'','NO_WORKING_PRODUCT_CHANGE');
+  equal(text('ls-files','--others','--exclude-standard','-z','--',...PRODUCT_PATHS),'','NO_UNTRACKED_PRODUCT_OWNER');
   const sourceRequest=JSON.parse(at(p.sourceSha,C.transport)).frontendPreviewRequest;
   const currentRequest=JSON.parse(at(head,C.transport)).frontendPreviewRequest;
   equal(currentRequest,sourceRequest,'SAME_FROZEN_REQUEST');
@@ -140,7 +128,7 @@ function verifyPinnedOwners(p,{head='HEAD',cwd=process.cwd(),gitRead,readFile=fs
   equal(sourceRequest.version,b.requestVersion,'SOURCE_REQUEST_VERSION');
   const g=require('./gravicentra-i6-6-operational-release-candidate.cjs');
   const changed=text('diff','--name-only',p.sourceSha,head,'--',...g.PINNED_OWNER_PATHS).split('\n').filter(Boolean);
-  need(changed.every(file=>Object.hasOwn(m.files,file)||productIsolation?.paths.includes(file)),'UNADMITTED_SOURCE_OR_QA_CHANGE');
+  need(changed.every(file=>Object.hasOwn(m.files,file)),'UNADMITTED_SOURCE_OR_QA_CHANGE');
   const actual=text('diff','--name-only',p.sourceSha,m.commit,'--',...MECHANISM_PATHS).split('\n').filter(Boolean).sort();
   equal(actual,Object.keys(m.files).sort(),'COMPLETE_MECHANISM_PREIMAGES');
   for(const [file,pin] of Object.entries(m.files)){
@@ -154,7 +142,7 @@ function verifyPinnedOwners(p,{head='HEAD',cwd=process.cwd(),gitRead,readFile=fs
   for(const binding of [p.financialRecoveryQa,p.cancellationRecoveryQa].filter(Boolean)){
     equal(blob(at(p.sourceSha,binding.receiptPath)),binding.receiptBlob,'HISTORICAL_RECEIPT_SOURCE');equal(blob(at(head,binding.receiptPath)),binding.receiptBlob,'HISTORICAL_RECEIPT_CURRENT');
   }
-  return {executionProvider:C.provider,sourceSha:p.sourceSha,mechanismSha:m.commit,head:text('rev-parse',head),ownerCount:Object.keys(m.files).length,...(productIsolation?{productIsolation}:{})};
+  return {executionProvider:C.provider,sourceSha:p.sourceSha,mechanismSha:m.commit,head:text('rev-parse',head),ownerCount:Object.keys(m.files).length};
 }
 function ensureHistory(plan,{cwd=process.cwd(),runGit=(...args)=>execFileSync('git',args,{cwd,stdio:'pipe',maxBuffer:64*1024*1024})}={}){
   validatePlan(plan);const text=(...args)=>String(runGit(...args)).trimEnd();
@@ -232,7 +220,7 @@ async function verifyRuntimeAuthority(p,{phase,action,env=process.env,cwd=proces
   const identity=await verifyIdentity(env);const file=path.join(cwd,'.i66-native-plan.json');const plan=providedPlan||json(file);validatePlan(plan);
   equal([plan.phase,plan.candidateSha256,plan.sourceSha,plan.mechanismSha,plan.requestVersion],[phase,digest(p),p.sourceSha,p.providerBinding.mechanism.commit,p.providerBinding.requestVersion],'RUNTIME_EXACT_CANDIDATE');
   equal([env.GRAVICENTRA_CLOUD_BUILD_ID,env.I66_NATIVE_AUTHORITY_HEAD,env.I66_NATIVE_PLAN_SHA256],[identity.buildId,plan.authorityHead,digest(plan)],'RUNTIME_CONFIG_ENV');
-  verifyPins(p,{head:'HEAD',cwd,phase,isolationStage:'runtime'});
+  verifyPins(p,{head:'HEAD',cwd});
   const read=readBuild||((url)=>sdkHeaders().then(headers=>pkg.requestJson(url,{headers},{operation:'PROVIDER_JSON'})));
   const build=await read('https://cloudbuild.googleapis.com/v1/projects/'+C.projectId+'/locations/'+C.region+'/builds/'+identity.buildId);validateBuild(plan,build,{finished:false});
   equal(build.id,identity.buildId,'RUNTIME_BUILD_ID');
@@ -323,7 +311,7 @@ function makePlan(cwd,phase){
   need(PHASES.includes(phase),'PHASE');const g=require('./gravicentra-i6-6-operational-release-candidate.cjs');
   const control=json(path.join(cwd,g.CONTROL)),p=g.candidateForPhase(control,phase);assertCompositeFresh(p,json(path.join(cwd,C.control)),(ref,f)=>git(cwd,'rev-parse',ref+':'+f),phase,fs.existsSync(path.join(cwd,UNIT_FILE))?json(path.join(cwd,UNIT_FILE)):undefined);validateBinding(p);
   const authorityHead=git(cwd,'rev-parse','HEAD');equal(git(cwd,'status','--porcelain','--untracked-files=no'),'','CLEAN_AUTHORITY_CHECKOUT');
-  verifyPinnedOwners(p,{head:authorityHead,cwd,phase,isolationStage:'preflight'});
+  verifyPinnedOwners(p,{head:authorityHead,cwd});
   const workflow=phase==='preview'?C.previewWorkflow:C.liveWorkflow,bytes=gitBytes(cwd,p.sourceSha,workflow),blocks=workflowBlocks(bytes.toString(),phase);runtimeBlocks(blocks,phase);
   workflowTimeoutMs(bytes.toString(),phase,p.makeIngressComposite===true);
   equal(gitBytes(cwd,authorityHead,workflow),bytes,'ORIGINAL_WORKFLOW_UNCHANGED');
@@ -546,7 +534,7 @@ function branchGuard(p,plan,cwd){
   const g=require('./gravicentra-i6-6-operational-release-candidate.cjs'),tr=JSON.parse(gitBytes(cwd,head,g.CONTROL));
   const releaseControl=JSON.parse(gitBytes(cwd,head,C.control));
   const binding=releaseControl.i66ScopedFunctionRelease?JSON.parse(gitBytes(cwd,head,UNIT_FILE)):undefined;
-  assertCompositeFresh(p,releaseControl,(ref,f)=>git(cwd,'rev-parse',ref+':'+f),plan.phase,binding);equal(g.candidateForPhase(tr,plan.phase),p,'CURRENT_CANONICAL_AUTHORIZATION');verifyPinnedOwners(p,{head,cwd,phase:plan.phase,isolationStage:'runtime'});
+  assertCompositeFresh(p,releaseControl,(ref,f)=>git(cwd,'rev-parse',ref+':'+f),plan.phase,binding);equal(g.candidateForPhase(tr,plan.phase),p,'CURRENT_CANONICAL_AUTHORIZATION');verifyPinnedOwners(p,{head,cwd});
   equal(blob(gitBytes(cwd,head,'artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_PROMOTION_AUTHORITY.json')),plan.financialAuthorityBlob,'CURRENT_FINANCIAL_AUTHORITY');return head;
 }
 async function retainMake(phase){
@@ -556,26 +544,10 @@ async function retainMake(phase){
   console.log('I66_NATIVE_MAKE_CLOSED_RETAINED '+JSON.stringify(ref));return ref;
 }
 async function worker(plan){
-  validatePlan(plan);equal(process.versions.node.split('.')[0],'22','NODE22_REQUIRED');
-  const cwd=process.cwd();equal(git(cwd,'rev-parse','HEAD'),plan.authorityHead,'EXECUTING_AUTHORITY_HEAD');
-  await auth.verifyCloudBuildRuntime();ensureHistory(plan,{cwd});
-  const p=candidateAt(plan,cwd),drift=git(cwd,'diff','--name-only',p.sourceSha,'HEAD','--',...PRODUCT_PATHS);
-  if(!drift)return workerInCheckout(plan);
-  const frozen=git(cwd,'diff','--name-only',p.sourceSha,'--',...PRODUCT_PATHS)==='';
-  const verified=verifyPinnedOwners(p,{cwd,phase:plan.phase,isolationStage:frozen?'runtime':'preflight'});
-  if(frozen)return workerInCheckout(plan);
-  require('./gravicentra-i6-6-request35-isolation.cjs').runFrozenWorker({cwd,authorityHead:plan.authorityHead,source:p.sourceSha,paths:verified.productIsolation.paths,
-    productPaths:PRODUCT_PATHS,tool:C.tool,args:['worker',JSON.stringify(plan)],outputs:Object.values(F)});
-  return json(path.join(cwd,F.proof));
-}
-async function workerInCheckout(plan){
   validatePlan(plan);equal(process.versions.node.split('.')[0],'22','NODE22_REQUIRED');const cwd=process.cwd(),head=git(cwd,'rev-parse','HEAD');equal(head,plan.authorityHead,'EXECUTING_AUTHORITY_HEAD');
-  write(path.join(cwd,'.i66-native-plan.json'),plan);
+  equal(git(cwd,'status','--porcelain','--untracked-files=no'),'','CLEAN_EXECUTING_CHECKOUT');write(path.join(cwd,'.i66-native-plan.json'),plan);
   const identity=await auth.verifyCloudBuildRuntime();ensureHistory(plan,{cwd});
-  const p=candidateAt(plan,cwd),g=require('./gravicentra-i6-6-operational-release-candidate.cjs');
-  const pinned=verifyPinnedOwners(p,{cwd,phase:plan.phase,isolationStage:'runtime'});
-  if(!pinned.productIsolation)equal(git(cwd,'status','--porcelain','--untracked-files=no'),'','CLEAN_EXECUTING_CHECKOUT');
-  g.assertDirectFormsPersonalAuthority(p,plan.phase.toUpperCase());
+  const p=candidateAt(plan,cwd),g=require('./gravicentra-i6-6-operational-release-candidate.cjs');g.assertDirectFormsPersonalAuthority(p,plan.phase.toUpperCase());
   const runtime=await verifyRuntimeAuthority(p,{phase:plan.phase,action:'worker'});
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'i66-native-'+plan.phase+'-'));
   const env={...process.env,...Object.fromEntries(Object.entries(g.envFor(p)).map(([k,v])=>[k,String(v)])),RUNNER_TEMP:temp,SITE:C.projectId,
@@ -653,8 +625,7 @@ async function workerInCheckout(plan){
       write(path.join(cwd,F.signed),fs.readFileSync(path.join(temp,'i66-role-live-exact-proof.json')));
     }
     equal(sha(fs.readFileSync(path.join(archiveDir,pkg.F.archive))),p.artifactDigest.slice(7),'CERTIFIED_ARCHIVE_STAYED_IMMUTABLE');
-    // Reprove frozen product bytes (or the original unchanged product tree) after the exact worker.
-    verifyPinnedOwners(p,{cwd,phase:plan.phase,isolationStage:'runtime'});
+    equal(git(cwd,'diff','--name-only','--',...PRODUCT_PATHS),'','PRODUCT_WORKING_TREE_STAYED_UNCHANGED');
     const signed=json(path.join(cwd,F.signed)),financial=json(path.join(cwd,F.financial));
     if(plan.phase==='preview')g.validateProof(p,signed);else g.validateLiveProof(p,signed);
     const owner=require('./gravicentra-i66-frontend-promotion-owner.cjs');owner.validateFinancialReport(financial,owner.financialTarget({...p,previewChannel:p.previewChannelId}),plan.phase,{authorityBlob:plan.financialAuthorityBlob,physicalPhaseKey:plan.phase==='live'?financial.frontendQaBefore?.physicalPhaseKey:null,releaseScope:'COMPOSITE',parentAuthorityBlob:plan.transportBlob});
