@@ -14,7 +14,12 @@ const CHECKS=Object.freeze(['startupComplete','paymentsListReady','futureBalance
 // tax by line of business. The test accounts have no access to claims.
 const CORRECTION_SCOPE='APPLIED_PAYMENT_AND_PLAN_CORRECTION';
 const CORRECTION_CHECKS=Object.freeze(['appliedPaymentCorrectionForm','paidPolicyPlanEditable','taxByLineOfBusiness']);
-const CHECKS_BY_SCOPE=Object.freeze({[SCOPE]:CHECKS,[CORRECTION_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS])});
+// The premium release repeats all of it over the new layer and reads a fixed
+// sample of an insurer report in memory. Claims stay closed for these accounts.
+const PREMIUM_SCOPE='PREMIUM_DESIGN_AND_CLAIMS_IMPORT';
+const PREMIUM_CHECKS=Object.freeze(['premiumLayerLoaded','premiumModuleHeader','claimsReportUnderstood']);
+const CHECKS_BY_SCOPE=Object.freeze({[SCOPE]:CHECKS,[CORRECTION_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS]),
+  [PREMIUM_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS,...PREMIUM_CHECKS])});
 const READS=/^orbit360(ScopedPolicyRead|GetAdvisorOpsInbox|[A-Za-z]*(Status|Read|List|ListFolder|Directory|Roster|Context|Snapshot))(Preview)?$/;
 
 const SETTINGS=/^orbit360Tenant(Branding|DomainConfig)(Preview)?$/;
@@ -94,7 +99,18 @@ async function inspect(page,probe,phase,log,scope=SCOPE){
     await page.waitForFunction(()=>/No hay cambios/.test(document.body.innerText),null,{timeout:10000});
     await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
     return probe.stopped.length===from;});
-  if(scope===CORRECTION_SCOPE){
+  if(scope===PREMIUM_SCOPE){
+    await step('premiumLayerLoaded',async()=>{
+      await page.waitForFunction(()=>{const i=[...document.querySelectorAll('#sidebar .nav-ico img')];return i.length>3&&i.every(x=>x.complete&&x.naturalWidth>0);},null,{timeout:20000});
+      return page.evaluate(()=>[...document.styleSheets].some(x=>/styles\/premium\.css/.test(x.href||'')));});
+    await step('premiumModuleHeader',async()=>{
+      await page.evaluate(()=>{location.hash='#/polizas';});
+      await page.waitForFunction(()=>{const i=document.querySelector('#host .mod-band .mb-ico img');return i&&i.complete&&i.naturalWidth>0;},null,{timeout:30000});return true;});
+    await step('claimsReportUnderstood',()=>page.evaluate(()=>{
+      const C=Orbit.claimsImport,p=C.parse('RAMO,POLIZA,RECLAMO,COBERTURA,FEC_SINIESTRO,DESCR_SINIESTRO,RESERVA\nAU,001,0009,Robo,14/03/2026,Robo de espejo, sin testigos,800'),m=C.mapColumns(p.headers).map;
+      return p.headers[m.numero]==='RECLAMO'&&p.headers[m.fechaSiniestro]==='FEC_SINIESTRO'&&p.rows.length===1;}));
+  }
+  if(scope===CORRECTION_SCOPE||scope===PREMIUM_SCOPE){
     await step('appliedPaymentCorrectionForm',async()=>{
       assert.ok(at.paidReceiptId,'NO_PAID_RECEIPT');
       if(phase==='live')return form(page,id=>Orbit.modules.cobros.corregirPago(id),'#cob-fix [data-fix-reason]',at.paidReceiptId);
@@ -145,4 +161,4 @@ function reportOf(binding,phase,physicalKey,roles,scope=SCOPE){
     hostingVersion:binding.hostingVersion,sourceSha:binding.sourceSha,buildId:binding.buildId,origin:phase==='live'?LIVE:binding.previewUrl,
     physicalPhaseKey:physicalKey,externalCommunications:0,businessWrites:roles.reduce((n,r)=>n+r.businessWrites,0),backendChanges:0,roles};
 }
-module.exports={SCOPE,CORRECTION_SCOPE,SCHEMA,CHECKS,CHECKS_BY_SCOPE,isRead,runRole,reportOf};
+module.exports={SCOPE,CORRECTION_SCOPE,PREMIUM_SCOPE,SCHEMA,CHECKS,CHECKS_BY_SCOPE,isRead,runRole,reportOf};

@@ -173,3 +173,31 @@ test('an old composite generation is reusable only after its rollback matches th
     assert.throws(() => priorCompositeRollback(journal,{...previous,[field]:'different'},4), /FOCAL_COMPOSITE_ROLLBACK_DRIFT/);
   }
 });
+
+test('a release adds files and rebuilds the served entry page from its source',t=>{
+  const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gi-focal-new-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const repo=path.join(dir,'repo'),git=(...a)=>execFileSync('git',['-C',repo,'-c','user.name=t','-c','user.email=t@t','-c','commit.gpgsign=false',...a]).toString().trim();
+  const put=(root,file,text)=>{const f=path.join(root,file);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,text);};
+  const head='<link rel="icon" href="a.png"><link rel="apple-touch-icon" href="b.png">\n<link rel="stylesheet" href="s.css?v1">\n<script src="core/public-tenant-branding.js?v=1"></script>\n';
+  const sw="var CACHE = 'x';\nvar BUILD = 'x';\nvar CRITICAL_RELEASE = 'x';\n",P='orbit360-platform/';
+  execFileSync('git',['init','-q',repo]);put(repo,P+'index.html',head);put(repo,P+'sw.js',sw);git('add','-A');git('commit','-qm','a');const before=git('rev-parse','HEAD');
+  put(repo,P+'index.html',head+'<script src="core/new.js"></script>\n');put(repo,P+'sw.js',sw+'// new\n');put(repo,P+'core/new.js','1\n');git('add','-A');git('commit','-qm','b');const source=git('rev-parse','HEAD');
+  const old={sourceSha:before,buildId:'gi-i66-old',files:5},icon='/assets/tenant/x/i-192.png?brand='+'a'.repeat(12),site=path.join(dir,'site');
+  const branded=Buffer.from(head.replace('a.png',icon).replace('b.png',icon));
+  const served={'__recovery__/build.json':JSON.stringify({sourceSha:before,buildId:old.buildId}),'core/pwa.js':old.buildId,
+    'index.html':focal.generatedOwner('index.html',Buffer.from(head),old.buildId,branded),'product-runtime-config.js':old.buildId+before,'sw.js':focal.generatedOwner('sw.js',Buffer.from(sw),old.buildId)};
+  for(const [f,v] of Object.entries(served))put(site,f,v);
+  for(const f of ['firebase.json','.firebaserc'])put(path.join(dir,'bundle'),f,'{"hosting":{"public":"site"}}');
+  const pin=f=>{const b=fs.readFileSync(path.join(repo,P+f));let prior=focal.ABSENT;try{prior=git('rev-parse','--verify','-q',before+':'+P+f);}catch{}return {path:P+f,before:prior,after:pkg.blob(b),sha256:pkg.sha(b)};};
+  const plan={sourceSha:source,compositionTree:'c'.repeat(40),baseline:old,manifestDigest:'sha256:'+'1'.repeat(64),pins:['core/new.js','index.html','sw.js'].map(pin)};
+  const baseline=()=>({dir,site,manifestSha256:'1'.repeat(64),marker:{buildId:old.buildId},manifest:Object.keys(served).sort().map(relative=>({relative,hash:pkg.sha(fs.readFileSync(path.join(site,relative)))}))});
+  let n=0;const run=(p=plan)=>{const w=path.join(dir,'w'+n++);fs.mkdirSync(w);return [focal.compose(repo,p,baseline(),w),f=>fs.readFileSync(path.join(w,'bundle/site',f),'utf8')];};
+  const [out,read]=run();assert.equal(out.files,6);assert.deepEqual(out.changed,[...focal.generated,'core/new.js'].sort());
+  const page=read('index.html');assert.ok(page.includes('core/new.js?orbitBuild='+out.buildId)&&page.includes('s.css?v1&orbitBuild='+out.buildId)&&page.includes(icon)&&!page.includes(old.buildId));
+  assert.ok(read('sw.js').includes("'orbit360-"+out.buildId+"'"));assert.equal(read('core/new.js'),'1\n');
+  assert.throws(()=>run({...plan,pins:plan.pins.map(p=>p.path.endsWith('new.js')?{...p,before:p.after}:p)}));
+  put(site,'index.html',served['index.html']+'<!-- other -->');assert.throws(()=>run(),/FOCAL_SERVED_PREIMAGE_index/);put(site,'index.html',served['index.html']);
+  put(site,'core/new.js','already');const b=baseline();b.manifest.push({relative:'core/new.js',hash:pkg.sha(Buffer.from('already'))});
+  const w=path.join(dir,'dup');fs.mkdirSync(w);assert.throws(()=>focal.compose(repo,{...plan,baseline:{...old,files:6}},b,w),/DECLARED_NEW/);
+});

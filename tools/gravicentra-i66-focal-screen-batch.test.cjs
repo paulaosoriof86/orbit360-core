@@ -1,7 +1,7 @@
 'use strict';
 
 // Release 5 (the screen batch) is checked at its own source over the version it
-// replaced; release 6 (the corrections) at HEAD over the version served in LIVE.
+// replaced; release 6 (the corrections) likewise; release 7 (the premium layer) at HEAD.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -93,14 +93,38 @@ test('the served tree is rebuilt from the consumed request in a clone that lacks
 
 test('the corrections release composes over LIVE and keeps the quote screen that LIVE serves',()=>{
   const {correctionUnit} = require('./gravicentra-i66-frontend-promotion-owner.cjs');
-  const head = git('rev-parse','HEAD'), now = jsonOf('HEAD',pkg.C.transport), live = jsonOf('HEAD',now.currentPhysicalHostingRelease.receipt);
-  const served = focal.servedTree(repo,now,live), change = jsonOf('HEAD',pkg.C.manifest).changes.find(row=>row.id===correctionUnit[0]);
-  const pins = jsonOf('HEAD',change.receipt).pins.filter(p=>p.path.startsWith('orbit360-platform/'));
+  const head = git('rev-parse','187b4bdce7963af52042e2f149b96a14dcf6b881'), now = jsonOf(head,pkg.C.transport), live = jsonOf(head,now.currentPhysicalHostingRelease.receipt);
+  const served = focal.servedTree(repo,now,live), change = jsonOf(head,pkg.C.manifest).changes.find(row=>row.id===correctionUnit[0]);
+  const pins = jsonOf(head,change.receipt).pins.filter(p=>p.path.startsWith('orbit360-platform/'));
   const other = pins.filter(p=>git('rev-parse',served+':'+p.path)!==p.beforeBlob).map(p=>p.path);
   assert.deepEqual(other,['orbit360-platform/modules/cotizador.js']);
-  const backend = focal.deployedBackendPins(repo,head,jsonOf('HEAD',pkg.C.control));
+  const backend = focal.deployedBackendPins(repo,head,jsonOf(head,pkg.C.control));
   for (const row of change.paths.filter(p=>p.path.startsWith('functions/'))) assert.equal(backend[row.path],row.gitBlobSha);
-  const update = jsonOf('HEAD','artifacts/orbit360-recovery/release-control/I6_6_CORRECTIONS_FUNCTIONS_UPDATE_20270101.json');
+  const update = jsonOf(head,'artifacts/orbit360-recovery/release-control/I6_6_CORRECTIONS_FUNCTIONS_UPDATE_20270101.json');
   update.functions[0].sha256='0'.repeat(64);assert.throws(()=>focal.updatedBackendPins(repo,head,update),/SOURCE_DRIFT/);
   update.order='ANY';assert.throws(()=>focal.updatedBackendPins(repo,head,update));
+});
+
+test('the premium release starts from the exact files LIVE serves and declares every new one',()=>{
+  const {premiumUnit} = require('./gravicentra-i66-frontend-promotion-owner.cjs'), C = pkg.C;
+  const now = jsonOf('HEAD',C.transport), live = jsonOf('HEAD',now.currentPhysicalHostingRelease.receipt);
+  if (live.generation !== 6) return;
+  const served = focal.servedTree(repo,now,live), change = jsonOf('HEAD',C.manifest).changes.find(row=>row.id===premiumUnit[0]);
+  const files = new Set(git('ls-tree','-r','--name-only',served).split('\n'));
+  const pins = jsonOf('HEAD',change.receipt).pins;
+  for (const p of pins) {
+    assert.equal(files.has(p.path)?git('rev-parse',served+':'+p.path):focal.ABSENT,p.beforeBlob,p.path);
+    assert.equal(git('rev-parse','HEAD:'+p.path),p.afterBlob,p.path);
+  }
+  const row = live.target, current = {...row,hostingVersion:'v',generation:6,receiptPath:'r.json',receiptGitBlobSha:'c'.repeat(40)};
+  const input = () => ({request:{schema:'GI_I66_FOCAL_HOSTING_REQUEST_V1',scope:'HOSTING_ONLY',generation:7,changes:[...premiumUnit],protectedPreviewRequestVersion:35,previousReceiptPath:'r.json',previousReceiptBlob:'c'.repeat(40)},
+    control:{gateState:{gates:{I6:{activeSubgate:'I6.6'}}},currentExecutionDecisionPointer:'now',now:current},
+    transport:{frontendReleaseSequence:6,currentPhysicalHostingRelease:{...row,liveHostingVersion:'v'},frontendPreviewRequest:{version:35},forbidBackendFunctionDeploy:true,forbidFirestoreRulesDataAuthWrites:true},
+    receipt:{target:{...row,hostingVersion:'v'},generation:6},manifestChanges:[structuredClone(change)],
+    pins:pins.map(p=>({path:p.path,before:p.beforeBlob,after:p.afterBlob})).sort((a,b)=>a.path < b.path ? -1 : 1)});
+  assert.equal(admitFocalHostingRequest(input()),true);
+  for (const path of ['orbit360-platform/assets/tenant/x.png','orbit360-platform/docs/x.html','orbit360-platform/assets/premium/v1/../x.js','orbit360-platform/manifest.webmanifest']) {
+    const bad = input(); bad.manifestChanges[0].paths.push({path,gitBlobSha:'1'.repeat(40)}); bad.pins.push({path,before:focal.ABSENT,after:'1'.repeat(40)});
+    assert.throws(()=>admitFocalHostingRequest(bad));
+  }
 });

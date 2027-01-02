@@ -36,6 +36,13 @@ test('the corrections release needs its own checks besides the earlier ones',()=
   const fresh={...request,generation:6,changes:[...owner.correctionUnit]};
   assert.equal(read({...observed,focalHosting:{requestDigest:pkg.digest(fresh)}},fresh).scope,S);
 });
+test('the premium release needs every earlier check and its own',()=>{
+  const S=qa.PREMIUM_SCOPE,all=qa.CHECKS_BY_SCOPE[S];assert.equal(owner.focalUnitScope(owner.premiumUnit),S);assert.equal(all.length,fixed.length+3);
+  const rows=()=>roles().map(r=>{for(const s of ['beforeReload','afterReload'])for(const k of all)r[s][k]=true;return r;});
+  assert.equal(owner.focalRoleProof(qa.reportOf(target,'preview',null,rows(),S),'preview',target,null,S).result,'PASS');
+  for(const k of all){const r=rows();r[1].beforeReload[k]=false;assert.equal(qa.reportOf(target,'preview',null,r,S).result,'FAIL');}
+  assert.throws(()=>owner.focalRoleProof(qa.reportOf(target,'preview',null,corrected(),qa.CORRECTION_SCOPE),'preview',target,null,S));
+});
 test('only known reads pass through the browser',()=>{
   const yes=[['orbit360ScopedPolicyRead',{mode:'list'}],['orbit360TenantDomainConfig',{action:'get'}],['orbit360GetAdvisorOpsInbox',{}],['orbit360ProvisionTeamAccess',{operation:'sync_self_auth_state'}]];
   const no=[['orbit360ProductOperationalCommand',{mutations:[{}]}],['orbit360ProductOperationalCommandPreview',{}],['orbit360TenantDomainConfig',{action:'save'}],['orbit360TenantBranding',{}],['orbit360ScopedPolicyRead',{mutations:[]}],

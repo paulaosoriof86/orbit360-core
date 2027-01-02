@@ -1,0 +1,325 @@
+{
+  "schema": "GI_I66_SOURCE_RECEIPT_V1",
+  "activeGate": "I6.6",
+  "changeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102",
+  "cause": "Screens lacked the approved visual layer, and the claims importer mixed up columns and did not link client, policy or term.",
+  "change": "Premium visual layer over every screen and an importer that reads the claims report of an insurer and asks before saving; an Operativo with access to claims can read them.",
+  "pins": [
+    {
+      "path": "orbit360-platform/assets/premium/v1/alianzas.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "7f12788e2be37a6d5c9ced8b1a17ecf511f4c7e8"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/apreton.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "c98d4eaaff63d4071a99a64f0aaaaf0860261d36"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/balanza.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "93bb4764f17b734ca63425b7576f132bab70fd9d"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/bandeja.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "21ea85b192b824d519531a3c49d8a907fb02e867"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/barras.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "31f4895748e608fb0ff4e2a3a71a0e0a9f30643b"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/birrete.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "1afd006f7284b6232ef9ea60f5a99a595cef46ea"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/cadena.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "192d3ca085c67b6c04d96471dcfd07871d961ab7"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/caja.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "c28efe4dd64a717a2c0f1e70ed6b6d766ba88b26"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/cajafuerte.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "5903c57cd2a1af69db3cf00417c3a6d51a560e62"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/calculadora.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "b52254832d92902f531a8ff7c98c253b0805348a"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/calendario.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "400d21be3952d155f959731c14b0c3ef54fbda0f"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/campana.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "7ea067334bfc98d3daca856986c49c2bcd809152"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/candado.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "b1111888432ff46db51895a69829f498295689cd"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/carpeta.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "e09e97b51236775b11d346ce1f1a63e13d6de6a7"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/clip.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "c5cd076a80845ee732cf7a485ab9c8e0b44e261b"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/credencial.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "9c7b5d871306b9b0f8a6bf0cee1c614abe3ef295"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/deslizadores.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "915787b3413c1c79f020edf60d786d011bd2a4f2"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/diana.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "39afea03298f6920314c3f599153f03208289b92"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/docx.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "7933966bc4266083c3afa1271005f253f396d582"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/edificio.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "6ac1e8df811c74678866b54afbb257ec8ed2bceb"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/enchufe.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "dbd7b693753007850f6b9be91a8f70d1ce933c45"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/engranaje.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "14bc403e174be609c3003c32a4ea8b7ba84f54f4"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/fondo-gioscuro.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "3d0c327880455d793fa86b72de9e3b73e7c4d2d0"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/fondo-giplatoc.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "706161d500ea46eb6ec7fb4c356e3e2b59994d2b"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/fondo-giplatoo.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "ff677bf5069e0744d2879e704fd13d517c6308f4"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/maletin.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "8e1f6c64c1c8d5cbc467e1c778b6d3829a4637c8"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/mapa.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "d1e485fef1f18092794bf44f4bd8b1ac30d1819d"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/medidor.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "5ebc7e24ff0ff7e4e8599041c1b0018181127284"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/megafono.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "2e9d9563eeb5ef1ff58832b37b3738cde211822f"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/monedas.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "5ccde6e1be78e3aea9dee46c051dcc6cc81107a9"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/orbit.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "efb016a9f9021da6f90caab13d271ccba078f381"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/pagos.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "8ae4d24b3a591c0a324185f35cfe20a8f02f15d0"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/paleta.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "8335f1a2911d6df8393657d92ae712c27096a868"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/patrimonio.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "67c2baaf30dbf434be71c8283d1c9a4b90dd51ce"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/persona.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "3ee1acd8b6223118e131be7b228e9633589d39c2"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/personas.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "122c752f4bc664f5f87ebe1dfda48bd228c10673"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/plantilla.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "c166d5bea2a6adff88de4fe62a947ff203596f3d"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/polizas.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "b080e573dacc53e88ed2e9e60e61cd8ab2e9008c"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/proteccion.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "8f6f0fcb20b149a8dfffb01960b1186f00df8c2e"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/rayo.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "bb2f8a024a9b2911107b61fd18cdc4c21d012a81"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/recibo.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "473411f32cb72fdc4f73152df8cf45590dc4ac6e"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/regalo.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "fde136cb7597c9fa9b116c1ed8e0fc0d169a80db"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/reloj.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "d2c105ed894b701e5b10fd3527e6da7e7969762a"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/renovar.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "9dc0e85c5b8a6aa5df758bc0a5e5160d560c7a19"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/riesgo.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "eb5493547ba027d25d74a9935a604563da3184b8"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/robot.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "cb0ee9a1da601deff746b00ae2422c3a1dcde44c"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/siniestros.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "0e5ce4684faea7be7981602fb2c525866b7b682c"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/sobre.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "d0997350e8fdea6e243343f40299097d8f1a9e4f"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/sol.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "057457a56cb51515fb73afb60af902d2b650550a"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/tablero.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "c62e2c0d325a337afe5292839c1e00a27c0d0bc5"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/telefono.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "8a92bd50a03c6433ec787240354fc1db32a225bf"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/trofeo.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "306b3c3dce3298a9ece7e2f90b2cb2316ef8f78a"
+    },
+    {
+      "path": "orbit360-platform/assets/premium/v1/vehiculos.webp",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "42c745719577c731f394d913ee821067f7ea32b2"
+    },
+    {
+      "path": "orbit360-platform/core/backend-product-readonly-bootstrap-p0.js",
+      "beforeBlob": "8efd4f51ac273e44c4377282d39da6d26bdb561d",
+      "afterBlob": "54a3d91fa0c9f28fcad932218127045e876ab07a"
+    },
+    {
+      "path": "orbit360-platform/core/claims-import.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "5e4ee80603650879bf21faaacabdeb7a23422c93"
+    },
+    {
+      "path": "orbit360-platform/core/importa.js",
+      "beforeBlob": "888aa5030af37b18f914aeb91c54a7a2f84ee1a2",
+      "afterBlob": "77d3fbe54a324e7163298b549548b9a4e6f5d91f"
+    },
+    {
+      "path": "orbit360-platform/core/premium-base.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "62ae7255e0996f668473111fd4a9159759c629a7"
+    },
+    {
+      "path": "orbit360-platform/core/premium.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "b154bcd02b9764fa66769ee880e92b2f67106edf"
+    },
+    {
+      "path": "orbit360-platform/index.html",
+      "beforeBlob": "6c0cfd7366c414f9d4dad2130fcf857244e548db",
+      "afterBlob": "6123260405a2c17987e37847d22336a0321ce1e7"
+    },
+    {
+      "path": "orbit360-platform/modules/siniestros.js",
+      "beforeBlob": "5904998bec613f59bc7137b356a8ad85dfe14958",
+      "afterBlob": "8c4298fabda0fcf370cf929c4982677d0f3d174a"
+    },
+    {
+      "path": "orbit360-platform/styles/premium.css",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "6b5704bc5a2df898fb932c126050318b3ad5d91c"
+    },
+    {
+      "path": "orbit360-platform/sw.js",
+      "beforeBlob": "87412e7c4ef1030e2a3389cfd709f0c287ab336b",
+      "afterBlob": "de8cdabaf5ee82eca6da906cad4aa2cec84e7f6e"
+    }
+  ],
+  "tests": {
+    "tools/gravicentra-i6-6-claims-import.test.cjs": "3d7a86852bcc5f8e696d394086b7fe542ed95e8b",
+    "tools/gravicentra-i6-6-premium-visual-layer.test.cjs": "e55b0409bb9098fadb809757fa148370bada1836"
+  },
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}
