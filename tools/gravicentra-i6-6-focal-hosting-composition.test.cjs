@@ -201,3 +201,9 @@ test('a release adds files and rebuilds the served entry page from its source',t
   put(site,'core/new.js','already');const b=baseline();b.manifest.push({relative:'core/new.js',hash:pkg.sha(Buffer.from('already'))});
   const w=path.join(dir,'dup');fs.mkdirSync(w);assert.throws(()=>focal.compose(repo,{...plan,baseline:{...old,files:6}},b,w),/DECLARED_NEW/);
 });
+
+test('a long plan travels in several arguments and a short one stays as it was',()=>{
+  const long={text:'$á"'.repeat(6000)},parts=pkg.planArgs(long);
+  assert.ok(parts.length>1&&parts.every(x=>x.length<10000));assert.deepEqual(JSON.parse(parts.join('')),long);
+  assert.deepEqual(pkg.planArgs({a:1}),['{"a":1}']);
+});
