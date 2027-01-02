@@ -58,7 +58,7 @@
   function cargar(forzar) {
     const k = alDia(); if (!uid()) return Promise.resolve(st);
     if (cargando) return cargando; if (st.cargado && !forzar) return Promise.resolve(st);
-    const c = cargando = pedir('estado').then(r => { Object.assign(st, { cargado: true, error: '', conectado: r.conectado, estado: r.estado, cuenta: r.cuenta, revisado: r.revisado, puedeConfigurar: r.puedeConfigurar, dominios: r.dominios, mensajes: r.mensajes, preparados: r.preparados, sinConfirmar: r.sinConfirmar || [], puedeEnviar: r.puedeEnviar === true, motivoEnvio: r.motivoEnvio || '' }); })
+    const c = cargando = pedir('estado').then(r => { Object.assign(st, { cargado: true, error: '', conectado: r.conectado, estado: r.estado, cuenta: r.cuenta, revisado: r.revisado, puedeConfigurar: r.puedeConfigurar, dominios: r.dominios, mensajes: r.mensajes, preparados: r.preparados, sinConfirmar: r.sinConfirmar || [], firma: r.firma || null, nombre: r.nombre || '', puedeEnviar: r.puedeEnviar === true, motivoEnvio: r.motivoEnvio || '' }); })
       .catch(e => { if (k === clave()) Object.assign(st, { cargado: true, error: mensaje(e) }); })
       .then(() => { if (cargando === c) cargando = null; avisar(); return st; });
     return c;
@@ -83,6 +83,12 @@
   async function conectar(d) { await pedir('conectar', d); await cargar(true); revisar(); }
   async function desconectar() { await pedir('desconectar'); st = vacio(); await cargar(true); }
   async function leer(id) { const r = await pedir('leer', { id }); poner([r.mensaje]); avisar(); return st.mensajes.find(m => m.id === id); }
+  const disenos = new Map();
+  async function diseno(id) {
+    const k = clave() + id; if (disenos.has(k)) return disenos.get(k);
+    const r = await pedir('diseno', { id }), v = { html: r.html || '', usadas: r.usadas || [] }; if (disenos.size > 20) disenos.delete(disenos.keys().next().value); disenos.set(k, v); return v;
+  }
+  async function guardarFirma(firma) { st.firma = (await pedir('guardarFirma', { firma })).firma; return st.firma; }
   async function destacar(id) { const m = st.mensajes.find(x => x.id === id); poner([(await pedir('marcar', { id, destacado: !(m && m.destacado) })).mensaje]); avisar(); }
   async function vincular(id, v) { const r = await pedir('vincular', { items: [v ? { id, tipo: v.tipo, entidadId: v.id } : { id }] }); poner(r.mensajes); fichas = new Map(); avisar(); }
   async function adjunto(id, parte) { return pedir('adjunto', { id, parte }); }
@@ -113,9 +119,9 @@
   function pintar(el, r) {
     if (r.error) { el.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">${esc(r.error)}</div>`; return; }
     el.innerHTML = r.correos.length ? r.correos.map(c => `<details style="border-bottom:1px solid var(--line-2);padding:9px 0"><summary style="cursor:pointer;font-size:13px">
-      <span class="badge ${c.direccion === 'entrante' ? 'info' : 'ok'}" style="font-size:10px">${c.direccion === 'entrante' ? 'Recibido' : 'Enviado'}</span> <b>${esc(c.asunto)}</b>
-      <span class="muted" style="font-size:11.5px"> · ${esc(c.direccion === 'entrante' ? c.deNombre || c.de : (c.para || []).join(', '))} · ${Orbit.ui.fmtDate(c.fecha.slice(0, 10))}${c.tipo !== 'cliente' ? ' · ' + esc(c.label) : ''}${(c.adjuntos || []).length ? ' · 📎 ' + c.adjuntos.length : ''}</span></summary>
-      <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.55;padding:10px 2px 4px">${esc(c.cuerpo || '(sin texto)')}</div></details>`).join('') : '<div class="muted" style="font-size:12px;padding:8px 0">Todavía no hay correos vinculados. Se agregan solos al recibirlos, o a mano desde la bandeja de Correo.</div>';
+      <b>${esc(c.asunto)}</b>
+      <span class="muted" style="font-size:11.5px"> · ${esc(c.direccion === 'entrante' ? 'De ' + (c.deNombre || c.de) : 'Para ' + (c.para || []).join(', '))} · ${Orbit.ui.fmtDate(c.fecha.slice(0, 10))}${c.tipo !== 'cliente' ? ' · ' + esc(c.label) : ''}${(c.adjuntos || []).length ? ' · ' + c.adjuntos.length + (c.adjuntos.length === 1 ? ' archivo' : ' archivos') : ''}</span></summary>
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.55;padding:10px 2px 4px">${esc(c.cuerpo || '(sin texto)')}</div></details>`).join('') : '<div class="muted" style="font-size:12px;padding:8px 0">Todavía no hay correos en esta ficha. Se agregan solos al recibirlos, o desde Correo.</div>';
   }
   function montar(raiz) {
     alDia();
@@ -130,7 +136,7 @@
   document.addEventListener('orbit:route-ready', () => setTimeout(latir, 1500)); document.addEventListener('visibilitychange', latir); setInterval(latir, CADA);
 
   Orbit.correo = {
-    estado: () => { alDia(); return st; }, cargar, revisar, conectar, desconectar, leer, destacar, vincular, adjunto, enviar, nuevoEnvio, revisado, preparar, descartar, bloque, montar, mensaje,
+    estado: () => { alDia(); return st; }, cargar, revisar, conectar, desconectar, leer, diseno, guardarFirma, destacar, vincular, adjunto, enviar, nuevoEnvio, revisado, preparar, descartar, bloque, montar, mensaje,
     noLeidos: () => { alDia(); return st.mensajes.filter(m => m.carpeta === 'recibidos' && !m.leido).length; }, revisando: () => !!revisando
   };
 })(typeof window === 'object' ? window : globalThis);

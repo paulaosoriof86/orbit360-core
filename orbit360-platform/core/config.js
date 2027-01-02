@@ -256,7 +256,7 @@ Orbit.NAV = [
   },
   {
     type: 'group', label: 'Comunicación', open: false, items: [
-      { route: 'correo', icon: '✉', label: 'Correo', estado: 'beta' },
+      { route: 'correo', icon: '✉', label: 'Correo' },
       { route: 'automatizaciones', icon: '⚡', label: 'Automatizaciones', estado: 'beta' },
       { route: 'notificaciones', icon: '💬', label: 'Notificaciones WA', estado: 'beta' },
       { route: 'marketing', icon: '📣', label: 'Marketing', estado: 'beta' },

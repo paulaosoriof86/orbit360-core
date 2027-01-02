@@ -23,6 +23,7 @@ function crearServicio({ db, boveda, abrirBuzon, smtp, fichas, ahora = () => Dat
   const iso = () => new Date(ahora()).toISOString();
   const buzon = s => raiz(s.t).collection('mailboxes').doc(s.uid);
   const mensajes = s => buzon(s).collection('messages');
+  const firmaDe = s => buzon(s).collection('private').doc('firma');
   const vinculos = t => raiz(t).collection('mailLinks');
   const conf = async t => { const d = await raiz(t).collection('config').doc('mail').get(); const c = (d.exists && d.data()) || {}; return { entrada: c.servidores || {}, salida: c.salidas || {} }; };
 
@@ -41,10 +42,10 @@ function crearServicio({ db, boveda, abrirBuzon, smtp, fichas, ahora = () => Dat
   const llave = s => 'orbit360-mail-' + s.t + '-' + C.sha(s.uid).slice(0, 24);
   const vista = m => { const r = {}; CAMPOS.forEach(k => { if (m[k] !== undefined) r[k] = m[k]; }); return r; };
   async function estado(s) {
-    const [d, serv, ms, bs, os] = await Promise.all([buzon(s).get(), conf(s.t), mensajes(s).orderBy('fecha', 'desc').limit(C.LIM.lista).select(...CAMPOS).get(), buzon(s).collection('drafts').orderBy('fecha', 'desc').limit(100).get(), buzon(s).collection('outbox').where('estado', 'in', ['incierto', 'enviando']).limit(50).get()]);
+    const [d, serv, ms, bs, os, fi] = await Promise.all([buzon(s).get(), conf(s.t), mensajes(s).orderBy('fecha', 'desc').limit(C.LIM.lista).select(...CAMPOS).get(), buzon(s).collection('drafts').orderBy('fecha', 'desc').limit(100).get(), buzon(s).collection('outbox').where('estado', 'in', ['incierto', 'enviando']).limit(50).get(), firmaDe(s).get()]);
     const b = d.exists ? d.data() : {};
     return {
-      conectado: b.estado === 'conectado', estado: b.estado || 'sin_conectar', cuenta: b.cuenta || '', revisado: b.revisado || '', quedan: b.quedan || 0,
+      firma: fi.exists ? fi.data() : null, nombre: s.nombre, conectado: b.estado === 'conectado', estado: b.estado || 'sin_conectar', cuenta: b.cuenta || '', revisado: b.revisado || '', quedan: b.quedan || 0,
       puedeConfigurar: s.direccion, puedeEnviar: s.escribe && b.estado === 'conectado' && b.envia === true, motivoEnvio: b.motivoEnvio || '', dominios: Object.keys(serv.entrada).sort(),
       sinConfirmar: os.docs.map(x => x.data()).filter(x => x.estado === 'incierto' || Date.parse(x.creado) < ahora() - 180000).map(x => ({ id: x.id, para: x.para, asunto: x.asunto, fecha: x.creado })), mensajes: ms.docs.map(x => vista(x.data())), preparados: bs.docs.map(x => x.data())
     };
@@ -139,6 +140,11 @@ function crearServicio({ db, boveda, abrirBuzon, smtp, fichas, ahora = () => Dat
     const { ref, m } = await mio(s, d.id); if (!m.leido) await ref.set({ leido: true }, { merge: true });
     return { mensaje: Object.assign(vista(m), { leido: true, cuerpo: m.cuerpo || '' }) };
   }
+  async function diseno(s, d) {
+    const { m } = await mio(s, d.id); if (!m.uid || !m.ruta) return { html: '', usadas: [] };
+    return await conBuzon(s, con => con.diseno(m.ruta, m.uidValidity, m.uid)) || { html: '', usadas: [] };
+  }
+  async function guardarFirma(s, d) { const f = C.firma(d.firma); await firmaDe(s).set(f); return { firma: f }; }
   async function marcar(s, d) {
     const { ref, m } = await mio(s, d.id), c = {};
     ['leido', 'destacado'].forEach(k => { if (typeof d[k] === 'boolean') c[k] = d[k]; });
@@ -204,7 +210,14 @@ function crearServicio({ db, boveda, abrirBuzon, smtp, fichas, ahora = () => Dat
     if (d.cuerpo.length > C.LIM.cuerpo) throw new C.Rechazo('TEXTO_LARGO', 'El mensaje es demasiado largo.');
     const adj = [].concat(d.adjuntos || []).map(a => ({ nombre: C.linea(a && a.nombre, 180).replace(/[\\/:*?"<>|]/g, '-') || 'Adjunto', tipo: /^[\w.+-]+\/[\w.+-]+$/.test(a && a.tipo || '') ? a.tipo : 'application/octet-stream', datos: Buffer.from(String((a && a.base64) || ''), 'base64') }));
     if (adj.length > 15 || adj.some(a => !a.datos.length) || adj.reduce((n, a) => n + a.datos.length, 0) > C.LIM.adjuntos) throw new C.Rechazo('ADJUNTOS', 'Los adjuntos deben sumar 10 MB como máximo y no estar vacíos.');
-    const previo = d.responde ? (await mio(s, d.responde)).m : null;
+    const previo = d.responde ? (await mio(s, d.responde)).m : null, original = d.reenvia ? (await mio(s, d.reenvia)).m : null, fi = d.firma === false ? null : await firmaDe(s).get(), firma = fi && fi.exists && fi.data().activa ? fi.data() : null;
+    // Un reenvío lleva también los archivos del correo original; si falta alguno, no sale.
+    const suyos = original && d.sinArchivos !== true ? (original.adjuntos || []).filter(a => a.parte && !(d.sinPartes || []).includes(a.parte)) : [];
+    if (suyos.length) {
+      if (suyos.length + adj.length > 15 || suyos.reduce((n, a) => n + (a.bytes || 0) * 0.7, adj.reduce((n, a) => n + a.datos.length, 0)) > C.LIM.adjuntos) throw new C.Rechazo('ADJUNTOS', 'Los archivos del correo original suman más de 10 MB. Quítalos para reenviarlo.');
+      await conBuzon(s, async con => { for (const a of suyos) { const r = await con.parte(original.ruta, original.uidValidity, original.uid, a.parte, C.LIM.adjunto); if (!r || r.cortado) throw new C.Rechazo('ADJUNTOS', 'No se pudo traer el archivo «' + a.nombre + '» del correo original. El correo no se envió.'); adj.push({ nombre: a.nombre, tipo: /^[\w.+-]+\/[\w.+-]+$/.test(a.tipo || '') ? a.tipo : 'application/octet-stream', datos: r.datos }); } });
+      if (adj.reduce((n, a) => n + a.datos.length, 0) > C.LIM.adjuntos) throw new C.Rechazo('ADJUNTOS', 'Los archivos del correo original suman más de 10 MB. Quítalos para reenviarlo.');
+    }
     // La ficha se valida antes de enviar: después ya no habría vuelta atrás.
     const pide = d.vinculo && C.TIPOS[d.vinculo.tipo] ? { tipo: d.vinculo.tipo, id: C.texto(d.vinculo.id, 180) } : previo && previo.vinculo ? { tipo: previo.vinculo.tipo, id: previo.vinculo.id } : null;
     if (pide) await fichas.ver(s, pide.tipo, pide.id);
@@ -216,15 +229,16 @@ function crearServicio({ db, boveda, abrirBuzon, smtp, fichas, ahora = () => Dat
       tx.create(ref, { id: envio, uid: s.uid, messageId, para, cc, cco, asunto, creado: iso(), estado: 'enviando' }); tx.set(buzon(s), { enviosDia: { dia, n: n + 1 } }, { merge: true }); return null;
     });
     if (ya) return { estado: ya.estado === 'enviando' ? 'incierto' : ya.estado, repetido: true, rechazados: ya.rechazados || [], motivo: ya.motivo || '' };
+    const cu = C.cuerpos({ texto: d.cuerpo, de: v.cuenta, firma, cita: original || d.conCita === true ? C.cita(original || previo) : null });
     let m, r;
     try {
-      m = await smtp.componer({ de: v.cuenta, nombre: s.nombre, para, cc, cco, asunto, cuerpo: d.cuerpo, messageId, fecha: ahora(), adjuntos: adj, enRespuestaA: previo && previo.messageId, referencias: previo ? [previo.enRespuestaA, previo.messageId] : [] });
+      m = await smtp.componer({ de: v.cuenta, nombre: s.nombre, para, cc, cco, asunto, cuerpo: cu.texto, html: cu.html, logo: cu.logo, messageId, fecha: ahora(), adjuntos: adj, enRespuestaA: previo && previo.messageId, referencias: previo ? [previo.enRespuestaA, previo.messageId] : [] });
       r = await smtp.enviar({ host: v.salida || v.host, correo: v.cuenta, clave: v.clave }, m);
     } catch (e) { const seguro = !m || e instanceof C.Rechazo; await ref.set({ estado: seguro ? 'no_enviado' : 'incierto', motivo: seguro ? C.linea(e.message, 300) : '' }, { merge: true }); if (seguro) throw e; return { estado: 'incierto', rechazados: [] }; }
     await ref.set({ estado: r.estado === 'aceptado' ? 'enviado' : 'incierto', rechazados: r.rechazados, resuelto: iso() }, { merge: true });
     if (r.estado !== 'aceptado') return { estado: 'incierto', rechazados: [] };
     // Desde aquí el correo ya salió: ningún fallo posterior puede presentarse como no enviado.
-    const fila = { id: C.idMensaje('enviados', messageId), carpeta: 'enviados', uid: 0, uidValidity: '', messageId, enRespuestaA: (previo && previo.messageId) || '', responderA: v.cuenta, de: v.cuenta, deNombre: s.nombre, para: para.concat(cc), asunto, fecha: iso(), cuerpo: C.limpio(d.cuerpo), extracto: C.extracto(d.cuerpo), adjuntos: adj.map(a => ({ parte: '', nombre: a.nombre, tipo: a.tipo, bytes: a.datos.length })), ruta: '', leido: true, destacado: false, vinculo: null, vinculoOrigen: '', guardado: iso() };
+    const fila = { id: C.idMensaje('enviados', messageId), carpeta: 'enviados', uid: 0, uidValidity: '', messageId, enRespuestaA: (previo && previo.messageId) || '', responderA: v.cuenta, de: v.cuenta, deNombre: s.nombre, para: para.concat(cc), asunto, fecha: iso(), cuerpo: C.limpio(cu.texto), extracto: C.extracto(d.cuerpo), adjuntos: adj.map(a => ({ parte: '', nombre: a.nombre, tipo: a.tipo, bytes: a.datos.length })), ruta: '', leido: true, destacado: false, vinculo: null, vinculoOrigen: '', guardado: iso() };
     const avisos = []; let fin = vista(fila);
     try { await mensajes(s).doc(fila.id).set(fila); if (pide) fin = (await vincular(s, { items: [{ id: fila.id, tipo: pide.tipo, entidadId: pide.id }] })).mensajes[0]; if (/^[A-Za-z0-9]{10,40}$/.test(d.borrador || '')) await buzon(s).collection('drafts').doc(d.borrador).delete(); } catch (e) { console.error('mail after send', e.code || e.name); avisos.push('registro'); }
     try { await conBuzon(s, async con => { const c = await con.carpetas(); if (!c.enviados) throw new Error('sin carpeta'); await con.guardarEnviado(c.enviados, m.raw, messageId); }); } catch (_) { avisos.push('copia'); }
@@ -243,7 +257,7 @@ function crearServicio({ db, boveda, abrirBuzon, smtp, fichas, ahora = () => Dat
   }
   async function descartar(s, d) { const id = C.texto(d.id, 60); if (!/^[A-Za-z0-9]{10,40}$/.test(id)) no('invalid-argument', 'Correo inválido.'); await buzon(s).collection('drafts').doc(id).delete(); return {}; }
 
-  const ACCIONES = { estado, conectar, desconectar, sincronizar, leer, marcar, adjunto, vincular, deFicha, enviar, revisado, preparar, descartar };
+  const ACCIONES = { diseno, guardarFirma, estado, conectar, desconectar, sincronizar, leer, marcar, adjunto, vincular, deFicha, enviar, revisado, preparar, descartar };
   return async request => {
     const d = (request && request.data) || {}, t = C.texto(d.tenantId, 120);
     if (!/^[A-Za-z0-9_-]{2,80}$/.test(t)) no('invalid-argument', 'Empresa inválida.');

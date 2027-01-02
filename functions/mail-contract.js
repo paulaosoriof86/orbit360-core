@@ -47,13 +47,14 @@ const extracto = t => linea(t, LIM.extracto);
 
 // Recorre la estructura MIME: un cuerpo legible y los adjuntos con su parte.
 function partes(raiz) {
-  const r = { plano: null, html: null, adjuntos: [] };
+  const r = { plano: null, html: null, adjuntos: [], imagenes: [] };
   (function ver(n) {
     if (!n) return;
     if (Array.isArray(n.childNodes) && n.childNodes.length) { n.childNodes.forEach(ver); return; }
     const tipo = String(n.type || '').toLowerCase(), disp = String(n.disposition || '').toLowerCase();
     const nombre = (n.dispositionParameters && n.dispositionParameters.filename) || (n.parameters && n.parameters.name) || '';
     const parte = n.part || '1';
+    if (n.id && disp !== 'attachment' && /^image\/(png|jpe?g|gif|webp)$/.test(tipo)) r.imagenes.push({ parte, cid: String(n.id).replace(/^<|>$/g, ''), tipo, bytes: Number(n.size) || 0 });
     if (disp !== 'attachment' && !nombre && tipo === 'text/plain' && !r.plano) { r.plano = parte; return; }
     if (disp !== 'attachment' && !nombre && tipo === 'text/html' && !r.html) { r.html = parte; return; }
     if (disp === 'attachment' || nombre) r.adjuntos.push({ parte, nombre: linea(nombre, 180) || 'Adjunto', tipo: linea(tipo, 100), bytes: Number(n.size) || 0 });
@@ -85,4 +86,46 @@ function desdeImap(carpeta, uidValidity, m) {
 // El mismo mensaje en dos buzones de la empresa deja un solo registro por ficha.
 const idVinculo = (m, tipo, id) => sha([m.messageId || m.id, m.de, tipo, id].join('|')).slice(0, 40);
 
-module.exports = Object.freeze({ LIM, TIPOS, Rechazo, sha, texto, linea, correo, dominio, servidor, ipPublica, deHtml, limpio, extracto, partes, direcciones, idMensaje, desdeImap, idVinculo });
+// Firma de cada persona: datos sueltos. El HTML se arma aquí, nunca llega del navegador.
+const LOGO = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/;
+const FIRMA = { despedida: 80, nombre: 120, cargo: 120, empresa: 120, telefono: 60, web: 120 };
+function firma(d) {
+  d = d && typeof d === 'object' ? d : {}; const r = { activa: d.activa === true, soloImagen: d.soloImagen === true };
+  Object.keys(FIRMA).forEach(k => { r[k] = linea(d[k], FIRMA[k]); });
+  r.lineas = [].concat(d.lineas || []).slice(0, 6).map(x => linea(x, 200)).filter(Boolean);
+  if (r.web && !/^(?:https?:\/\/)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s"'<>]*)?$/i.test(r.web)) throw new Rechazo('FIRMA', 'Revisa la página web de tu firma.');
+  r.logo = typeof d.logo === 'string' ? d.logo : '';
+  if (r.logo) {
+    const m = r.logo.length <= 300000 && r.logo.match(LOGO), b = m && Buffer.from(m[2], 'base64');
+    if (!m || !(m[1] === 'png' ? b.subarray(0, 4).toString('hex') === '89504e47' : b.subarray(0, 2).toString('hex') === 'ffd8')) throw new Rechazo('FIRMA', 'Esa imagen no se puede usar en la firma. Prueba con otra en PNG o JPG.');
+  }
+  if (r.soloImagen && !r.logo) throw new Rechazo('FIRMA', 'Elige la imagen de tu firma.');
+  if (r.activa && !r.nombre) throw new Rechazo('FIRMA', 'Escribe tu nombre en la firma.');
+  return r;
+}
+const html = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function firmaTexto(f, de) {
+  return [f.despedida, f.despedida ? '' : null, f.nombre, f.cargo, f.empresa, f.telefono && 'Tel.: ' + f.telefono, 'Correo: ' + de, f.web && 'Web: ' + f.web, ...f.lineas].filter(x => x || x === '').join('\n');
+}
+function firmaHtml(f, de) {
+  const p = (v, e) => v ? '<div style="' + (e || '') + '">' + v + '</div>' : '', img = (w, h) => f.logo ? '<div style="margin:10px 0"><img src="cid:firma-logo" alt="' + html(f.empresa || f.nombre) + '" style="max-width:' + w + ';' + h + '"></div>' : '';
+  return '<div style="margin-top:20px;font-family:\'Segoe UI\',Arial,sans-serif;font-size:14px;line-height:1.5;color:#595959">' + p(html(f.despedida), 'color:#242424;margin-bottom:14px') + (f.soloImagen ? img('100%', 'width:553px') :
+    p('<b>' + html(f.nombre) + '</b>') + p(html(f.cargo)) + p(html(f.empresa)) + img('200px', 'max-height:90px') + p(f.telefono && 'Tel.: ' + html(f.telefono)) + p('Correo: <a href="mailto:' + html(de) + '" style="color:#0563c1">' + html(de) + '</a>') +
+    p(f.web && 'Web: <a href="' + html(/^https?:/i.test(f.web) ? f.web : 'https://' + f.web) + '" style="color:#0563c1">' + html(f.web) + '</a>') + f.lineas.map(x => p(html(x), 'font-size:11px')).join('')) + '</div>';
+}
+// El mensaje original va debajo de una respuesta o un reenvío.
+function cita(m) {
+  if (!m || !m.cuerpo) return null;
+  const f = new Date(m.fecha), fecha = isNaN(f) ? '' : new Intl.DateTimeFormat('es-GT', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Guatemala' }).format(f);
+  return { datos: [['De', linea((m.deNombre && m.deNombre !== m.de ? m.deNombre + ' ' : '') + '<' + m.de + '>', 420)], ['Fecha', fecha], ['Para', (m.para || []).join(', ')], ['Asunto', m.asunto]].filter(x => x[1]), cuerpo: m.cuerpo };
+}
+function cuerpos({ texto: t, de, firma: f, cita: c }) {
+  const bloque = v => '<div>' + html(String(v).replace(/\r\n?/g, '\n')).replace(/ {2}/g, ' &nbsp;').replace(/\n/g, '<br>') + '</div>', l = f && f.logo ? f.logo.match(LOGO) : null;
+  return {
+    texto: [t, f && firmaTexto(f, de), c && '________________________________\n' + c.datos.map(x => x[0] + ': ' + x[1]).join('\n') + '\n\n' + c.cuerpo].filter(Boolean).join('\n\n'),
+    html: '<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body style="font-family:\'Segoe UI\',Arial,sans-serif;font-size:15px;line-height:1.5;color:#242424">' + bloque(t) + (f ? firmaHtml(f, de) : '') + (c ? '<div style="margin-top:22px;padding-top:12px;border-top:1px solid #d1d1d1;font-size:14px">' + c.datos.map(x => '<div><b>' + x[0] + ':</b> ' + html(x[1]) + '</div>').join('') + '<br>' + bloque(c.cuerpo) + '</div>' : '') + '</body></html>',
+    logo: l ? { tipo: 'image/' + l[1], datos: Buffer.from(l[2], 'base64') } : null
+  };
+}
+
+module.exports = Object.freeze({ firma, cita, cuerpos, LIM, TIPOS, Rechazo, sha, texto, linea, correo, dominio, servidor, ipPublica, deHtml, limpio, extracto, partes, direcciones, idMensaje, desdeImap, idVinculo });

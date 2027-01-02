@@ -60,6 +60,19 @@ async function abrir({ host, correo, clave }, prueba) {
       const b = await c.mailboxOpen(ruta, { readOnly: true });
       return String(b.uidValidity) === String(uidValidity) ? bajar(uid, parte, max) : null;
     },
+    // El diseño del mensaje, con las imágenes que trae dentro. Lo de internet no se descarga.
+    async diseno(ruta, uidValidity, uid) {
+      const b = await c.mailboxOpen(ruta, { readOnly: true }); if (String(b.uidValidity) !== String(uidValidity)) return null;
+      const m = await c.fetchOne(String(uid), { uid: true, bodyStructure: true }, { uid: true }), p = m && m.bodyStructure && C.partes(m.bodyStructure); if (!p || !p.html) return null;
+      const d = await bajar(uid, p.html, 1024 * 1024); if (!d || d.cortado) return null;
+      let html = d.datos.toString('utf8'), resto = 4 * 1024 * 1024; const usadas = [];
+      for (const i of p.imagenes.slice(0, 20)) {
+        const refs = ['cid:' + i.cid, 'cid:' + encodeURIComponent(i.cid)].filter(x => html.includes(x)); if (!refs.length || i.bytes > resto * 1.4) continue;
+        const a = await bajar(uid, i.parte, resto); if (!a || a.cortado) continue;
+        resto -= a.datos.length; usadas.push(i.parte); refs.forEach(x => { html = html.split(x).join('data:' + i.tipo + ';base64,' + a.datos.toString('base64')); });
+      }
+      return { html, usadas };
+    },
     // Deja la copia una sola vez: si el proveedor ya la guardó, no la repite.
     async guardarEnviado(ruta, raw, messageId) {
       await c.mailboxOpen(ruta, { readOnly: true });

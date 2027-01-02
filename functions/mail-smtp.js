@@ -10,9 +10,9 @@ const MODO = { secure: true, port: 465 };
 async function componer(m) {
   const MailComposer = (x => x.default || x.MailComposer || x)(require('nodemailer/lib/mail-composer'));
   const nodo = new MailComposer({
-    from: { name: m.nombre || '', address: m.de }, to: m.para, cc: m.cc || [], subject: m.asunto, text: m.cuerpo, messageId: m.messageId, date: new Date(m.fecha || Date.now()),
+    from: { name: m.nombre || '', address: m.de }, to: m.para, cc: m.cc || [], subject: m.asunto, text: m.cuerpo, html: m.html || undefined, messageId: m.messageId, date: new Date(m.fecha || Date.now()),
     inReplyTo: m.enRespuestaA || undefined, references: (m.referencias || []).filter(Boolean), disableUrlAccess: true, disableFileAccess: true, newline: '\r\n',
-    attachments: (m.adjuntos || []).map(a => ({ filename: a.nombre, contentType: a.tipo || 'application/octet-stream', content: a.datos, contentDisposition: 'attachment' }))
+    attachments: (m.logo ? [{ filename: m.logo.tipo === 'image/png' ? 'logo.png' : 'logo.jpg', contentType: m.logo.tipo, content: m.logo.datos, cid: 'firma-logo', contentDisposition: 'inline' }] : []).concat((m.adjuntos || []).map(a => ({ filename: a.nombre, contentType: a.tipo || 'application/octet-stream', content: a.datos, contentDisposition: 'attachment' })))
   }).compile();
   // La copia oculta viaja solo en el sobre, no en el mensaje.
   return { raw: await nodo.build(), sobre: { from: m.de, to: [...new Set([...m.para, ...(m.cc || []), ...(m.cco || [])])] } };
