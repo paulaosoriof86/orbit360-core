@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>A&amp;S Contigo, demostración</title>
+<meta name="claude:search" content="Demostración interactiva del portal de clientes A&amp;S Contigo y del módulo Administración de riesgos para el equipo. Permite ver la cuenta de una familia y de una empresa ficticias, reportar un pago, responder una autoevaluación y revisar mapas de riesgo. Todos los datos son inventados.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:grid;grid-template-rows:auto 1fr;background:#1f2226;color:#fff;font:15px/1.3 system-ui,sans-serif;color-scheme:light}
+header{display:flex;align-items:center;gap:6px 16px;padding:7px 14px;flex-wrap:wrap}header p{margin:0;color:#ffffffd0}nav{display:flex;gap:4px;margin-left:auto}button{min-height:44px;border:0;border-radius:10px;background:#ffffff1c;color:#fff;font:600 15px system-ui,sans-serif;padding:8px 14px;cursor:pointer}button[aria-pressed=true]{background:#fff;color:#8e1424}:focus-visible{outline:3px solid #8ab6ff;outline-offset:2px}
+main{position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}iframe[hidden]{display:none}#mal{padding:30px}
+@media(max-width:600px){header p{display:none}nav{margin:0;width:100%}button{flex:1;padding:8px 6px}}
+</style>
+</head>
+<body>
+<header><p>Demostración con datos ficticios</p><nav aria-label="Quién entra"><button data-q="familia" aria-pressed="true">Familia</button><button data-q="empresa" aria-pressed="false">Empresa</button><button data-q="equipo" aria-pressed="false">Equipo A&amp;S</button></nav></header>
+<main id="m"><p id="mal" role="status">Abriendo la demostración…</p></main>
+<script src="servidor.js"></script>
+<script>
+{
+  const m = document.getElementById('m'), marcos = {}, botones = [...document.querySelectorAll('[data-q]')]; let s;
+  const ver = q => {
+    botones.forEach(b => b.setAttribute('aria-pressed', b.dataset.q === q));
+    // Al volver a una pantalla se abre de nuevo para mostrar lo que cambió en la otra.
+    if (marcos[q]) marcos[q].remove(); Object.values(marcos).forEach(f => { f.hidden = true; });
+    const f = marcos[q] = document.createElement('iframe'); f.title = q === 'equipo' ? 'Administración de riesgos' : 'Portal del cliente'; f.src = (q === 'equipo' ? 'equipo/index.html' : 'cliente/index.html') + '?q=' + q; m.append(f);
+  };
+  addEventListener('message', async e => {
+    const d = e.data; if (!d || !d.id || !s || !Object.values(marcos).some(f => f.contentWindow === e.source)) return;
+    try { const r = d.de === 'equipo' ? await s.staff(d.accion, d.datos) : await s.cliente(d.de, d.accion, d.datos); e.source.postMessage({ id: d.id, r: JSON.parse(JSON.stringify(r)) }, '*'); } catch (x) { e.source.postMessage({ id: d.id, error: x.message || 'No se pudo completar.', codigo: (x.details && x.details.code) || x.code }, '*'); }
+  });
+  botones.forEach(b => b.addEventListener('click', () => ver(b.dataset.q)));
+  Demostracion.preparar().then(x => { s = x; document.getElementById('mal').remove(); ver('familia'); }).catch(e => { document.getElementById('mal').textContent = 'No se pudo abrir la demostración: ' + e.message; });
+}
+</script>
+</body>
+</html>

@@ -709,6 +709,8 @@ async function execute(request, metaPreviewContext = null) {
   if (input.commissionInvoice) return executeCommissionInvoice(request, false);
   // The marketing calendar has its own permissions and collections; it only shares this entry point.
   if (input.marketingCalendar) return require('./marketing-calendar-domain').ejecutar({ auth: request.auth, data: input.marketingCalendar });
+  // Risk management and client access own their collections; they never write policies, receipts or claims.
+  if (input.riskAdmin) return require('./contigo-risk-domain').ejecutar({ auth: request.auth, data: input.riskAdmin });
   const tenantId = cleanId(input.tenantId, 'tenantId');
   if(!metaPreviewContext&&(input.metaPreviewQa||[].concat(input.mutations||[]).some(m=>m?.payload?.__metasPreviewQa===true)))
     throw new HttpsError('permission-denied','El modo de prueba de metas está reservado al comando Preview.');

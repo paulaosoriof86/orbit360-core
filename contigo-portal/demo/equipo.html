@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Administración de riesgos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="riesgos.css">
+<style>body{margin:0;background:var(--surface)}#host{padding:18px;max-width:1320px;margin:0 auto}</style>
+</head>
+<body>
+<div id="host"></div>
+<script src="../puente.js"></script>
+<script>
+// Lo mínimo de Gravicentra que usa el módulo; el resto de la plataforma no hace falta aquí.
+window.__ORBIT360_PRODUCT_PUBLIC_CONFIG__ = { tenantHint: 'demostracion' };
+window.Orbit = { modules: {}, pais: 'TODOS', session: { rol: () => 'Dirección' }, ui: { esc: v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), toast: t => { const p = document.createElement('p'); p.className = 'rsk-aviso'; p.textContent = t; document.querySelector('.rsk').append(p); setTimeout(() => p.remove(), 5000); } },
+  store: { all: () => [['c1', 'Familia Ejemplo Morales', 'GT'], ['c2', 'Textiles Ejemplo S.A.S.', 'CO'], ['c3', 'Clínica Ejemplo del Parque', 'GT'], ['c4', 'Ana Ejemplo Rivas', 'CO'], ['c5', 'Ferretería Ejemplo Central', 'GT']].map(([id, nombre, pais]) => ({ id, nombre, pais })) },
+  productRuntimeBrowserProvidersP0: { callFunction: (_, d) => Puente.pide('equipo', d.riskAdmin.accion, d.riskAdmin) } };
+</script>
+<script src="riesgos.js"></script>
+<script>Orbit.modules.riesgos.render(document.getElementById('host'));</script>
+</body>
+</html>
