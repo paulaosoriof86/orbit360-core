@@ -1,0 +1,17 @@
+{
+  "schema": "GI_I66_SIGNED_FOCAL_ROLE_EVIDENCE_V1",
+  "phase": "live",
+  "requestDigest": "e2baea8c02ebcdf8434b0ff744f0737d856bb976a2cff8b1f2600476008dd9c3",
+  "sourceSha": "d33a7d446fafd86e74372bdcb1ff372003ebc33d",
+  "buildId": "gi-i66-d33a7d446faf-3d2b06acdcd5",
+  "artifactDigest": "sha256:6cc5e5cbcdc9fbfbd300fafca8239668345ea1ca4c2dbae83d410cd49cc7efea",
+  "hostingVersion": "sites/ays-orbit-360-lab/versions/3ce628a578a47a72",
+  "physicalPhaseKey": "4161434bf5c2d998f9ec1f39bed752320ea993f92481cd59938213c6ec7e63f7",
+  "evidence": {
+    "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/source-checkpoints/focal-hosting-package/e2baea8c02ebcdf8434b0ff744f0737d856bb976a2cff8b1f2600476008dd9c3/runtime/5985dbd0-8fcb-45a4-82df-5f78b2bbdd44/live/f9920138d52dd2c4599394c1d102ca4a69712cf799999c578c5fe103285df365.json",
+    "generation": "1798858557634261",
+    "bytes": 5630,
+    "sha256": "f9920138d52dd2c4599394c1d102ca4a69712cf799999c578c5fe103285df365"
+  },
+  "result": "PASS"
+}

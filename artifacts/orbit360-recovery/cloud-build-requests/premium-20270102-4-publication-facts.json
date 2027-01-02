@@ -1,0 +1,18 @@
+{
+ "authorization": "cmsg_017tCAakCUdcxaXVjwtF4svrE5RHZv3G24do5x8UQXPtAJ",
+ "authorityHead": "5e495ddca909d54bef31c8792d4a5661b0b03fdc",
+ "authorityTree": "aa9815750be41be1a7bff439258c5e0b67323f45",
+ "transportBlob": "afc987d376965b3f25a092916af4b4b038f0d53d",
+ "requestDigest": "e2baea8c02ebcdf8434b0ff744f0737d856bb976a2cff8b1f2600476008dd9c3",
+ "source": "d33a7d446fafd86e74372bdcb1ff372003ebc33d",
+ "qaBuild": "8ac597d0-e508-4439-b768-84fff2cceecb",
+ "ownerBlob": "3ec940d2ceb9f821ad079ce174d79bf28e5f9c6b",
+ "head": "5e495ddca909d54bef31c8792d4a5661b0b03fdc",
+ "tree": "aa9815750be41be1a7bff439258c5e0b67323f45",
+ "packageBuild": "6e494e84-5e6f-471e-82b3-65afa3411d49",
+ "previewBuild": "5985dbd0-8fcb-45a4-82df-5f78b2bbdd44",
+ "artifactSha256": "6cc5e5cbcdc9fbfbd300fafca8239668345ea1ca4c2dbae83d410cd49cc7efea",
+ "generation": "1798855879460504",
+ "size": 3504379,
+ "previewVersion": "3ce628a578a47a72"
+}

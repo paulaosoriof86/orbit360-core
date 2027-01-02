@@ -143,8 +143,12 @@ const LA={cob:(c,t)=>card('Dónde va este recibo','',mk([{i:'polizas',n:'Póliza
  eq:()=>card('Qué controla esta ficha','',pts([['credencial','Roles','Uno o varios por persona'],['mapa','Países','Los asignados'],['candado','Permisos','Por módulo y acción'],['diana','Metas','Producción y recaudo']]),'g12')};
 const aqui=()=>{const h=document.querySelector('#host .mod-band h2'),t=T(h?.firstChild?.textContent)||T(document.querySelector('#sidebar .nav-link.active .nav-txt')?.textContent)||'Gravicentra Insurance',s=T(h?.querySelector('em')?.textContent);return`<section class="cp-c g12 gi-aqui">${C.img(ICO[ruta()]||'proteccion')}<h3>${e(t)}</h3>${s?`<p>${e(s)}</p>`:''}</section>`};
 /* Lo que se abre ocupa toda la pantalla; las confirmaciones breves siguen siendo un diálogo. */
-const ventana=()=>document.querySelectorAll('.drawer-back.open>.card,.modal-back>.card').forEach(c=>{if(c.querySelector(':scope>.cp-la')||c.querySelector('[data-ok],[data-yes]'))return;const k=[...c.children];if(!k.length)return;emoji(c);c.classList.add('cp-full');k.forEach((x,i)=>x.classList.add(i||k.length==1?'cp-cu':'cp-hd'));
- if(k.length>1)k[0].insertAdjacentHTML('afterbegin',`<div class="cp-hi">${C.img(ICO[ruta()]||'proteccion')}</div>`);const x=c.querySelector('.imp-x');if(x&&!x.querySelector('*')){x.textContent='Volver';x.setAttribute('aria-label','Volver')}
+const franja=x=>!x.querySelector('input,select,textarea,table,.vp-row,.cfg-note,.card')&&x.querySelectorAll('*').length<30&&T(x.textContent).length<420;
+const ventana=()=>document.querySelectorAll('.drawer-back.open>.card,.modal-back>.card').forEach(c=>{if(c.querySelector(':scope>.cp-la')||c.querySelector('[data-ok],[data-yes]'))return;let k=[...c.children];if(!k.length)return;emoji(c);
+ /* Solo es encabezado una franja corta: si el título viene dentro del contenido, se saca a su propia franja. */
+ if(!franja(k[0])){const h=c.querySelector('.imp-x')?.parentNode;if(h&&h.parentNode==k[0]&&franja(h)){c.prepend(h);k=[...c.children]}}
+ const hd=k.length>1&&franja(k[0]);c.classList.add('cp-full');k.forEach((x,i)=>x.classList.add(i||!hd?'cp-cu':'cp-hd'));
+ if(hd)k[0].insertAdjacentHTML('afterbegin',`<div class="cp-hi">${C.img(ICO[ruta()]||'proteccion')}</div>`);const x=c.querySelector('.imp-x');if(x&&!x.querySelector('*')){x.textContent='Volver';x.setAttribute('aria-label','Volver')}
  const id=T(c.parentNode.id).split('-')[0];let la='';try{la=LA[id]?LA[id](c,c.innerText):''}catch{}c.insertAdjacentHTML('beforeend',`<aside class="cp-la">${la||aqui()}</aside>`);if(!c.dataset.cpv){c.dataset.cpv=1;c.scrollTop=0}});
 const menu=()=>document.querySelectorAll('#sidebar .nav-link[data-route] .nav-ico').forEach(i=>{if(!i.querySelector('img'))i.innerHTML=C.img(ICO[i.parentNode.dataset.route]||'proteccion')});
 /* País: botones que usan el mismo selector de siempre. */

@@ -18,7 +18,12 @@ const CORRECTION_CHECKS=Object.freeze(['appliedPaymentCorrectionForm','paidPolic
 // sample of an insurer report in memory. Claims stay closed for these accounts.
 const PREMIUM_SCOPE='PREMIUM_DESIGN_AND_CLAIMS_IMPORT';
 const PREMIUM_CHECKS=Object.freeze(['premiumLayerLoaded','premiumModuleHeader','claimsReportUnderstood']);
-const CHECKS_BY_SCOPE=Object.freeze({[SCOPE]:CHECKS,[CORRECTION_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS]),
+// Later releases also measure the windows themselves on a wide screen: a form
+// that opens but sits in a corner, or cannot be read, is a failed release.
+const WINDOWS_SCOPE='WINDOWS_AND_ACCUMULATED_SCREENS';
+const WINDOWS_CHECKS=Object.freeze(['windowsFitScreen','tabsComplete']);
+const geometry=require('./gravicentra-i66-window-geometry.cjs');
+const CHECKS_BY_SCOPE=Object.freeze({[WINDOWS_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS,...PREMIUM_CHECKS,...WINDOWS_CHECKS]),[SCOPE]:CHECKS,[CORRECTION_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS]),
   [PREMIUM_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS,...PREMIUM_CHECKS])});
 const READS=/^orbit360(ScopedPolicyRead|GetAdvisorOpsInbox|[A-Za-z]*(Status|Read|List|ListFolder|Directory|Roster|Context|Snapshot))(Preview)?$/;
 
@@ -63,6 +68,26 @@ async function form(page,open,selector,arg){
   await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
   return seen;
 }
+// Opens, unsaved, one window of each family and measures it.
+async function windowsFit(page,at,log){
+  const close=()=>page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
+  const open={
+    business:['leads',()=>{const n=(Orbit.store.all('negocios')||[])[0];if(n)Orbit.ciclo.openNegocio(n.id);return !!n;}],
+    management:['ops',()=>{const g=(Orbit.store.all('gestiones')||[])[0];if(g)Orbit.ciclo.openGestion(g.id);return !!g;}],
+    conciliation:['conciliaciones',()=>{const b=document.querySelector('[data-conc-id]');if(b)b.click();return !!b;}],
+    renewal:['renovaciones',id=>{Orbit.renewalDirect.open({sourcePolicyId:id,polizaId:id,workflowType:'renewal_accepted',acceptedConfirmed:false},{confirmAcceptance:async()=>{throw Error('QA_READ_ONLY');}});return true;}],
+    endorsement:['polizas',id=>{Orbit.modules.cliente360.endoso(id);return true;}],
+    payment:['cobros',()=>{const c=(Orbit.store.all('cobros')||[]).find(x=>x.clienteId);if(c)Orbit.modules.cobros.detalle(c.id);return !!c;}]};
+  let measured=0,good=true;
+  for(const [name,[route,run]] of Object.entries(open)){
+    await close();await page.evaluate(r=>{location.hash='#/'+r;},route);await page.waitForTimeout(2500);
+    if(!await page.evaluate(run,at.policyId).catch(()=>false)){log('window '+name+' without-record');continue;}
+    await page.waitForSelector('.drawer-back.open>*',{timeout:20000});await page.waitForTimeout(900);
+    const seen=await page.evaluate(geometry),bad=seen.flatMap(w=>w.bad.map(x=>x.split('"')[0]));
+    measured+=seen.length;if(!seen.length||bad.length){good=false;log('window '+name+' '+(bad.join(' ')||'not-visible').replace(/[^\w .:-]+/g,'_').slice(0,120));}
+  }
+  await close();return good&&measured>=3;
+}
 async function inspect(page,probe,phase,log,scope=SCOPE){
   const out={},step=async(name,run)=>{try{out[name]=await run()===true;}catch(e){out[name]=false;log(name+' '+String(e.message||e).split('\n')[0].replace(/[^\w .:#-]+/g,'_').slice(0,140));}};
   const at=await page.evaluate(pick);
@@ -77,11 +102,13 @@ async function inspect(page,probe,phase,log,scope=SCOPE){
     await page.evaluate(id=>Orbit.modules.cobros.aplicarPago(id),at.receiptId);
     await page.waitForFunction(()=>/registros reales son solo lectura/.test(document.body.innerText),null,{timeout:10000});
     return await page.$('#cob-pay')===null;});
-  await step('receiptBreakdownHonest',()=>page.evaluate(()=>{
+  await step('receiptBreakdownHonest',()=>page.evaluate(async()=>{
     // A component that the source does not report must never read as zero.
     const c=(Orbit.store.all('cobros')||[]).find(x=>x.iva==null&&x.clienteId);if(!c)return true;
-    Orbit.modules.cobros.detalle(c.id);const text=document.body.textContent;document.querySelectorAll('.drawer-back').forEach(n=>n.remove());
-    return /No informado/.test(text);}));
+    // The detail opens once the server confirms the receipt, so wait for it.
+    Orbit.modules.cobros.detalle(c.id);let ok=false;
+    for(let i=0;i<60&&!ok;i++){ok=/No informado/.test(document.body.textContent);if(!ok)await new Promise(r=>setTimeout(r,250));}
+    document.querySelectorAll('.drawer-back').forEach(n=>n.remove());return ok;}));
   await step('policyDetailOpens',async()=>{
     await page.evaluate(id=>Orbit.modules.cliente360.verPoliza(id),at.policyId);
     await page.waitForSelector('[data-policy-fullpage="1"]',{timeout:30000});return true;});
@@ -99,7 +126,7 @@ async function inspect(page,probe,phase,log,scope=SCOPE){
     await page.waitForFunction(()=>/No hay cambios/.test(document.body.innerText),null,{timeout:10000});
     await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));
     return probe.stopped.length===from;});
-  if(scope===PREMIUM_SCOPE){
+  if(scope===PREMIUM_SCOPE||scope===WINDOWS_SCOPE){
     await step('premiumLayerLoaded',async()=>{
       await page.waitForFunction(()=>{const i=[...document.querySelectorAll('#sidebar .nav-ico img')];return i.length>3&&i.every(x=>x.complete&&x.naturalWidth>0);},null,{timeout:20000});
       return page.evaluate(()=>[...document.styleSheets].some(x=>/styles\/premium\.css/.test(x.href||'')));});
@@ -110,7 +137,7 @@ async function inspect(page,probe,phase,log,scope=SCOPE){
       const C=Orbit.claimsImport,p=C.parse('RAMO,POLIZA,RECLAMO,COBERTURA,FEC_SINIESTRO,DESCR_SINIESTRO,RESERVA\nAU,001,0009,Robo,14/03/2026,Robo de espejo, sin testigos,800'),m=C.mapColumns(p.headers).map;
       return p.headers[m.numero]==='RECLAMO'&&p.headers[m.fechaSiniestro]==='FEC_SINIESTRO'&&p.rows.length===1;}));
   }
-  if(scope===CORRECTION_SCOPE||scope===PREMIUM_SCOPE){
+  if(scope===CORRECTION_SCOPE||scope===PREMIUM_SCOPE||scope===WINDOWS_SCOPE){
     await step('appliedPaymentCorrectionForm',async()=>{
       assert.ok(at.paidReceiptId,'NO_PAID_RECEIPT');
       if(phase==='live')return form(page,id=>Orbit.modules.cobros.corregirPago(id),'#cob-fix [data-fix-reason]',at.paidReceiptId);
@@ -126,6 +153,16 @@ async function inspect(page,probe,phase,log,scope=SCOPE){
       const open=await page.evaluate(()=>['[data-installments]','[data-frequency]','[data-tax]','[data-net]'].every(k=>{const x=document.querySelector('#policy-v1199 '+k);return x&&!x.disabled&&!x.readOnly;}));
       await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));return open;});
     await step('taxByLineOfBusiness',()=>page.evaluate(()=>Orbit.primas.cfgPais('CO','Vida').iva===0&&Orbit.primas.cfgPais('CO','Autos').iva>0&&Orbit.primas.cfgPais('GT','Vida').iva>0));
+  }
+  if(scope===WINDOWS_SCOPE){
+    const size=page.viewportSize();await page.setViewportSize({width:1920,height:920});
+    await step('windowsFitScreen',()=>windowsFit(page,at,log));
+    await step('tabsComplete',async()=>{
+      for(const route of ['comisiones','finanzas']){
+        await page.evaluate(r=>{location.hash='#/'+r;},route);await page.waitForTimeout(2000);
+        if(await page.evaluate(()=>[...document.querySelectorAll('#host .tabs')].some(t=>t.scrollWidth>t.clientWidth+4)))return false;
+      }return true;});
+    if(size)await page.setViewportSize(size);
   }
   out.noScreenErrors=probe.errors.length===0;out.noWriteAttempted=probe.stopped.length===0;
   return out;
@@ -161,4 +198,4 @@ function reportOf(binding,phase,physicalKey,roles,scope=SCOPE){
     hostingVersion:binding.hostingVersion,sourceSha:binding.sourceSha,buildId:binding.buildId,origin:phase==='live'?LIVE:binding.previewUrl,
     physicalPhaseKey:physicalKey,externalCommunications:0,businessWrites:roles.reduce((n,r)=>n+r.businessWrites,0),backendChanges:0,roles};
 }
-module.exports={SCOPE,CORRECTION_SCOPE,PREMIUM_SCOPE,SCHEMA,CHECKS,CHECKS_BY_SCOPE,isRead,runRole,reportOf};
+module.exports={SCOPE,CORRECTION_SCOPE,PREMIUM_SCOPE,WINDOWS_SCOPE,SCHEMA,CHECKS,CHECKS_BY_SCOPE,isRead,runRole,reportOf};

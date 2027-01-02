@@ -1,5 +1,5 @@
 'use strict';
-const W=1200,H=744,CX=600,CY=350,PI=Math.PI,TAU=PI*2,D=PI/180;
+const W=1200,H=744,CX=600,CY=350,NARROW=.84,PI=Math.PI,TAU=PI*2,D=PI/180;
 const profiles={
  GI:{name:'Gravicentra Insurance',type:'Protección y riesgo',motion:'Protección convergente · tres planos estables y contrafase suave',labels:['Pólizas','Protección','Patrimonio','Vehículos','Riesgo','Siniestros','Alianzas','Pagos'],colors:['#C5162E','#4A525C','#1E2227'],dark:false,bg:['#fffdfa','#F5F4F0','#dfddd9'],ink:'#253039',rate:.145,orbit:[[435,53,-17,8,1,0],[355,43,9,8,-1,1.2],[255,32,-24,7,1,2.6]],sprite:'GI',symbol:'gi_invertido',center:'#1E2227'},
  FIN:{name:'Gravicentra Finanzas',type:'Vida financiera',motion:'Flujo multidimensional · eje cambiante, inclinación y luces independientes',labels:['Presupuesto','Movimientos','Metas','Cuentas','Financiación','Conciliación','Análisis','Deudas y créditos'],colors:['#FFB274','#D7A1FF','#F04D79'],dark:false,bg:['#fffaf7','#f4d4cf','#d9a18e'],ink:'#4A263D',rate:.24,orbit:[[424,49,-16,16,1,0],[350,56,24,21,-1,1.4],[262,32,-37,15,1,2.6]],sprite:'FIN',symbol:'fin_positivo',center:'#fff5eb'},
@@ -42,7 +42,7 @@ function point(p,r,t,a,delta=0){
  const ay=rad*Math.hypot(Math.cos(v.yaw)*Math.sin(v.roll),Math.cos(v.pitch)*Math.cos(v.roll)+Math.sin(v.pitch)*Math.sin(v.yaw)*Math.sin(v.roll));
  const maxY=[257,224,181][r]+10*Math.sin(t*p.rate*.36+r);
  const ys=Math.min(1,maxY/(ay*(1+rad/2400)));
- return {x:CX+rx*sc,y:CY+ry*sc*ys,z:zz,sc};
+ return {x:CX+rx*sc*NARROW,y:CY+ry*sc*ys,z:zz,sc};
 }
 function nodes(p,t){
  const n=p.labels.length;return [...Array(n)].map((_,i)=>{
