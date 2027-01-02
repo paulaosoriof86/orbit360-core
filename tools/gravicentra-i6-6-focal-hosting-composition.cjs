@@ -14,9 +14,13 @@ const schema = 'GI_I66_FOCAL_HOSTING_PACKAGE_V1';
 const product = 'orbit360-platform/';
 const members = [pkg.F.archive, pkg.F.digest, pkg.F.proof];
 const generated = ['__recovery__/build.json', 'core/pwa.js', 'index.html', 'product-runtime-config.js', 'sw.js'];
+// A file that LIVE does not serve yet has git's null object as its preimage.
+const ABSENT = '0'.repeat(40);
 const git = (cwd, args, options = {}) => execFileSync('git', args, {cwd, maxBuffer: 64*1024*1024, ...options});
 const oid = (repo, rev) => git(repo, ['rev-parse', '--verify', rev]).toString().trim();
 const read = (repo, rev, file) => git(repo, ['cat-file', 'blob', rev + ':' + file]);
+const servedBlob = (repo, tree, file) => git(repo, ['ls-tree', tree, '--', file]).length ? oid(repo, tree + ':' + file) : ABSENT;
+const outputFiles = p => p.baseline.files + p.pins.filter(row => row.before === ABSENT).length;
 const jsonAt = (repo, rev, file) => JSON.parse(read(repo, rev, file));
 const requestUrl = (kind, id) => 'https://cloudbuild.googleapis.com/v1/projects/' + C.projectId + '/locations/' + C.region + '/' + kind + '/' + id;
 
@@ -285,7 +289,7 @@ function planFromTransport(repo, head, transport) {
     const sourceBytes = read(repo, source, file);
     const sourceAfter = pkg.blob(sourceBytes);
     assert.equal(oid(repo, head + ':' + file), sourceAfter, 'FOCAL_CONCURRENT_OWNER_CHANGE');
-    const before=oid(repo,baselineTree+':'+file);
+    const before=servedBlob(repo,baselineTree,file);
     const projection=projections.get(file);
     if (!projection) {
       assert.equal(before,firstPreimages.get(file),'FOCAL_PREIMAGE_REQUIRES_APPROVED_RECOMPOSITION_'+file);
@@ -352,6 +356,34 @@ function rebind(relative, data, previous, next) {
   return Buffer.from(text);
 }
 
+// The served index and service worker are the source with the release identity,
+// tenant branding and install icons added. A release that changes their source
+// repeats that step; it must first reproduce the served bytes exactly.
+function generatedOwner(relative, source, buildId, served) {
+  const set = (text, pattern, value) => {assert.match(text,pattern,'FOCAL_GENERATED_PATTERN_'+relative);return text.replace(pattern,value);};
+  let text = source.toString('utf8');
+  if (relative === 'sw.js') {
+    text = set(text,/var CACHE = '[^']+';/,()=>"var CACHE = 'orbit360-"+buildId+"';");
+    for (const name of ['BUILD','CRITICAL_RELEASE']) text = set(text,new RegExp('var '+name+" = '[^']+';"),()=>'var '+name+" = '"+buildId+"';");
+    return Buffer.from(text);
+  }
+  assert.equal(relative,'index.html','FOCAL_GENERATED_OWNER_'+relative);
+  text = set(text,/<script\s+src=["']core\/public-tenant-branding\.js[^"']*["']\s*><\/script>/i,m=>'<script src="data/tenant-public-branding-snapshot.generated.js"></script>\n'+m);
+  for (const pattern of [/(<link rel="icon"[^>]*href=")([^"]+)("[^>]*>)/i,/(<link rel="apple-touch-icon"[^>]*href=")([^"]+)("[^>]*>)/i]) {
+    const icon = served.toString('utf8').match(pattern)?.[2];
+    assert.match(String(icon),/^\/assets\/tenant\/[a-z0-9_.\/-]+\.png\?brand=[a-f0-9]{12}$/i,'FOCAL_SERVED_TENANT_ICON');
+    text = set(text,pattern,(m,a,b,c)=>a+icon+c);
+  }
+  const bind = url => {
+    if (/^(?:https?:|data:|blob:|\/\/|#)/i.test(url) || !/.(?:js|css)(?:[?#]|$)/i.test(url)) return url;
+    assert.ok(!/orbitBuild=|#/.test(url),'FOCAL_SOURCE_ALREADY_BOUND');
+    return url+(url.includes('?')?'&':'?')+'orbitBuild='+encodeURIComponent(buildId);
+  };
+  text = text.replace(/(<script\b[^>]*\bsrc=["'])([^"']+)(["'])/gi,(m,a,u,z)=>a+bind(u)+z);
+  text = text.replace(/(<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["'])([^"']+)(["'])/gi,(m,a,u,z)=>a+bind(u)+z);
+  return Buffer.from(text);
+}
+
 function compose(repo, p, baseline, work) {
   assert.equal('sha256:' + baseline.manifestSha256, p.manifestDigest);
   assert.equal(baseline.marker.buildId, p.baseline.buildId);
@@ -368,19 +400,38 @@ function compose(repo, p, baseline, work) {
     let result = original;
     if (selected.has(relative)) {
       const pin = selected.get(relative);
-      assert.equal(pkg.blob(original),pin.before,'FOCAL_SERVED_PREIMAGE_' + relative);
+      assert.notEqual(pin.before,ABSENT,'FOCAL_SERVED_FILE_DECLARED_NEW_' + relative);
       const sourceBytes = read(repo,p.sourceSha,pin.path);
-      result = pin.projection ? projectedOwner(repo,pin.path,sourceBytes,original,pin.projection) : sourceBytes;
-      assert.equal(pkg.blob(result),pin.after); assert.equal(pkg.sha(result),pin.sha256);
+      if (generated.includes(relative)) {
+        assert.ok(!pin.projection && pkg.blob(sourceBytes) === pin.after && pkg.sha(sourceBytes) === pin.sha256);
+        const before = git(repo,['cat-file','blob',pin.before]);
+        assert.ok(generatedOwner(relative,before,p.baseline.buildId,original).equals(original),'FOCAL_SERVED_PREIMAGE_' + relative);
+        result = generatedOwner(relative,sourceBytes,target.buildId,original);
+      } else {
+        assert.equal(pkg.blob(original),pin.before,'FOCAL_SERVED_PREIMAGE_' + relative);
+        result = pin.projection ? projectedOwner(repo,pin.path,sourceBytes,original,pin.projection) : sourceBytes;
+        assert.equal(pkg.blob(result),pin.after); assert.equal(pkg.sha(result),pin.sha256);
+      }
     } else if (generated.includes(relative)) result = rebind(relative,original,p.baseline,target);
     const digest = pkg.sha(result);
     if (digest !== hash) changed.push(relative);
     const dest = path.join(site,relative);
     fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.writeFileSync(dest,result,{flag:'wx'});
-    rows.push(digest + '  ' + relative);
+    rows.push({digest,relative});
   }
-  assert.deepEqual(changed.sort(),[...selected.keys(),...generated].sort(),'FOCAL_OUTPUT_DIFF');
-  const output = Buffer.from(rows.join('\n') + '\n');
+  for (const [relative,pin] of selected) {
+    if (pin.before !== ABSENT) continue;
+    assert.ok(!pin.projection && !fs.existsSync(path.join(site,relative)),'FOCAL_NEW_FILE_PRESENT_' + relative);
+    const result = read(repo,p.sourceSha,pin.path);
+    assert.equal(pkg.blob(result),pin.after); assert.equal(pkg.sha(result),pin.sha256);
+    const dest = path.join(site,relative);
+    fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.writeFileSync(dest,result,{flag:'wx'});
+    rows.push({digest:pin.sha256,relative}); changed.push(relative);
+  }
+  if (rows.length !== baseline.manifest.length) rows.sort((a,b)=>a.relative < b.relative ? -1 : 1);
+  assert.equal(rows.length,outputFiles(p),'FOCAL_OUTPUT_FILES');
+  assert.deepEqual(changed.sort(),[...new Set([...selected.keys(),...generated])].sort(),'FOCAL_OUTPUT_DIFF');
+  const output = Buffer.from(rows.map(row=>row.digest + '  ' + row.relative).join('\n') + '\n');
   fs.writeFileSync(path.join(evidence,'site-manifest.sha256'),output);
   for (const file of ['firebase.json','.firebaserc']) fs.copyFileSync(path.join(baseline.dir,'bundle',file),path.join(bundle,file));
   const firebase = JSON.parse(fs.readFileSync(path.join(bundle,'firebase.json')));
@@ -458,12 +509,12 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   assert.deepEqual(proof.output,expected,'FOCAL_INDEPENDENT_COMPOSITION');
   const dir=path.join(out,'contents'); fs.mkdirSync(dir);
   preview.safeUnpack(path.join(out,pkg.F.archive),dir);
-  const recovered=preview.loadBundle(dir,{sourceSha:p.sourceSha});
+  const recovered=preview.loadBundle(dir,{sourceSha:p.sourceSha,files:outputFiles(p)});
   assert.equal(recovered.marker.buildId,proof.output.buildId);
   assert.equal(recovered.manifestSha256,proof.output.siteManifestSha256);
-  assert.deepEqual(proof.output.changed,[...p.pins.map(row=>row.path.slice(product.length)),...generated].sort());
-  for(const pin of p.pins) assert.equal(pkg.blob(fs.readFileSync(path.join(recovered.site,pin.path.slice(product.length)))),pin.after);
+  assert.deepEqual(proof.output.changed,[...new Set([...p.pins.map(row=>row.path.slice(product.length)),...generated])].sort());
+  for(const pin of p.pins.filter(row=>!generated.includes(row.path.slice(product.length)))) assert.equal(pkg.blob(fs.readFileSync(path.join(recovered.site,pin.path.slice(product.length)))),pin.after);
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }
 
-module.exports = {servedTree,earlierReceiptPins,deployedBackendPins,updatedBackendPins,independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};
+module.exports = {ABSENT,outputFiles,generatedOwner,servedTree,earlierReceiptPins,deployedBackendPins,updatedBackendPins,independentSuccessor,dispositionPath,checkDisposition,sourceReceiptPins,projectedOwner,schema,members,generated,plan,checkPlan,prefix,unpackBaseline,rebind,compose,worker,verifyLog,verifyContent};

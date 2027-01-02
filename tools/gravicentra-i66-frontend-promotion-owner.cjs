@@ -935,12 +935,15 @@ const screenBatchUnit = ['I6_6_CANONICAL_FUTURE_PENDING_BALANCE_PROOF_20261124',
   'I6_6_DOCUMENTED_HISTORICAL_PAYMENT_SCOPE_20261125','I6_6_ORDEN_Y_DESGLOSE_DE_RECIBOS_20261126','I6_6_CLIENT_EDIT_STORED_VALUES_20270101'];
 // Corrections over applied payments, plans, tax by line, claims and endorsements.
 const correctionUnit = ['I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101'];
+// Premium visual layer and the insurer claims report importer.
+const premiumUnit = ['I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102'];
 const screenBatch = require('./gravicentra-i66-screen-batch-role-qa.cjs');
 
 function focalUnitScope(changes) {
   if (changes?.length === 1 && changes[0] === insurerEditorUnit[0]) return insurerEditorScope;
   if (Array.isArray(changes) && JSON.stringify([...changes].sort()) === JSON.stringify([...screenBatchUnit].sort())) return screenBatch.SCOPE;
   if (changes?.length === 1 && changes[0] === correctionUnit[0]) return screenBatch.CORRECTION_SCOPE;
+  if (changes?.length === 1 && changes[0] === premiumUnit[0]) return screenBatch.PREMIUM_SCOPE;
   assert.deepEqual(changes, comparisonUnit, 'FOCAL_UNSUPPORTED_PRODUCT_SCOPE');
   return comparisonScope;
 }
@@ -1005,7 +1008,7 @@ function focalTarget(plan,proof,previewBuildId,compositionBlob) {
     manifestBlob:p.request.manifestBlob,compositionBlob,compositionTree:p.compositionTree,
     focalHosting:{schema:p.request.schema,generation:p.requestVersion,requestDigest:p.requestDigest,compositionTree:p.compositionTree},
     buildId,buildRunId:plan.packageBuildId,artifactId:a.uri+'#'+a.generation,artifactDigest:'sha256:'+a.sha256,
-    previewChannel:plan.channel,previewUrl:proof.origin,hostingVersion:proof.hostingVersion,files:p.baseline.files};
+    previewChannel:plan.channel,previewUrl:proof.origin,hostingVersion:proof.hostingVersion,files:focalComposition.outputFiles(p)};
   require('./gravicentra-i66-frontend-promotion-transaction.cjs').releaseBinding(target);
   return target;
 }
@@ -1529,6 +1532,6 @@ if(require.main===module){
     receipt:result.receipt||result.receiptBlob||null})),()=>{});
   execution.catch(e=>{console.error('I66_FRONTEND_PROMOTION_HOLD '+String(e.message).split('\n')[0].slice(0,150)+(transportCode(e)?' TRANSPORT_CODE='+transportCode(e):''));process.exitCode=1;});
 }
-module.exports={screenBatchUnit,correctionUnit,focalUnitScope,priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
+module.exports={screenBatchUnit,correctionUnit,premiumUnit,focalUnitScope,priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
   validateFinancialAuthority,resolveFinancialQa,validateFinancialReport,validateFinancialPhasePair,compositeFinancialBinding,
   validateCompositeFinancialParent,dispatchReleaseAction,transportCode,runReleaseChild,commitWithReadback};
