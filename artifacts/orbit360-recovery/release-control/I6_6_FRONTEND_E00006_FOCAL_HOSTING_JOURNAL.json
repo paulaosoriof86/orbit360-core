@@ -1,5 +1,5 @@
 {
-  "phase": "PROMOTING",
+  "phase": "VERIFIED",
   "key": "f600a773051e912163b27614cdb87cd108733db8fc998138f32e9c3b86302d9c",
   "generation": 6,
   "request": {
@@ -78,5 +78,14 @@
       "sha256": "8e07c36dd0021aaaea0faa4fccc02156df85fd949fd64bbd08d719aa7d83258d",
       "bytes": 2368
     }
+  },
+  "physical": {
+    "firebase": 224,
+    "custom": 224,
+    "sourceSha": "187b4bdce7963af52042e2f149b96a14dcf6b881",
+    "buildId": "gi-i66-187b4bdce796-5a96b177142e",
+    "artifactDigest": "sha256:609dd50af8e4489cd25b04aef2881f424f5b424a4582c40395dbf5ba1f2b4973",
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/2553fe2b86c16b34",
+    "manifestDigest": "sha256:d0e10c3aaf0a58635baaa28fa192206d8412987d2ea92b9b079dfb50928b8330"
   }
 }
