@@ -57,11 +57,11 @@ Orbit.modules.marketing = (function () {
     let cuerpo;
     if (!datos) cuerpo = error ? `<section class="card mkc-vacio"><h2>No se pudo abrir el calendario</h2><p>${esc(error)}</p><button class="btn primary" data-recargar>Intentar de nuevo</button></section>` : `<section class="card mkc-vacio" aria-busy="true"><p>Abriendo el calendario…</p></section>`;
     else if (!datos.piezas.length) cuerpo = `<section class="card mkc-vacio"><h2>Trae tu calendario</h2><p>Descarga tu hoja como Excel y súbela aquí. Verás qué entra antes de guardar nada.</p>${puede.editar ? '<button class="btn primary" data-importar>Importar calendario</button>' : ''}</section>`;
-    else cuerpo = (error ? `<p class="mkc-error" role="alert">${esc(error)}</p>` : '') + (vista === 'mes' ? vistaMes(delMes) : vista === 'aprobar' ? vistaAprobar(cola, puede) : vistaLista(l, comprobar));
+    else cuerpo = (error ? `<p class="mkc-error" role="alert">${esc(error)}</p>` : '') + (vista === 'mes' ? vistaMes(delMes) : vista === 'aprobar' ? vistaAprobar(cola, puede) : vista === 'piloto' ? vistaPiloto(puede) : vistaLista(l, comprobar));
     host.innerHTML = `<div class="page mkc">
       <header class="mkc-cab"><div><h1>Marketing</h1><p>${datos && datos.piezas.length ? resumen(delMes, cola, comprobar) : 'Calendario, aprobación y salida de cada pieza'}</p></div>
       ${datos && puede.editar ? '<div class="mkc-acc"><button class="btn ghost" data-importar>Importar</button><button class="btn primary" data-nueva>Nueva pieza</button></div>' : ''}
-      <nav role="tablist" aria-label="Vistas de marketing">${tab('mes', 'Calendario')}${tab('aprobar', 'Por aprobar', cola.length)}${tab('lista', 'Todas')}</nav></header>${cuerpo}</div>`;
+      <nav role="tablist" aria-label="Vistas de marketing">${tab('mes', 'Calendario')}${tab('aprobar', 'Por aprobar', cola.length)}${tab('piloto', 'Piloto', urgentes().length)}${tab('lista', 'Todas')}</nav></header>${cuerpo}</div>`;
     enlazar();
   }
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
@@ -72,7 +72,7 @@ Orbit.modules.marketing = (function () {
     if (comp.length) out.push(comp.length + ' por comprobar');
     return out.join(' · ');
   }
-  function navMes() { return `<div class="mkc-nav"><button class="btn ghost" data-mes="-1" aria-label="Mes anterior">‹</button><h2>${nombreMes(mes)}</h2><button class="btn ghost" data-mes="1" aria-label="Mes siguiente">›</button></div>`; }
+  function navMes() { return `<div class="mkc-nav"><button class="btn ghost" data-mes="-1" aria-label="Mes anterior">‹</button><h2>${nombreMes(mes)}</h2><button class="btn ghost" data-mes="1" aria-label="Mes siguiente">›</button>${datos && datos.puede.editar && preparable(mes) ? `<button class="btn ghost mkc-prep" data-preparar="${mes}">Preparar ${MESES[+mes.slice(5) - 1]}</button>` : ''}</div>`; }
   const mini = p => { const u = (p.medios || [])[0] || ''; return esImagen(u) ? `<img ${fuente(u, true)} alt="" loading="lazy">` : esVideo(u) ? `<video src="${esc(u)}#t=0.8" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>` : ''; };
   const ficha = p => `<button class="mkc-p ${EST[p.estado][1]}" data-p="${p.id}">${mini(p)}<span>${esc(p.hora || '')} ${esc(CORTO[p.canal] || p.canal)} ${p.pais}</span>${esc(p.titulo)}<i>${EST[p.estado][0]}</i></button>`;
   function vistaMes(l) {
@@ -116,12 +116,64 @@ Orbit.modules.marketing = (function () {
     return `<section class="card mkc-lista"><div class="mkc-fil"><label>Estado <select class="o-sel" data-filtro><option value="">Todos (${l.length})</option>${orden.map(e => `<option value="${e}"${filtro === e ? ' selected' : ''}>${EST[e][0]} (${l.filter(p => p.estado === e).length})</option>`).join('')}</select></label>${comprobar.length ? `<p>${plural(comprobar.length, 'pieza ya debió salir y falta su enlace', 'piezas ya debieron salir y falta su enlace')}.</p>` : ''}</div>
       <table><thead><tr><th>Fecha</th><th>Pieza</th><th>Canal</th><th>Estado</th></tr></thead><tbody>${v.map(p => `<tr><td>${p.fecha ? `${p.fecha.slice(8)}/${p.fecha.slice(5, 7)}/${p.fecha.slice(0, 4)}<small>${esc(p.hora)}</small>` : 'Sin fecha'}</td><td><button data-p="${p.id}">${esc(p.titulo)}</button><small>${esc(p.codigo)}</small></td><td>${esc(p.canal)}<small>${PAIS[p.pais]}</small></td><td>${chip(p.estado)}</td></tr>`).join('')}</tbody></table>${v.length ? '' : '<p class="mkc-nota">No hay piezas con ese estado.</p>'}</section>`;
   }
+  /* ---- piloto: qué falta, qué sigue y qué funcionó. Propone; nada sale sin aprobación. ---- */
+  const preparable = m => m >= hoy().slice(0, 7) && m <= new Date(Date.parse(hoy()) + 190 * 864e5).toISOString().slice(0, 7);
+  const delPais = x => !pais() || (x.piezaId ? (buscar(x.piezaId) || {}).pais === pais() : true);
+  const avisos = () => ((datos && datos.avisos) || []).filter(delPais), urgentes = () => avisos().filter(a => a.nivel === 1);
+  const NIVEL = { 1: ['Primero', 'r'], 2: ['Esta semana', 'a'], 3: ['Cuando puedas', 'g'] };
+  function vistaPiloto(puede) {
+    const a = avisos(), ap = datos.aprendido || {}, rit = datos.ritmo || { filas: [] }, filas = rit.filas.filter(f => !pais() || f.pais === pais());
+    const grupo = n => { const l = a.filter(x => x.nivel === n); return l.length ? `<h3>${chipN(n)} ${plural(l.length, 'pendiente', 'pendientes')}</h3><ul>${l.slice(0, 12).map(x => { const p = buscar(x.piezaId); return `<li><button ${x.mes ? `data-preparar="${x.mes}"` : `data-p="${x.piezaId}"`}><b>${esc(p ? p.titulo : nombreMes(x.mes))}</b><span>${p ? `${esc(CORTO[p.canal] || p.canal)} ${p.pais} · ` : ''}${esc(x.texto)}</span></button></li>`; }).join('')}</ul>${l.length > 12 ? `<p class="mkc-nota">Y ${l.length - 12} más.</p>` : ''}` : ''; };
+    const barras = (t, l, f) => l && l.length ? `<h3>${t}</h3><table class="mkc-bar"><thead><tr><th>${t.slice(4).replace(/^./, x => x.toUpperCase())}</th><th>Alcance</th><th>Interacciones</th><th>Contactos</th></tr></thead><tbody>${l.slice(0, 6).map(x => `<tr><th scope="row">${esc(f ? f(x.nombre) : x.nombre)}<small>${x.piezas} piezas</small></th><td><meter min="0" max="${Math.max(1, ...l.map(y => y.alcance))}" value="${x.alcance}"></meter>${x.alcance}</td><td>${x.interacciones}</td><td>${x.contactos}</td></tr>`).join('')}</tbody></table>` : '';
+    const mejores = (ap.mejores || []).map(buscar).filter(p => p && (!pais() || p.pais === pais()));
+    return `<div class="mkc-pil"><section class="card"><header><h2>Qué necesita tu atención</h2>${datos.envio && datos.envio.activo && puede.editar ? '<button class="btn ghost" data-sinc>Consultar Buffer</button>' : ''}</header>${a.length ? [1, 2, 3].map(grupo).join('') : '<p class="mkc-nota">Todo está al día.</p>'}</section>
+      <section class="card"><header><h2>Ritmo de publicación</h2>${puede.aprobar ? '<button class="btn ghost" data-ritmo>Cambiar</button>' : ''}</header>${filas.length ? `<ul class="mkc-rit">${filas.map(f => `<li><b>${esc(f.canal)} <small>${PAIS[f.pais]}</small></b><span class="mkc-sd" aria-label="${f.dias.map(d => DIAS[d - 1]).join(', ')}">${DIAS.map((d, i) => `<i${f.dias.includes(i + 1) ? ' class="si"' : ''} aria-hidden="true">${d[0].toUpperCase()}</i>`).join('')}</span><time>${esc(f.hora)}</time></li>`).join('')}</ul><p class="mkc-nota">${rit.fijo ? 'Ritmo fijado por Dirección.' : 'Aprendido de tu calendario. Puedes fijarlo.'}</p>` : '<p class="mkc-nota">Todavía no hay suficientes salidas para aprender tu ritmo.</p>'}</section>
+      <section class="card ancho"><header><h2>Qué está funcionando</h2></header>${ap.medidas ? `<div class="mkc-num"><div><b>${ap.medidas}</b><span>piezas medidas de ${ap.publicadas}</span></div><div><b>${ap.alcance.toLocaleString('es')}</b><span>alcance</span></div><div><b>${ap.interacciones.toLocaleString('es')}</b><span>interacciones</span></div><div><b>${ap.contactos.toLocaleString('es')}</b><span>contactos</span></div></div>${ap.canales.length + ap.pilares.length ? '<p class="mkc-nota">Promedio por pieza. Un grupo aparece desde su tercera pieza medida.</p>' : ''}${barras('Por canal', ap.canales)}${barras('Por tema', ap.pilares)}${barras('Por día', ap.dias, d => DIAS[d - 1])}${mejores.length ? `<h3>Las que mejor respondieron</h3><ul>${mejores.map(p => `<li><button data-p="${p.id}"><b>${esc(p.titulo)}</b><span>${esc(CORTO[p.canal] || p.canal)} ${p.pais} · ${esc(fechaLarga(p))}</span></button></li>`).join('')}</ul>` : ''}` : `<p class="mkc-nota">Abre una pieza publicada y anota su alcance, sus interacciones y sus contactos. Con eso el plan elige mejor qué repetir.</p>`}</section></div>`;
+  }
+  const chipN = n => `<span class="mkc-est ${NIVEL[n][1]}">${NIVEL[n][0]}</span>`;
+  async function preparar(m) {
+    const d = ventana('Preparar ' + nombreMes(m), '<div class="mkc-imp"><p aria-busy="true">Revisando tu calendario…</p></div><footer></footer>'), caja = d.querySelector('.mkc-imp'), pie = d.querySelector('footer'); let plan;
+    try { plan = (await pedir('preparar_mes', { mes: m })).plan; } catch (e) { caja.innerHTML = `<p class="mkc-msj" role="alert">${esc(mensaje(e))}</p>`; return; }
+    const prop = plan.propuestas.filter(x => !pais() || x.pais === pais()), hue = plan.huecos.filter(x => !pais() || x.pais === pais()), dd = f => `${DIAS[diaSem(f)].slice(0, 3)} ${+f.slice(8)}`;
+    caja.innerHTML = !prop.length && !hue.length ? `<section class="mkc-vacio"><h2>${nombreMes(m)} está completo</h2><p>${(datos.ritmo || { filas: [] }).filas.length ? 'No queda ningún día sin pieza según tu ritmo.' : 'Primero fija tu ritmo de publicación en Piloto.'}</p></section>` :
+      `${prop.length ? `<h2>${plural(prop.length, 'pieza propuesta', 'piezas propuestas')}</h2><p>Lo que dejes marcado entra al calendario y espera aprobación. Nada se publica.</p><ul class="mkc-plan">${prop.map((x, i) => { const p = buscar(x.piezaId) || {}; return `<li><label><input type="checkbox" data-i="${i}" checked><span class="mkc-mini">${mini(p) || '<em>Sin imagen</em>'}</span><span><b>${esc(x.titulo)}</b><small>${dd(x.fecha)}, ${esc(x.hora)} · ${esc(x.canal)} ${x.pais}</small><small>${esc(x.razon)}</small></span>${x.tipo === 'reserva' ? '<span class="mkc-est g">Reserva</span>' : '<span class="mkc-est i">Se repite</span>'}</label></li>`; }).join('')}</ul>` : ''}
+      ${hue.length ? `<h2>${plural(hue.length, 'día necesita', 'días necesitan')} una pieza nueva</h2><p>No hay nada listo para estos días. Gravicentra no inventa el texto.</p><ul class="mkc-hue">${hue.map((x, i) => `<li><span><b>${dd(x.fecha)}, ${esc(x.hora)}</b><small>${esc(x.canal)} ${x.pais}${x.pilar ? ' · ' + esc(x.pilar) : ''}</small></span>${datos.puede.editar ? `<button class="btn ghost" data-h="${i}">Escribir</button>` : ''}</li>`).join('')}</ul>` : ''}<p class="mkc-msj" role="alert"></p>`;
+    poblar(caja);
+    caja.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => { const x = hue[+b.dataset.h]; d.cerrarYa(); abrir(null, '', { codigo: x.codigo.replace('AUTO', 'MK'), pais: x.pais, fecha: x.fecha, hora: x.hora, canal: x.canal, pilar: x.pilar }); }));
+    if (!prop.length) return;
+    pie.innerHTML = '<button class="btn primary" data-ok></button>'; const ok = pie.firstChild, marcadas = () => [...caja.querySelectorAll('[data-i]:checked')].map(c => prop[+c.dataset.i]), contar = () => { const n = marcadas().length; ok.textContent = n ? 'Añadir ' + plural(n, 'pieza', 'piezas') : 'Elige al menos una'; ok.disabled = !n; };
+    caja.addEventListener('change', contar); contar();
+    ok.addEventListener('click', async () => {
+      ok.disabled = true; caja.querySelector('.mkc-msj').textContent = '';
+      try { const l = (await pedir('preparar_mes', { mes: m, confirmar: true, elegidas: marcadas().map(x => ({ clave: x.clave, fecha: x.fecha, piezaId: x.piezaId })) })).guardadas; d.cerrarYa(); mes = m; vista = 'aprobar'; aviso(plural(l.length, 'pieza añadida', 'piezas añadidas') + '. Esperan aprobación.'); await cargar(true); }
+      catch (e) { caja.querySelector('.mkc-msj').textContent = mensaje(e); contar(); }
+    });
+  }
+  function editarRitmo() {
+    const act = new Map((datos.ritmo ? datos.ritmo.filas : []).map(f => [f.pais + '|' + f.canal, f]));
+    const d = ventana('Ritmo de publicación', `<div class="mkc-imp"><p>Marca los días en que quieres publicar en cada canal. El piloto busca una pieza para cada uno.</p>${datos.paises.map(k => `<section><h2>${PAIS[k]}</h2><ul class="mkc-rit ed">${CANALES.map(c => { const f = act.get(k + '|' + c) || { dias: [], hora: '10:00' }; return `<li data-r="${k}|${c}"><b>${c}</b><span class="mkc-sd" role="group" aria-label="Días de ${c}">${DIAS.map((x, i) => `<label><input type="checkbox" value="${i + 1}" aria-label="${x}"${f.dias.includes(i + 1) ? ' checked' : ''}><i>${x[0].toUpperCase()}</i></label>`).join('')}</span><input class="o-sel" type="time" aria-label="Hora de ${c}" value="${esc(f.hora)}"></li>`; }).join('')}</ul></section>`).join('')}<p class="mkc-msj" role="alert"></p></div><footer><button class="btn primary" data-ok>Guardar ritmo</button></footer>`);
+    d.querySelector('[data-ok]').addEventListener('click', async e => {
+      const filas = [...d.querySelectorAll('[data-r]')].map(l => { const [p, canal] = l.dataset.r.split('|'); return { pais: p, canal, dias: [...l.querySelectorAll('[type=checkbox]:checked')].map(c => +c.value), hora: l.querySelector('[type=time]').value }; }).filter(f => f.dias.length);
+      e.target.disabled = true; try { await pedir('guardar_ritmo', { filas }); d.cerrarYa(); aviso('Ritmo guardado.'); await cargar(true); } catch (x) { e.target.disabled = false; d.querySelector('.mkc-msj').textContent = mensaje(x); }
+    });
+  }
+  async function consultarBuffer(b) {
+    b.disabled = true; b.textContent = 'Consultando…';
+    try { const r = await pedir('sincronizar'); aviso(r.bloqueos.length ? r.bloqueos.join(' ') : r.piezas.length ? plural(r.piezas.length, 'pieza actualizada', 'piezas actualizadas') + '.' : 'Sin novedades.'); await cargar(true); } catch (e) { aviso(mensaje(e)); b.disabled = false; b.textContent = 'Consultar Buffer'; }
+  }
+  // Devuelve la pieza ya medida, o null si se cerró sin anotar.
+  function anotar(d, p) {
+    const r = p.resultados || {}, campo = (k, t) => `<label>${t}<input class="o-sel" type="number" inputmode="numeric" min="0" step="1" name="${k}" value="${r[k] == null ? '' : r[k]}"></label>`;
+    return new Promise(listo => { const x = document.createElement('div'); x.className = 'mkc-conf mkc-med'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', 'Resultados de la pieza'); x.innerHTML = `${campo('alcance', 'Personas alcanzadas')}${campo('interacciones', 'Interacciones')}${campo('contactos', 'Contactos recibidos')}<p class="mkc-msj" role="alert"></p><button class="btn primary" data-s>Guardar</button><button class="btn ghost" data-n>Volver</button>`; d.appendChild(x); const f = v => { x.remove(); listo(v); };
+      x.querySelector('[data-n]').onclick = () => f(null); x.querySelector('[data-s]').onclick = async e => { const o = {}; x.querySelectorAll('input').forEach(i => { if (i.value !== '') o[i.name] = Number(i.value); }); e.target.disabled = true; try { f((await pedir('medir', { id: p.id, version: p.version, resultados: o })).pieza); } catch (z) { e.target.disabled = false; x.querySelector('.mkc-msj').textContent = mensaje(z); } }; x.querySelector('input').focus(); });
+  }
   function enlazar() {
     const on = (s, f) => host.querySelectorAll(s).forEach(b => b.addEventListener('click', () => f(b)));
-    on('[data-v]', b => { vista = b.dataset.v; filtro = ''; pintar(); host.querySelector(`[data-v="${vista}"]`).focus(); });
+    on('[data-v]', b => { vista = b.dataset.v; filtro = ''; if (vista === 'piloto' && datos && datos.viejo) cargar(true); pintar(); host.querySelector(`[data-v="${vista}"]`).focus(); });
     on('[data-mes]', b => { mes = correr(+b.dataset.mes); pintar(); host.querySelector(`[data-mes="${b.dataset.mes}"]`).focus(); });
     on('[data-ver]', b => { vista = 'lista'; filtro = b.dataset.ver; pintar(); });
     on('[data-recargar]', () => { error = ''; cargar(true); pintar(); });
+    on('[data-preparar]', b => preparar(b.dataset.preparar)); on('[data-ritmo]', () => editarRitmo()); on('[data-sinc]', b => consultarBuffer(b));
     on('[data-importar]', () => importar());
     on('[data-nueva]', () => abrir(null));
     ampliar(host); poblar(host);
@@ -129,14 +181,15 @@ Orbit.modules.marketing = (function () {
     on('[data-decidir]', b => decidir(b.dataset.id, b.dataset.decidir, b));
     const f = host.querySelector('[data-filtro]'); if (f) f.addEventListener('change', () => { filtro = f.value; pintar(); host.querySelector('[data-filtro]').focus(); });
   }
-  function poner(p) { if (!datos) return; const i = datos.piezas.findIndex(x => x.id === p.id); if (i < 0) datos.piezas.push(p); else datos.piezas[i] = p; pintar(); }
+  function poner(p) { if (!datos) return; const i = datos.piezas.findIndex(x => x.id === p.id); if (i < 0) datos.piezas.push(p); else datos.piezas[i] = p; datos.viejo = true; datos.avisos = (datos.avisos || []).filter(a => a.piezaId !== p.id); pintar(); }
   const buscar = id => datos && datos.piezas.find(p => p.id === id);
 
+  const dichoEnvio = r => !r.envio ? '' : r.envio.enviado ? 'Aprobada y programada en Buffer.' : 'Aprobada, pero no se programó. ' + r.envio.bloqueos.join(' ');
   async function decidir(id, decision, boton) {
     const p = buscar(id); if (!p) return null; let motivo = '';
     if (decision === 'rechazar') { motivo = await U.prompt('¿Qué debe cambiar?', { title: 'Pedir cambios', ok: 'Enviar' }); if (motivo == null) return null; if (!motivo.trim()) { aviso('Escribe qué debe cambiar.'); return null; } }
     if (boton) boton.disabled = true;
-    try { const r = await pedir('decidir', { id, decision, version: p.version, motivo }); poner(r.pieza); aviso({ aprobar: 'Pieza aprobada.', rechazar: 'Cambios pedidos.', retirar: 'La aprobación se retiró.' }[decision]); return r.pieza; }
+    try { const r = await pedir('decidir', { id, decision, version: p.version, motivo }); poner(r.pieza); aviso({ aprobar: dichoEnvio(r) || 'Pieza aprobada.', rechazar: 'Cambios pedidos.', retirar: 'La aprobación se retiró.' }[decision]); return r.pieza; }
     catch (e) { aviso(mensaje(e)); if (boton) boton.disabled = false; return null; }
   }
 
@@ -152,13 +205,13 @@ Orbit.modules.marketing = (function () {
   // Los diálogos de la plataforma van en el body; dentro de la ventana quedarían tapados.
   const confirmar = (d, t, ok) => new Promise(r => { const x = document.createElement('div'); x.className = 'mkc-conf'; x.setAttribute('role', 'alertdialog'); x.innerHTML = `<p>${esc(t)}</p><button class="btn primary" data-s>${esc(ok)}</button><button class="btn ghost" data-n>Volver</button>`; d.appendChild(x); const f = v => { x.remove(); r(v); }; x.querySelector('[data-s]').onclick = () => f(true); x.querySelector('[data-n]').onclick = () => f(false); x.querySelector('[data-n]').focus(); });
 
-  function abrir(id, dicho) {
-    const puede = datos.puede, nueva = !id, p = nueva ? { codigo: '', pais: pais() || (datos.paises[0] || 'GT'), fecha: (mes > hoy().slice(0, 7) ? mes + '-01' : hoy()), hora: '10:00', canal: 'Facebook', formato: '', titulo: '', copy: '', cta: '', hashtags: '', medios: [], textoAlternativo: '', porQueAhora: '', nota: '', estado: 'borrador', version: 0 } : buscar(id);
+  function abrir(id, dicho, previa) {
+    const puede = datos.puede, nueva = !id, p = nueva ? { codigo: '', pais: pais() || (datos.paises[0] || 'GT'), fecha: (mes > hoy().slice(0, 7) ? mes + '-01' : hoy()), hora: '10:00', canal: 'Facebook', formato: '', titulo: '', copy: '', cta: '', hashtags: '', medios: [], textoAlternativo: '', porQueAhora: '', nota: '', estado: 'borrador', version: 0 } : buscar(id); if (previa) Object.assign(p, previa);
     if (!p) return;
     const fija = !nueva && FUERA.includes(p.estado), edita = puede.editar && !fija;
     const dis = edita ? '' : ' disabled', c = (k, t, attrs) => `<label>${t}<input class="o-sel" name="${k}" value="${esc(p[k])}" ${attrs || ''}${dis}></label>`, a = (k, t, n) => `<label class="ancho">${t}<textarea class="o-sel" name="${k}" rows="${n}"${k === 'nota' && puede.editar ? '' : dis}>${esc(p[k])}</textarea></label>`, s = (k, t, o) => `<label>${t}<select class="o-sel" name="${k}"${dis}>${o.map(([v, x]) => `<option value="${esc(v)}"${p[k] === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
     const propias = (p.medios || []).filter(propia), verMedios = (p.medios || []).map(u => propia(u) ? 'imagen-' + (propias.indexOf(u) + 1) : u).join(' ');
-    const historia = [p.pruebaRequerida && !fija && 'Antes de salir: ' + p.pruebaRequerida, p.proveedor && p.proveedorRef && `${p.proveedor}, referencia ${p.proveedorRef}`, p.aprobacion && p.aprobacion.motivo && `Cambios pedidos: ${p.aprobacion.motivo}`, p.resultadoEnvio].filter(Boolean);
+    const historia = [p.pruebaRequerida && !fija && 'Antes de salir: ' + p.pruebaRequerida, p.proveedor && p.proveedorRef && `${p.proveedor}, referencia ${p.proveedorRef}`, p.aprobacion && p.aprobacion.motivo && `Cambios pedidos: ${p.aprobacion.motivo}`, p.resultadoEnvio, p.repiteDe && 'Repite la pieza ' + p.repiteDe + '.', p.resultados && 'Resultados: ' + [['alcance', 'de alcance'], ['interacciones', 'interacciones'], ['contactos', 'contactos']].filter(([k]) => p.resultados[k] != null).map(([k, t]) => p.resultados[k].toLocaleString('es') + ' ' + t).join(', ') + '.'].filter(Boolean);
     const acc = [];
     if (puede.editar) acc.push(`<button class="btn ${puede.aprobar && p.estado === 'por_aprobar' ? 'ghost' : 'primary'}" data-a="guardar">Guardar</button>`);
     if (!nueva && puede.editar && ['borrador', 'rechazada', 'reserva', 'diferida'].includes(p.estado)) acc.push('<button class="btn ghost" data-a="pedir">Pasar a aprobación</button>');
@@ -167,13 +220,14 @@ Orbit.modules.marketing = (function () {
     if (puede.aprobar && ['programada', 'por_verificar', 'enviando'].includes(p.estado)) acc.push('<button class="btn ghost" data-a="salio">Ya salió</button><button class="btn ghost" data-a="nosalio">No salió</button>');
     if (!nueva && edita && Orbit.marketingMontaje && p.canal !== 'Email') acc.push('<button class="btn ghost" data-a="imagen">Montar imagen</button>');
     if (propias.length) acc.push('<button class="btn ghost" data-a="bajar">Descargar imagen</button>');
+    if (p.estado === 'publicada' && puede.editar) acc.push(`<button class="btn ${p.resultados ? 'ghost' : 'primary'}" data-a="medir">${p.resultados ? 'Cambiar resultados' : 'Anotar resultados'}</button>`);
     if (p.url) acc.push(`<a class="btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Ver publicación</a>`);
     let d; const leer = () => { const o = {}; d.querySelectorAll('[name]').forEach(e => { if (!e.disabled) o[e.name] = e.name === 'medios' ? e.value.split(/\s+/).filter(Boolean).map(v => propias[+(/^imagen-(\d+)$/.exec(v) || [])[1] - 1] || v) : e.value.trim(); }); return o; };
     let inicial = ''; const sucia = () => JSON.stringify(leer()) !== inicial;
     d = ventana(nueva ? 'Nueva pieza' : p.titulo, `<div class="mkc-det"><aside>${muestra(p)}</aside><form novalidate>
       <div class="mkc-linea">${chip(p.estado)}<b>${esc(fechaLarga(p))}</b>${p.codigo ? `<small>${esc(p.codigo)}</small>` : ''}</div>
       ${fija ? `<p class="mkc-por">${p.estado === 'publicada' ? 'Ya está publicada.' : 'Está programada fuera de Gravicentra. Para cambiarla, retírala primero en ' + esc(p.proveedor || 'esa herramienta') + '.'}</p>` : ''}${historia.map(h => `<p class="mkc-por">${esc(h)}</p>`).join('')}
-      <div class="mkc-f">${nueva ? c('codigo', 'Código', 'placeholder="MES-PAIS-01" required') : ''}${s('pais', 'País', datos.paises.map(x => [x, PAIS[x]]))}${c('fecha', 'Fecha', 'type="date"')}${c('hora', 'Hora local', 'type="time"')}${s('canal', 'Canal', CANALES.map(x => [x, x]))}${c('formato', 'Formato')}
+      <div class="mkc-f">${nueva ? c('codigo', 'Código', 'placeholder="MES-PAIS-01" required') : ''}${s('pais', 'País', datos.paises.map(x => [x, PAIS[x]]))}${c('fecha', 'Fecha', 'type="date"')}${c('hora', 'Hora local', 'type="time"')}${s('canal', 'Canal', CANALES.map(x => [x, x]))}${c('formato', 'Formato')}${c('pilar', 'Tema')}
       <label class="ancho">Título<input class="o-sel" name="titulo" value="${esc(p.titulo)}"${dis}></label>${a('copy', 'Texto', 13)}<label class="ancho">Llamado a la acción<input class="o-sel" name="cta" value="${esc(p.cta)}"${dis}></label><label class="ancho">Hashtags<input class="o-sel" name="hashtags" value="${esc(p.hashtags)}"${dis}></label><label class="ancho">${propias.length ? 'Imágenes y videos (borra «imagen-1» para quitarla)' : 'Enlaces de la imagen o el video'}<input class="o-sel" name="medios" value="${esc(verMedios)}"${dis}></label>${a('textoAlternativo', 'Descripción de la imagen para quien no la ve', 2)}${a('porQueAhora', 'Por qué ahora', 2)}${a('nota', 'Nota interna', 4)}</div>
       <p class="mkc-msj" role="alert"></p></form></div><footer>${acc.join('')}</footer>`, async () => !sucia() || confirmar(d, 'Hay cambios sin guardar.', 'Cerrar sin guardar'));
     inicial = JSON.stringify(leer()); ampliar(d); poblar(d);
@@ -184,6 +238,7 @@ Orbit.modules.marketing = (function () {
     d.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', async () => {
       const k = b.dataset.a; msj('');
       if (k !== 'guardar' && sucia()) return msj('Guarda los cambios antes de seguir.');
+      if (k === 'medir') { const q = await anotar(d, p); return q ? reabrir(q, 'Resultados guardados.') : undefined; }
       if (k === 'bajar') return descargar(p).catch(e => msj(mensaje(e)));
       if (k === 'imagen') return estudio(p, q => reabrir(q, 'Imagen guardada en la pieza.' + (p.estado === 'aprobada' ? ' Necesita aprobarse otra vez.' : '')));
       let motivo = '', url = '';
@@ -199,7 +254,7 @@ Orbit.modules.marketing = (function () {
           if (!(await confirmar(d, 'Se programará en ' + p.canal + ' ' + PAIS[p.pais] + ' para el ' + fechaLarga(p) + '.', 'Programar'))) return ocupado(false);
           const f = await pedir('enviar', { id: p.id, version: p.version, confirmar: true }); if (f.pieza) { return reabrir(f.pieza, f.enviado ? 'Programada en Buffer.' : f.bloqueos.join(' ')); } ocupado(false); return msj(f.bloqueos.join(' '));
         }
-        const r = await pedir('decidir', { id: p.id, decision: k, version: p.version, motivo }); reabrir(r.pieza);
+        const r = await pedir('decidir', { id: p.id, decision: k, version: p.version, motivo }); reabrir(r.pieza, dichoEnvio(r));
       } catch (e) { ocupado(false); msj(mensaje(e)); }
     }));
   }

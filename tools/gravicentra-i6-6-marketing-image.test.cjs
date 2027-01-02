@@ -18,7 +18,7 @@ test('una imagen propia solo entra por el montaje y anula la aprobación', () =>
   const a = C.decidir(C.deImportacion(fila(), 'u', T0), 'aprobar', 1, 'd', T0); falla(() => C.editar(a, { medios: [REF] }, 2, 'u', T0), 'ENLACE_INVALIDO');
   const b = C.ponerImagen(a, REF, 0, 2, 'u', T0); assert.equal(b.estado, 'por_aprobar'); assert.equal(b.aprobacion, null); assert.deepEqual(b.medios, [REF]);
   assert.deepEqual(C.editar(b, { copy: 'Otro', medios: [REF] }, 3, 'u', T0).medios, [REF]); falla(() => C.ponerImagen(b, REF, 5, 3, 'u', T0), 'MEDIOS_INVALIDOS');
-  const ok = C.decidir(b, 'aprobar', 3, 'd', T0); assert.equal(C.revisarEnvio(ok, { enabled: true, organizationId: 'o', channels: { 'GT:Facebook': 'c' } }, T0).listo, false);
+  const ok = C.decidir(b, 'aprobar', 3, 'd', T0); assert.equal(C.revisarEnvio(ok, { enabled: true, channels: { 'GT:Facebook': 'c' } }, T0).listo, false, 'sin organización no se sube'); assert.equal(C.revisarEnvio(ok, { enabled: true, organizationId: 'o', channels: { 'GT:Facebook': 'c' } }, T0).listo, true);
 });
 test('servicio contra Firestore', { skip: !process.env.FIRESTORE_EMULATOR_HOST }, async t => {
   const { initializeApp } = require('../functions/node_modules/firebase-admin/app'), { getFirestore } = require('../functions/node_modules/firebase-admin/firestore');

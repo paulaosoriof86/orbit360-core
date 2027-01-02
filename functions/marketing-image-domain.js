@@ -138,6 +138,12 @@ module.exports = function crear({ db, leerSecreto, pedir, ahora, raiz, cambiar, 
     }));
     return { imagenes: out.filter(Boolean) };
   }
+  // Para entregarla a la red: solo la pieza montada, del mismo país.
+  async function bytes(t, ref, pais) {
+    const id = (/^media:(mm_[a-f0-9]{24})\./.exec(ref) || [])[1], x = id && await col(t).doc(id).get(); if (!x || !x.exists || x.data().pais !== pais) throw new Error('IMAGEN');
+    const ps = await Promise.all(Array.from({ length: x.data().partes }, (_, i) => x.ref.collection('partes').doc(String(i)).get())); if (ps.some(z => !z.exists)) throw new Error('IMAGEN');
+    return { mime: x.data().mime, b: Buffer.concat(ps.map(z => Buffer.from(z.data().b))) };
+  }
   async function guardarMarca(t, s, d) {
     exigir(s.puede.aprobar, 'Solo Dirección puede cambiar la marca de las piezas.');
     const m = d.marca || {}, color = text(m.color, 7).toUpperCase(); if (!/^#[0-9A-F]{6}$/.test(color)) throw new HttpsError('invalid-argument', 'Elige un color.');
@@ -151,6 +157,6 @@ module.exports = function crear({ db, leerSecreto, pedir, ahora, raiz, cambiar, 
     await marcaRef(t).set({ marca, actualizadoPor: s.uid, actualizadoEn: ahora() });
     return { marca };
   }
-  return { estado, acciones: { crear_foto: crearFoto, fotos: fotosDe, guardar_imagen: guardarImagen, imagenes: leer, guardar_marca: guardarMarca } };
+  return { estado, bytes, acciones: { crear_foto: crearFoto, fotos: fotosDe, guardar_imagen: guardarImagen, imagenes: leer, guardar_marca: guardarMarca } };
 };
 Object.assign(module.exports, { ajustes, instruccion, costoReal, formato });

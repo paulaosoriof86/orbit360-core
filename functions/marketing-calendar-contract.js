@@ -126,6 +126,27 @@ function enviarAAprobacion(p, version, actor, ahora) {
   if (!p.copy) rechazar('FALTAN_DATOS', 'Falta el texto.');
   return Object.assign({}, p, { estado: 'por_aprobar', aprobacion: null, version: p.version + 1, actualizadoPor: actor, actualizadoEn: ahora });
 }
+// Lleva una pieza del plan a su día: una reserva con el texto listo, o una que ya funcionó y vuelve a salir.
+function agendar(p, lugar, version, actor, ahora) {
+  exigirVersion(p, version);
+  if (!['reserva', 'diferida'].includes(p.estado)) rechazar('ESTADO_NO_PERMITE', 'Esta pieza ya no está en reserva.');
+  const n = editar(p, { fecha: lugar.fecha, hora: lugar.hora, porQueAhora: p.porQueAhora || lugar.razon }, version, actor, ahora);
+  return enviarAAprobacion(n, n.version, actor, ahora);
+}
+function repetir(p, lugar, actor, ahora) {
+  if (p.estado !== 'publicada' || !p.copy) rechazar('ESTADO_NO_PERMITE', 'Solo se repite una pieza publicada con su texto.');
+  const n = base(codigoValido(lugar.codigo));
+  for (const k of [...CONTENIDO, ...DETALLE]) if (!['nota', 'fuente', 'pruebaRequerida'].includes(k)) n[k] = k === 'medios' ? (p.medios || []).slice() : p[k] || '';
+  return Object.assign(n, { fecha: fechaValida(lugar.fecha), hora: horaValida(lugar.hora), porQueAhora: texto(lugar.razon, LIMITES.porQueAhora), repiteDe: p.codigo, estado: 'por_aprobar', origen: 'piloto', creadoPor: actor, creadoEn: ahora, actualizadoPor: actor, actualizadoEn: ahora });
+}
+function medir(p, r, version, actor, ahora) {
+  exigirVersion(p, version);
+  if (p.estado !== 'publicada') rechazar('ESTADO_NO_PERMITE', 'Solo se miden las piezas publicadas.');
+  const resultados = {};
+  for (const k of ['alcance', 'interacciones', 'contactos']) { const v = (r || {})[k]; if (v == null || v === '') continue; const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 1e9) rechazar('RESULTADO_INVALIDO', 'Escribe los resultados con números enteros.'); resultados[k] = n; }
+  if (!Object.keys(resultados).length) rechazar('RESULTADO_INVALIDO', 'Escribe al menos un resultado.');
+  return Object.assign({}, p, { resultados: Object.assign(resultados, { en: ahora }), version: p.version + 1, actualizadoPor: actor, actualizadoEn: ahora });
+}
 function instante(p) {
   const z = ZONA[p.pais]; if (!z || !p.fecha || !p.hora) return null;
   const [y, m, d] = p.fecha.split('-').map(Number), [h, mi] = p.hora.split(':').map(Number);
@@ -153,26 +174,44 @@ function conciliar(p, datos, version, actor, ahora) {
   return rechazar('ENLACE_REQUERIDO', 'Pega el enlace de la publicación.');
 }
 
-// Buffer atiende Facebook y LinkedIn. La configuración empieza apagada.
+// Canales que se programan por Buffer. La configuración empieza apagada.
+const POR_BUFFER = Object.freeze(['Facebook', 'LinkedIn', 'Instagram Feed', 'Instagram Stories']);
 function revisarEnvio(p, config, ahora) {
   const c = config || {}, b = [];
   if (c.enabled !== true) b.push('El envío a Buffer está apagado.');
   if (p.estado !== 'aprobada' || !p.aprobacion || p.aprobacion.decision !== 'aprobar' || p.aprobacion.version !== p.version) b.push('La pieza no está aprobada.');
-  if (!['Facebook', 'LinkedIn'].includes(p.canal)) b.push('Buffer no atiende ' + (p.canal || 'este canal') + '.');
+  const medios = p.medios || [];
+  if (!POR_BUFFER.includes(p.canal)) b.push((p.canal || 'Este canal') + ' se programa a mano.');
+  if (medios.some(m => /\.(mp4|webm|mov)(\?|$)/i.test(m))) b.push('Los videos se programan directo en Buffer.');
+  if (p.canal === 'Instagram Stories' && medios.length > 1) b.push('Una historia lleva una sola imagen.');
   const canal = c.channels && c.channels[p.pais + ':' + p.canal];
   if (!canal) b.push('Falta elegir la cuenta de ' + p.canal + ' ' + p.pais + '.');
   const t = instante(p); if (!t || t <= new Date(ahora)) b.push('La fecha ya pasó.');
   if (p.proveedorRef || p.url) b.push('Ya tiene una salida registrada.');
-  if ((p.medios || []).length && !c.organizationId) b.push('Falta la organización de Buffer para subir la imagen.');
-  if ((p.medios || []).some(m => PROPIA.test(m))) b.push('La imagen está guardada en Gravicentra y todavía no se entrega sola a Buffer. Descárgala y prográmala allí.');
+  if (medios.length && !c.organizationId) b.push('Falta la organización de Buffer para subir la imagen.');
   return { listo: !b.length, bloqueos: b, canalId: canal || '', saleEn: t ? t.toISOString() : '' };
 }
 function textoFinal(p) { return [p.copy, p.cta && !p.copy.includes(p.cta) ? p.cta : '', p.hashtags].filter(Boolean).join('\n\n'); }
 function solicitudBuffer(p, canalId, saleEn, assetIds) {
   const input = { text: textoFinal(p), channelId: canalId, schedulingType: 'automatic', mode: 'customScheduled', dueAt: saleEn };
-  if (assetIds && assetIds.length) input.assets = assetIds.map(id => ({ image: { id } }));
+  if (assetIds && assetIds.length) input.assets = assetIds.map(id => ({ image: Object.assign({ id }, p.textoAlternativo ? { metadata: { altText: p.textoAlternativo } } : {}) }));
   if (p.canal === 'Facebook') input.metadata = { facebook: { type: 'post' } };
+  if (/^Instagram/.test(p.canal)) input.metadata = { instagram: p.canal === 'Instagram Stories' ? { type: 'story', shouldShareToFeed: false } : { type: 'post', shouldShareToFeed: true } };
   return { query: 'mutation Crear($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id } } ... on MutationError { message } } }', variables: { input } };
 }
 
-module.exports = Object.freeze({ SCHEMA, ESTADOS, CANALES, ZONA, CONTENIDO, BLOQUEADOS, Rechazo, idDe, codigoValido, crear, deImportacion, compararImportacion, editar, ponerImagen, enviarAAprobacion, decidir, conciliar, faltantes, instante, revisarEnvio, textoFinal, solicitudBuffer });
+// Lo que Buffer cuenta de una salida: si ya está en la red, su enlace; si falló, el motivo.
+const consultaBuffer = id => ({ query: 'query Salida { post(input: { id: ' + JSON.stringify(String(id).replace(/[^A-Za-z0-9]/g, '')) + ' }) { id status sentAt externalLink error { message } metrics { type value } } }' });
+function deBuffer(p, post, ahora) {
+  const n = { actualizadoPor: 'buffer', actualizadoEn: ahora, version: p.version + 1 }; let url = ''; try { url = enlace(post.externalLink); } catch (_) { url = ''; }
+  const v = k => { const m = (post.metrics || []).filter(x => k.includes(x.type) && Number(x.value) >= 0); return m.length ? m : null; };
+  const a = v(['reach']) || v(['impressions']) || v(['views']), i = v(['reactions', 'comments', 'shares', 'saves', 'reposts']), medidas = {};
+  if (a) medidas.alcance = Math.round(a[0].value); if (i) medidas.interacciones = Math.round(i.reduce((s, x) => s + Number(x.value), 0));
+  const r = Object.keys(medidas).length ? Object.assign({}, p.resultados, medidas) : null, mismos = r && p.resultados && ['alcance', 'interacciones'].every(k => r[k] === p.resultados[k]);
+  if (url && p.estado !== 'publicada') return Object.assign({}, p, n, { estado: 'publicada', url, resultadoEnvio: 'Buffer confirmó la salida.' }, r ? { resultados: Object.assign(r, { en: ahora }) } : {});
+  if (p.estado === 'publicada') return r && !mismos ? Object.assign({}, p, n, { resultados: Object.assign(r, { en: ahora }) }) : p;
+  if (post.error && post.error.message) { const t = texto('Buffer no pudo publicarla: ' + post.error.message, 500); return p.estado === 'por_verificar' && p.resultadoEnvio === t ? p : Object.assign({}, p, n, { estado: 'por_verificar', resultadoEnvio: t }); }
+  return p;
+}
+
+module.exports = Object.freeze({ SCHEMA, ESTADOS, CANALES, ZONA, CONTENIDO, BLOQUEADOS, Rechazo, idDe, codigoValido, crear, deImportacion, compararImportacion, editar, ponerImagen, enviarAAprobacion, decidir, conciliar, faltantes, agendar, repetir, medir, PROPIA, consultaBuffer, deBuffer, instante, revisarEnvio, textoFinal, solicitudBuffer });
