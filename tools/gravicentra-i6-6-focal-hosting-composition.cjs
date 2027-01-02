@@ -20,7 +20,7 @@ const git = (cwd, args, options = {}) => execFileSync('git', args, {cwd, maxBuff
 const oid = (repo, rev) => git(repo, ['rev-parse', '--verify', rev]).toString().trim();
 const read = (repo, rev, file) => git(repo, ['cat-file', 'blob', rev + ':' + file]);
 const servedBlob = (repo, tree, file) => git(repo, ['ls-tree', tree, '--', file]).length ? oid(repo, tree + ':' + file) : ABSENT;
-const outputFiles = p => p.baseline.files + p.pins.filter(row => row.before === ABSENT).length;
+const outputFiles = p => p.baseline.files + (p.pins || []).filter(row => row.before === ABSENT).length;
 const jsonAt = (repo, rev, file) => JSON.parse(read(repo, rev, file));
 const requestUrl = (kind, id) => 'https://cloudbuild.googleapis.com/v1/projects/' + C.projectId + '/locations/' + C.region + '/' + kind + '/' + id;
 
