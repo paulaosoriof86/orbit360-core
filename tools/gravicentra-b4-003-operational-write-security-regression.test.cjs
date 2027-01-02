@@ -21,7 +21,7 @@ function env({role='Asesor',scope='propios',countries=['GT'],team=[]}={}){
   const out=await fn(tx);for(const w of pending){if(w.remove)rows.delete(w.p);else rows.set(w.p,w.merge?{...rows.get(w.p),...w.row}:w.row);writes.push(w);}return out;
  }};
  const cache={};function load(file){const f=path.resolve(root,file.endsWith('.js')?file:file+'.js');if(cache[f])return cache[f].exports;
-  const m={exports:{}};cache[f]=m;const req=id=>{if(id.startsWith('.'))return load(id);if(id==='firebase-admin/app')return{getApps:()=>[{}],initializeApp:()=>({})};if(id==='firebase-admin/firestore')return{getFirestore:()=>db,FieldValue:{serverTimestamp:()=> 'SYNTHETIC_TIMESTAMP'}};if(id==='firebase-admin/storage')return{getStorage:()=>({})};if(id==='firebase-functions/v2/https')return{HttpsError,onCall:(_o,f)=>f};if(id==='node:crypto')return crypto;throw Error('UNEXPECTED_IMPORT:'+id);};
+  const m={exports:{}};cache[f]=m;const req=id=>{if(id.startsWith('.'))return load(id);if(id==='firebase-admin/app')return{getApps:()=>[{}],initializeApp:()=>({})};if(id==='firebase-admin/firestore')return{getFirestore:()=>db,FieldValue:{serverTimestamp:()=> 'SYNTHETIC_TIMESTAMP'}};if(id==='firebase-admin/storage')return{getStorage:()=>({})};if(id==='firebase-functions/v2/https')return{HttpsError,onCall:(_o,f)=>f};if(id==='node:crypto')return crypto;if(id==='node:util')return require('node:util');throw Error('UNEXPECTED_IMPORT:'+id);};
   vm.runInNewContext(fs.readFileSync(f,'utf8'),{module:m,exports:m.exports,require:req,process:{env:{}},Buffer,console},{filename:f});return m.exports;
  }
  const mod=load('product-operational-domain');const ref=id=>`tenants/${tenant}/data/clientes/items/${id}`;

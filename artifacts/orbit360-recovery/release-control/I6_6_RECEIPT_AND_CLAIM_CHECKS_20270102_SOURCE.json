@@ -1,0 +1,35 @@
+{
+  "schema": "GI_I66_SOURCE_RECEIPT_V1",
+  "activeGate": "I6.6",
+  "changeId": "I6_6_RECEIPT_AND_CLAIM_CHECKS_20270102",
+  "cause": "Receipts were shown with the country of their policy but refused when saved, and a hand-picked policy edition kept the checks of another one.",
+  "change": "Receipts resolve their scope from their policy; claims are checked on the edition that will be stored; inferred payments never count as money of a month.",
+  "pins": [
+    {
+      "path": "functions/product-operational-domain.js",
+      "beforeBlob": "6b50289f7a12f2364c0d1d6a223249ff4d595487",
+      "afterBlob": "d3e4edaa3f6143603847e359e9ac2ffcf705c13a"
+    },
+    {
+      "path": "orbit360-platform/core/claims-import.js",
+      "beforeBlob": "5e4ee80603650879bf21faaacabdeb7a23422c93",
+      "afterBlob": "78f61fde1d9539a2d89a4e43661c2be117d4675b"
+    },
+    {
+      "path": "orbit360-platform/core/queries.js",
+      "beforeBlob": "b77b65f86ef6ac2ab6dc157fdbc9ad5e34dbcdcc",
+      "afterBlob": "9363fa6b0d5c6a887523c98b7930769e116e6ab8"
+    },
+    {
+      "path": "orbit360-platform/index.html",
+      "beforeBlob": "c9745ae2bdc945cca9b94478e45f385567ac4ba4",
+      "afterBlob": "a3ba6286e804ac1301e62c4ddca6da152795382f"
+    }
+  ],
+  "tests": {
+    "tools/gravicentra-i6-6-claims-import.test.cjs": "c6bacdccbe4356d256dd78eed81a28f4cb09889c",
+    "tools/gravicentra-i6-6-receipt-policy-scope.test.cjs": "e7f60789111afe2c9cc3e9b1b3e231e24576f0bc"
+  },
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}

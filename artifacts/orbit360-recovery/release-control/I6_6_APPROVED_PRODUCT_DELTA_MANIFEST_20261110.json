@@ -5610,6 +5610,66 @@
           "gitBlobSha": "59538ee95a1bfada42836284014f5cc2cf21ded9"
         }
       ]
+    },
+    {
+      "id": "I6_6_RECEIPT_AND_CLAIM_CHECKS_20270102",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_RECEIPT_AND_CLAIM_CHECKS_20270102_SOURCE.json",
+      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
+      "scope": "Receipts resolve their scope from their policy; claims are checked on the edition that will be stored; inferred payments never count as money of a month.",
+      "paths": [
+        {
+          "path": "functions/product-operational-domain.js",
+          "gitBlobSha": "d3e4edaa3f6143603847e359e9ac2ffcf705c13a",
+          "replaces": {
+            "path": "functions/product-operational-domain.js",
+            "priorGitBlobSha": "6b50289f7a12f2364c0d1d6a223249ff4d595487",
+            "priorChangeId": "I6_6_ACCUMULATED_RELEASE_20270103"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/claims-import.js",
+          "gitBlobSha": "78f61fde1d9539a2d89a4e43661c2be117d4675b",
+          "replaces": {
+            "path": "orbit360-platform/core/claims-import.js",
+            "priorGitBlobSha": "5e4ee80603650879bf21faaacabdeb7a23422c93",
+            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/queries.js",
+          "gitBlobSha": "9363fa6b0d5c6a887523c98b7930769e116e6ab8",
+          "replaces": {
+            "path": "orbit360-platform/core/queries.js",
+            "priorGitBlobSha": "b77b65f86ef6ac2ab6dc157fdbc9ad5e34dbcdcc",
+            "priorChangeId": "I6_6_CANONICAL_FUTURE_PENDING_BALANCE_PROOF_20261124"
+          }
+        },
+        {
+          "path": "orbit360-platform/index.html",
+          "gitBlobSha": "a3ba6286e804ac1301e62c4ddca6da152795382f",
+          "replaces": {
+            "path": "orbit360-platform/index.html",
+            "priorGitBlobSha": "c9745ae2bdc945cca9b94478e45f385567ac4ba4",
+            "priorChangeId": "I6_6_ACCUMULATED_RELEASE_20270103"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-claims-import.test.cjs",
+          "gitBlobSha": "c6bacdccbe4356d256dd78eed81a28f4cb09889c",
+          "replaces": {
+            "path": "tools/gravicentra-i6-6-claims-import.test.cjs",
+            "priorGitBlobSha": "3d7a86852bcc5f8e696d394086b7fe542ed95e8b",
+            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+          }
+        },
+        {
+          "path": "tools/gravicentra-i6-6-receipt-policy-scope.test.cjs",
+          "gitBlobSha": "e7f60789111afe2c9cc3e9b1b3e231e24576f0bc"
+        }
+      ]
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

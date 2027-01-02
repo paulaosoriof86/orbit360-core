@@ -2,7 +2,7 @@
   "schema": "GI_I66_FUNCTION_OWNER_UPDATE_V1",
   "changeId": "I6_6_ACCUMULATED_RELEASE_20270103",
   "project": "ays-orbit-360-lab",
-  "sourceSha": "c9745b9966fa7c81c26fe906b4ff015c22729e70",
+  "sourceSha": "aad31ec973c37c8a91b882e5903450e3da0159cb",
   "order": "PREVIEW_ROLE_QA_THEN_FUNCTIONS_THEN_LIVE_SCREENS",
   "executor": "tools/gravicentra-i66-server-update-20270103.py",
   "functions": [
@@ -42,9 +42,9 @@
       "name": "orbit360ProductOperationalCommand",
       "region": "us-central1",
       "path": "functions/product-operational-domain.js",
-      "gitBlobSha": "6b50289f7a12f2364c0d1d6a223249ff4d595487",
+      "gitBlobSha": "d3e4edaa3f6143603847e359e9ac2ffcf705c13a",
       "servedBeforeSha256": "fb8d4b0cc30905bf6b91f5e1cbfcf1d7f589c6635e7acd851b82613aadbe4939",
-      "sha256": "6fd136dac27270967eb7a3ec2530850d7362631e51be8a5e45a176bc551c956a"
+      "sha256": "fda74134d55f5516cde8a548a5117e41f7f6f64f0fc40035ef83496c1913b595"
     },
     {
       "name": "orbit360ProductOperationalCommand",

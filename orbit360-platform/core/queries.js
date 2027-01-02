@@ -112,7 +112,9 @@ Orbit.q = (function () {
   function expectedReceiptIsOverdue(row) {
     return expectedReceiptClassification(row).overdue;
   }
+  // An inference settles the portfolio; it is never money collected.
   function confirmedCobro(row) {
+    if (row && (String(row.applicationState || '').trim().toUpperCase() === 'APPLIED_INFERRED' || String(row.directOrInferred || '').trim().toUpperCase() === 'INFERRED')) return false;
     const state = textNorm(row && row.estado);
     const paymentState = String(row && row.paymentState || '').trim().toUpperCase();
     const applicationState = String(row && row.applicationState || '').trim().toUpperCase();
@@ -138,6 +140,7 @@ Orbit.q = (function () {
     return 'UNKNOWN';
   }
   function receiptHasAppliedPayment(row) {
+    if (row && (String(row.applicationState || '').trim().toUpperCase() === 'APPLIED_INFERRED' || String(row.directOrInferred || '').trim().toUpperCase() === 'INFERRED')) return false;
     const state = textNorm(row && row.estado);
     const paymentState = String(row && row.paymentState || '').trim().toUpperCase();
     const op = textNorm(row && row.estadoOperativo).replace(/\s+/g, '_');
@@ -544,7 +547,7 @@ Orbit.q = (function () {
         moneda: policy.moneda || policy.divisa || r.moneda || '',
         sourceMoneda: r.moneda || '',
         currencyValidation: (policy.moneda && r.moneda && countryCode(policy.moneda) !== countryCode(r.moneda)) ? 'REQUIERE_VALIDACION' : 'OK',
-        fechaPago: r.fechaPago || r.paidDate || r.inferredEffectiveDate || '',
+        fechaPago: r.fechaPago || r.paidDate || '',
         paidDate: r.paidDate || '',
         inferredEffectiveDate: r.inferredEffectiveDate || '',
         conciliado: r.conciliado === true || applicationState === 'APPLIED_DIRECT',
@@ -560,8 +563,9 @@ Orbit.q = (function () {
     const d = U.now ? U.now() : new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   }
+  // Only a real payment date places money in a month; an inferred one does not.
   function paymentBusinessDate(row) {
-    return String(row && (row.fechaPago || row.paidDate || row.inferredEffectiveDate) || '').slice(0, 10);
+    return String(row && (row.fechaPago || row.paidDate) || '').slice(0, 10);
   }
   function produccionMesPorMoneda(monthKey, advisorId) {
     const key = String(monthKey || currentMonthKey()).slice(0, 7);

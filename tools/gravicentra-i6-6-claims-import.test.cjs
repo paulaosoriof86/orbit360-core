@@ -35,8 +35,28 @@ test('eight rows: exact edition, repaired description, unknown amount and every 
   assert.equal(r[1].rec.descripcion,'Robo de espejo, sin testigos, en parqueo');assert.equal(r[1].rec.reserva,800);
   assert.equal(r[0].rec.reserva,1500);assert.equal(r[2].rec.reserva,null);assert.equal(r[0].rec.numero,'0009001');
   assert.match(r[4].errors[0],/no válida/);assert.match(r[5].errors[0],/fila 2/);assert.match(r[6].notes[0],/Ninguna vigencia/);assert.equal(r[7].notes.length,2);
-  assert.equal(run(null,{9:{approved:true}})[7].status,'crear');assert.equal(run(null,{8:{policyId:'p25'}})[6].status,'confirmar');
+  assert.equal(run(null,{9:{approved:true}})[7].status,'crear');assert.equal(run(null,{8:{policyId:'p25',approved:true}})[6].status,'revisar');
   assert.equal(run(null,{5:{policyId:'p26'}})[3].status,'revisar');
+});
+test('a hand-picked edition is checked from zero and is never stored outside its dates',async()=>{
+  // Row 3 happened in 2025: choosing the 2026 edition cannot be saved, approved or not.
+  for(const approved of [false,true]){const r=run(null,{3:{policyId:'p26',approved}})[1];assert.equal(r.status,'revisar');assert.equal(C.savable(r),false);assert.match(r.notes[0],/no cubre la fecha/);}
+  const calls=[];await C.save(run(null,{3:{policyId:'p26',approved:true}}).filter(r=>r.line===3),ctx(),{now:'2027-01-02T10:00:00.000Z'},{batchDurable:async m=>calls.push(m),get:()=>null});assert.equal(calls.length,0);
+  assert.equal(run(null,{3:{policyId:'p25'}})[1].status,'crear');
+  const c=ctx();delete c.policies[1].vigenciaFin;assert.match(run(c,{2:{policyId:'p26',approved:true}})[0].notes[0],/no tiene fechas/);assert.equal(run(c,{2:{policyId:'p26',approved:true}})[0].status,'revisar');
+});
+test('plate and insured are those of the edition that will be stored',()=>{
+  const c=ctx();c.vehicles=[{polizaId:'p25',placa:'P111AAA'},{polizaId:'p26',placa:'P444DDD'}];
+  assert.equal(run(c)[0].status,'confirmar');assert.match(run(c)[0].notes[0],/placa/);assert.equal(run(c)[1].status,'crear');
+  // Two editions cover the date and the second belongs to another owner.
+  const d=ctx();d.policies.push({...d.policies[1],id:'p26b',clienteId:'c2'});assert.equal(run(d)[0].status,'revisar');
+  const other=run(d,{2:{policyId:'p26b'}})[0];assert.equal(other.client.id,'c2');assert.equal(other.status,'confirmar');assert.match(other.notes[0],/asegurado/);
+  assert.equal(run(d,{2:{policyId:'p26'}})[0].status,'crear');
+});
+test('an edition chosen inside its dates is saved once and keeps its link',async()=>{
+  const c=ctx();c.policies.push({...c.policies[1],id:'p26b'});const pick={2:{policyId:'p26b'}},store={batchDurable:async ms=>c.claims.push(ms[0].payload),get:(_,id)=>c.claims.find(x=>x.id===id)};
+  await C.save(run(c,pick).slice(0,1),c,{now:'2027-01-02T10:00:00.000Z'},store);assert.equal(c.claims.length,1);assert.equal(c.claims[0].polizaId,'p26b');
+  assert.equal(run(c,pick)[0].status,'sin_cambios');
 });
 test('what is stored keeps reserve, claimed and paid amounts apart and never invents a status',()=>{
   const [m,a]=C.mutations(run()[0],ctx(),{now:'2027-01-02T10:00:00.000Z',file:'r.csv',user:'QA'}),p=m.payload;
