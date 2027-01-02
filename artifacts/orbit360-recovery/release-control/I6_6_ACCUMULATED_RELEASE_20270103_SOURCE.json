@@ -263,7 +263,6 @@
   ],
   "tests": {
     "tools/gravicentra-i6-6-auth-session-write-coherence.test.cjs": "4aa0c35755204916be23cbf9f3c7bfca1f262027",
-    "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs": "cb9609247b0b5c59ee6d1eba3be7fa035dae897c",
     "tools/gravicentra-i6-6-cobro-receipt-breakdown-display.test.cjs": "392db51a94db51c1a80ce10c07fe15fe3dac6a26",
     "tools/gravicentra-i6-6-commission-invoices.test.cjs": "6bb4f5ae4ca531f7252530b7aa34bf9562e09ca3",
     "tools/gravicentra-i6-6-finance-currency-buckets.test.cjs": "425776fa1c7dd75fe6f20e146716c407592b0594",

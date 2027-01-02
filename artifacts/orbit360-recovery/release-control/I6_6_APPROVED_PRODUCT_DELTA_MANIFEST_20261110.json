@@ -5444,15 +5444,6 @@
           }
         },
         {
-          "path": "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs",
-          "gitBlobSha": "cb9609247b0b5c59ee6d1eba3be7fa035dae897c",
-          "replaces": {
-            "path": "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs",
-            "priorGitBlobSha": "060127851c722b9c787f9b79ffc7cedc286ba605",
-            "priorChangeId": "I6_6_MACHINE_INGRESS_SCOPE_VM_QA_DEPENDENCY_CORRECTION_20261124"
-          }
-        },
-        {
           "path": "tools/gravicentra-i6-6-cobro-receipt-breakdown-display.test.cjs",
           "gitBlobSha": "392db51a94db51c1a80ce10c07fe15fe3dac6a26",
           "replaces": {
@@ -5893,6 +5884,25 @@
       ],
       "receipt": "artifacts/orbit360-recovery/release-control/I6_6_DOCUMENTED_HISTORICAL_PAYMENT_QA_20261125.json",
       "receiptGitBlobSha": "151cd510be042c71e9b1e6cab27dca3f079091b3"
+    },
+    {
+      "id": "I6_6_ACCUMULATED_RELEASE_QA_20270103",
+      "scope": "EXISTING_DECLARED_TESTS_ONLY",
+      "approvedByDirection": true,
+      "paths": [],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs",
+          "gitBlobSha": "cb9609247b0b5c59ee6d1eba3be7fa035dae897c",
+          "replaces": {
+            "path": "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs",
+            "priorGitBlobSha": "060127851c722b9c787f9b79ffc7cedc286ba605",
+            "priorChangeId": "I6_6_MACHINE_INGRESS_SCOPE_VM_QA_DEPENDENCY_CORRECTION_20261124"
+          }
+        }
+      ],
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_ACCUMULATED_RELEASE_QA_20270103.json",
+      "receiptGitBlobSha": "bf99795a2c4ddf6be772c12d133206b35e60deec"
     }
   ]
 }
