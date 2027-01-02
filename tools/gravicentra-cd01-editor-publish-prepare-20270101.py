@@ -126,7 +126,7 @@ def writer():
 
 
 def plan():
-    b = gc('builds', 'describe', PREVIEW, '--region=us-central1'); p = json.loads(b['steps'][0]['args'][2]); h = p['mechanismSha']
+    b = gc('builds', 'describe', PREVIEW, '--region=us-central1'); p = json.loads(''.join(b['steps'][0]['args'][2:])); h = p['mechanismSha']
     code, data = http(f'https://api.github.com/repos/{REPO}/compare/{h}...{AUTHORITY_HEAD}', headers={'User-Agent': 'Gravicentra-CD01'}); c = json.loads(data)
     code2, data = http(f'https://api.github.com/repos/{REPO}/commits/{h}', headers={'User-Agent': 'Gravicentra-CD01'}); v = json.loads(data)
     return {'mechanismSha': h, 'ancestorOfAuthority': code == 200 and c.get('status') in ('ahead', 'identical'), 'githubVerified': code2 == 200 and v['commit']['verification']['verified']}
