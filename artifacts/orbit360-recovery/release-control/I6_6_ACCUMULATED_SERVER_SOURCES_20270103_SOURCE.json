@@ -31,7 +31,9 @@
       "afterBlob": "b3b2c73ea80a9a181fd6aee8d80625c1fefc6ef3"
     }
   ],
-  "tests": {},
+  "tests": {
+    "tools/gravicentra-i6-6-office-server-sources.test.cjs": "59538ee95a1bfada42836284014f5cc2cf21ded9"
+  },
   "functionsAcceptedHere": false,
   "productionAccepted": false
 }

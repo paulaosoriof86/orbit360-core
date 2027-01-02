@@ -2,7 +2,7 @@
   "schema": "GI_I66_FUNCTION_OWNER_UPDATE_V1",
   "changeId": "I6_6_ACCUMULATED_RELEASE_20270103",
   "project": "ays-orbit-360-lab",
-  "sourceSha": "cdf4e976e9f2f660a0ba76a71eb98cf057aea291",
+  "sourceSha": "3b4db76db8d8ec575f65bf95b27cc07756fe7574",
   "order": "PREVIEW_ROLE_QA_THEN_FUNCTIONS_THEN_LIVE_SCREENS",
   "executor": "tools/gravicentra-i66-server-update-20270103.py",
   "functions": [
