@@ -232,6 +232,22 @@ def update(k):
     print(json.dumps({'status': 'FUNCTION_UPDATED', 'function': t['name'], 'previous': rev, 'revision': st['newRevision'], 'updatedAt': st['updatedAt'], 'changedFiles': [n for n, _, _ in t['files']], 'probe': st['probe']}, indent=1))
 
 
+def newest(t):
+    # Naming a revision pins the traffic to it; the newest one must lead again or
+    # the settings differ from the recorded ones and the next update cannot start.
+    gc('run', 'services', 'update-traffic', t['name'].lower(), '--region=' + t['region'], '--to-latest')
+
+
+def settle(k):
+    """Finish a return that stopped after restoring the source: same code, newest revision."""
+    t = TARGETS[k]; st = load(k); need(st, 'SIN_ESTADO'); f = function(t); rev = f['serviceConfig']['revision']
+    old = (ROOT / (k + '-anterior.zip')).read_bytes(); need(digest(old) == st['oldZip'], 'REVERT_ZIP')
+    need(f['state'] == 'ACTIVE' and files(source(f['buildConfig']['source']['storageSource'])) == files(old), 'FUENTE_SIN_RESTITUIR')
+    now = traffic(t); need(now in ({st['oldRevision']: 100}, {rev: 100}), 'TRAFICO_AJENO')
+    if now != {rev: 100} or settings(f) != st['settings']: newest(t)
+    check(t, st, files(old), None); st.update(status='REVERTED', newRevision=rev); store(k, st); return rev
+
+
 def revert(k):
     t = TARGETS[k]; st = load(k); need(st, 'SIN_ESTADO'); f = function(t); old_rev = st['oldRevision']
     if f['serviceConfig']['revision'] != old_rev:
@@ -239,7 +255,7 @@ def revert(k):
         gc('run', 'services', 'update-traffic', t['name'].lower(), '--region=' + t['region'], '--to-revisions=' + old_rev + '=100')
         need(traffic(t) == {old_rev: 100}, 'REVERT_TRAFFIC'); print('El tráfico volvió a', old_rev)
         old = (ROOT / (k + '-anterior.zip')).read_bytes(); need(digest(old) == st['oldZip'], 'REVERT_ZIP')
-        push(t, f, old, st, k); f = check(t, st, files(old), f['serviceConfig']['revision'])
+        push(t, f, old, st, k); newest(t); f = check(t, st, files(old), f['serviceConfig']['revision'])
     st.update(status='REVERTED', newRevision=f['serviceConfig']['revision']); store(k, st)
     print(json.dumps({'status': 'FUNCTION_REVERTED', 'function': t['name'], 'revision': st['newRevision']}, indent=1))
 
@@ -266,7 +282,7 @@ def status():
 
 
 class Tests(unittest.TestCase):
-    def run_case(self, fail_at, root):
+    def run_case(self, fail_at, root, broken=False):
         me = sys.modules[__name__]; targets = {}; cloud = {}; new = {}; up = {}; calls = []
         for k, t in TARGETS.items():
             o = io.BytesIO(); fs = []
@@ -277,18 +293,19 @@ class Tests(unittest.TestCase):
                     if before: z.writestr(n, b)
                 z.writestr('bootstrap.js', "require('./other')"); z.writestr('other.js', '')
             targets[k] = {**t, 'files': tuple(fs)}
-            cloud[t['name']] = dict(rev='r0', gen='g0', zips={'g0': o.getvalue()}, traffic={'r0': 100}, patches=0)
+            cloud[t['name']] = dict(rev='r0', gen='g0', zips={'g0': o.getvalue()}, traffic={'r0': 100}, latest=True, patches=0)
         def fake_api(m, u, body=None):
             self.assertTrue(allowed(m, u), u)
             if u.endswith('generateUploadUrl'): return {'uploadUrl': 'u', 'storageSource': {'bucket': 'b', 'object': 'o'}}
             if '/operations/' in u: return {'done': True}
             n = u.split('/functions/')[1].split('?')[0]; c = cloud[n]
             if m == 'PATCH':
-                c['patches'] += 1; i = c['patches']; c['zips']['g%d' % i] = up['d']; c.update(gen='g%d' % i, rev='r%d' % i, traffic={'r%d' % i: 100})
+                c['patches'] += 1; i = c['patches']; c['zips']['g%d' % i] = up['d']; c.update(gen='g%d' % i, rev='r%d' % i, traffic={'r%d' % i: 100} if c['latest'] else c['traffic'])
                 return {'name': u.split(API)[1].split('/functions/')[0] + '/operations/op1'}
-            return {'state': 'ACTIVE', 'updateTime': 'x', 'buildConfig': {'runtime': 'nodejs22', 'source': {'storageSource': {'bucket': SOURCES, 'object': n, 'generation': c['gen']}}}, 'serviceConfig': {'uri': n, 'revision': c['rev']}}
+            return {'state': 'ACTIVE', 'updateTime': 'x', 'buildConfig': {'runtime': 'nodejs22', 'source': {'storageSource': {'bucket': SOURCES, 'object': n, 'generation': c['gen']}}}, 'serviceConfig': {'uri': n, 'revision': c['rev'], 'allTrafficOnLatestRevision': c['latest']}}
         def fake_gc(*a, raw=False):
-            n = next(x for x in cloud if x.lower() == a[3]); cloud[n]['traffic'] = {a[-1].split('=')[1]: 100}
+            c = cloud[next(x for x in cloud if x.lower() == a[3])]; c['latest'] = a[-1] == '--to-latest' and not broken
+            c['traffic'] = {c['rev'] if c['latest'] else c['traffic'].copy().popitem()[0] if a[-1] == '--to-latest' else a[-1].split('=')[1]: 100}
         def fake_probe(f):
             calls.append(1); return [500, ''] if len(calls) == fail_at else [401, 'UNAUTHENTICATED']
         with mock.patch.multiple(me, TARGETS=targets, ROOT=root, api=fake_api, gc=fake_gc, put=lambda u, d: up.update(d=d), new_file=lambda n, a: new[n], source=lambda s: cloud[s['object']]['zips'][s['generation']],
@@ -297,6 +314,9 @@ class Tests(unittest.TestCase):
             for _ in range(2):
                 try: live(); out.append('')
                 except Hold as e: out.append(str(e))
+            if broken:
+                for k in targets: self.assertRaisesRegex(Hold, 'SETTINGS_CHANGED|SIN_ESTADO', revert, k)
+                broken = False; out.append({settle(k) == cloud[targets[k]['name']]['rev'] for k in targets if load(k)}); out.append({c['latest'] for c in cloud.values()})
             served = [all(files(cloud[t['name']]['zips'][cloud[t['name']]['gen']]).get(n) == a for n, _, a in t['files']) for t in targets.values()]
             added = [n in files(cloud[t['name']]['zips'][cloud[t['name']]['gen']]) for t in targets.values() for n, b, _ in t['files'] if b is None]
             return out, served, added, [(load(k) or {}).get('status') for k in targets]
@@ -310,6 +330,12 @@ class Tests(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             out, served, added, st = self.run_case(6, Path(d)); self.assertEqual((out[0], set(served), set(added), st), ('ACTUALIZACION_REVERTIDA', {False}, {False}, ['REVERTED'] * 3 + [None]))
+
+    def test_a_return_left_halfway_is_settled(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            out, served, added, st = self.run_case(6, Path(d), True)
+            self.assertEqual(out[2:], [{True}, {True}]); self.assertEqual((set(served), st), ({False}, ['REVERTED'] * 3 + [None]))
 
     def test_destinations(self):
         for t in TARGETS.values():
