@@ -15,6 +15,8 @@ function scopeDomain(){
     './product-active-role-contract':{resolveProductActiveRole:()=>({activeRole:'Operativo'})},
     './goal-participation-contract':{validarCambioParticipacion:()=>null},
     './advisor-commission-payable-contract':require('../functions/advisor-commission-payable-contract'),
+    './commission-invoice-contract':require('../functions/commission-invoice-contract'),
+    './commission-invoice-command':require('../functions/commission-invoice-command'),
     './advisor-assignment-correction-contract':require('../functions/advisor-assignment-correction-contract'),
     './b4-003-scoped-bootstrap-reader':{projectInsurerActivity:()=>[]}
   };

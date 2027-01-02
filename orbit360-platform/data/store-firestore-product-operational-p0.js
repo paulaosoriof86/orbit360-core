@@ -765,6 +765,25 @@
       return result;
     });
   }
+  // Commission invoices have one server owner: no optimistic row, no generic
+  // write. Each answer is the record the server committed.
+  function commissionInvoice(spec){
+    var m=member(),input=Object.assign({},spec||{},{version:1});
+    if(!Orbit.access||Orbit.access.can('conciliaciones',input.operation==='list'||input.operation==='xml'?'view':'create')!==true)
+      return Promise.reject(new Error('Tu rol no tiene acceso a las facturas de comisión.'));
+    return signedContext(provider,m).then(function(){
+      var preview=isB2PreviewHost();
+      return provider.callFunction(preview?previewGeneralCommand():GENERAL_COMMAND,
+        {tenantId:m.tenantId,activeRole:m.activeRole,commissionInvoice:input},preview?'us-east1':'us-central1');
+    }).then(function(result){
+      var list=input.operation==='list',rows=result&&(list?result.invoices:[result.invoice]);
+      if(!result||result.ok!==true||result.serverOwned!==true||result.schemaVersion!=='gravicentra-commission-invoice-v1'||
+         result.operation!==input.operation||!Array.isArray(rows)||rows.some(function(row){return !row||!row.id||row.tenantId!==m.tenantId;}))
+        throw new Error('El servidor no confirmó la factura. Recarga antes de reintentar.');
+      if(result.movement){setPending('finmovs',result.movement.id,clone(result.movement),{kind:'insert'});emit('finmovs');}
+      return result;
+    });
+  }
   function prepareAdvisorPayables(spec){
     var m=member(),input=clone(spec)||{};
     function sameComponents(left,right){
@@ -836,6 +855,7 @@
       classifyAdvisorDurable:classifyAdvisorDurable,
       correctAdvisorAssignment:correctAdvisorAssignment,
       prepareAdvisorPayables:prepareAdvisorPayables,
+      commissionInvoice:commissionInvoice,
       metaPreviewEnabled:isB2PreviewHost,metaPreviewFixtures:metaPreviewFixtures,
       metaPreviewQaProbe:function(input){return metaPreviewQaRead(input,'probe');},metaPreviewQaInspect:function(input){return metaPreviewQaRead(input,'inspect');},
       on:function(collection,callback){if(typeof collection==='function'){callback=collection;}if(typeof callback!=='function')return function(){};listeners.push(callback);return function(){listeners=listeners.filter(function(x){return x!==callback;});};},
