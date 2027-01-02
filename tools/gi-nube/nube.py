@@ -66,6 +66,12 @@ def publico(x):
     return ' '.join(c for c in vistos if not re.search(r'\d{5,}', c))[:200] or 'SIN_CODIGO_VER_REGISTRO_PRIVADO'
 
 
+def donde(e):
+    """Tipo de error y línea de este programa, sin el texto del error."""
+    lineas = [t.lineno for t in traceback.extract_tb(e.__traceback__) if Path(t.filename).name == 'nube.py']
+    return {'tipo': type(e).__name__, 'lineas': lineas[-3:]}
+
+
 def di(nombre, **x): print('GI_NUBE_' + nombre + ' ' + json.dumps(x, ensure_ascii=False, sort_keys=True), file=sys.__stdout__, flush=True)
 def uri(n): return f'gs://{DEPOSITO}/{n}'
 def leer(n): return B.gc('storage', 'cat', uri(n), raw=True)
@@ -74,7 +80,10 @@ def nodo(*a): return correr(['node', *a], 900)
 
 def correr(a, limite=300):
     p = subprocess.run(a, cwd=REPO, capture_output=True, timeout=limite)
-    if p.returncode: raise Alto('COMANDO ' + Path(a[1] if len(a) > 1 else a[0]).name[:60] + ' ' + p.stderr.decode('utf-8', 'replace').strip()[-250:])
+    if p.returncode:
+        hechos = re.findall(r'^OK ([A-Z_]+)', p.stdout.decode('utf-8', 'replace'), re.M); error = p.stderr.decode('utf-8', 'replace').strip()
+        sistema = re.findall(r'\b(?:code: \'|Error: \S+ )(E[A-Z]{3,14})\b', error)
+        raise Alto('COMANDO ' + Path(a[1] if len(a) > 1 else a[0]).name[:60] + (' DESPUES_DE_' + hechos[-1] if hechos else '') + (' SISTEMA_' + sistema[0] if sistema else '') + ' ' + error[:6000])
     return p.stdout.decode('utf-8', 'replace').strip()
 
 
@@ -279,12 +288,15 @@ def cerrar_ventana():
 
 def publicar(s, propia):
     h = s['requestDigest']; raiz, guardar = estado(h); recuperar(h, raiz); x = json.loads((raiz / 'previa.json').read_text('utf-8')); f = x['hechos']
-    need(x['head'] == s['head'] and f['previewVersion'] == s['previewVersion'], 'LA_VISTA_PREVIA_ES_DE_OTRA_VERSION')
+    need(f['previewVersion'] == s['previewVersion'], 'LA_VISTA_PREVIA_ES_DE_OTRA_VERSION')
+    # La rama puede haber avanzado solo en herramientas: el plan se recalcula
+    # desde la punta y debe ser el mismo de la vista previa, salvo el commit.
+    correr(['git', 'merge-base', '--is-ancestor', x['head'], s['head']]); di('PASO', hecho='VISTA_PREVIA_RECUPERADA')
     need(not (raiz / 'publicar.json').exists(), 'ESTA_VERSION_YA_SE_INTENTO_PUBLICAR')
-    d = TMP / 'paquete'; nodo('tools/gravicentra-i6-6-cloud-build-package.cjs', 'prepare-focal', str(d)); need(json.loads((d / 'plan.json').read_text('utf-8'))['requestDigest'] == h, 'SOLICITUD_FOCAL_DISTINTA')
+    d = TMP / 'paquete'; nodo('tools/gravicentra-i6-6-cloud-build-package.cjs', 'prepare-focal', str(d)); need(json.loads((d / 'plan.json').read_text('utf-8'))['requestDigest'] == h, 'SOLICITUD_FOCAL_DISTINTA'); di('PASO', hecho='SOLICITUD_FOCAL_IGUAL')
     (TMP / 'hechos.json').write_text(json.dumps(f), 'utf-8'); o = TMP / 'publicar'
     nodo('tools/gravicentra-i66-focal-release-files.cjs', 'publish', str(d / 'plan.json'), str(TMP / 'hechos.json'), s['authorization'], str(o))
-    hechos = json.loads((o / 'hechos-publicar.json').read_text('utf-8')); ventana = B.ROOT; R.use(hechos); B.ROOT = ventana
+    hechos = json.loads((o / 'hechos-publicar.json').read_text('utf-8')); ventana = B.ROOT; R.use(hechos); B.ROOT = ventana; di('PASO', hecho='HECHOS_LISTOS')
     nodo('tools/gravicentra-i66-focal-release-dry-check.cjs', str(o / 'hechos-publicar.json'), str(TMP / 'seco')); di('PASO', hecho='ENSAYO_EN_SECO')
     need(B.live() == B.LIVE, 'LIVE_CAMBIO'); need(B.launcher(B.google('GET', B.TRIGGER_URL)) == 'CERTIFICAR', 'LANZADOR_ABIERTO')
     (raiz / 'publicar.json').write_text(json.dumps({'hechos': hechos, 'inicio': B.stamp(B.utcnow()), 'solicitud': propia}), 'utf-8'); guardar(); paso = 'USUARIOS'
@@ -370,7 +382,7 @@ def main(a):
             else:
                 s = json.loads(Path(a[0]).read_text('utf-8')); op = validar(s); nombre = s['requestId']; aprobada(propia); libre(propia); canonica(s['head']); di('APROBADA', operacion=op, solicitud=nombre, commit=s['head'])
                 {'ENSAYO': ensayo, 'PRUEBA': prueba, 'PREVIA': previa}[op](s) if op != 'PUBLICAR' else publicar(s, propia)
-    except BaseException as e: di('ALTO', motivo=publico(e)); detalle.write('\n' + ''.join(traceback.format_exception(e))); codigo = 1
+    except BaseException as e: di('ALTO', motivo=publico(e), **donde(e)); detalle.write('\n' + ''.join(traceback.format_exception(e))); codigo = 1
     try:
         f = TMP / 'registro.txt'; f.write_text(detalle.getvalue(), 'utf-8'); B.gc('storage', 'cp', str(f), uri(f'{ESTADO}registros/{nombre or "sin-nombre"}-{propia[:8]}.txt'), raw=True)
     except BaseException: pass
