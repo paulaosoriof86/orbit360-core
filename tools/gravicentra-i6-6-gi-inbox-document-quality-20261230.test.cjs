@@ -1,15 +1,23 @@
 'use strict';
 // Local, synthetic and offline. Native authentication and deployment are separate gates.
 const assert=require('node:assert/strict');
-// The official source image has no browser. Without one, the browser checks are reported as skipped, never as passed.
-const {chromium}=(()=>{try{return require('playwright');}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;return{};}})();
+// The official source image has no browser: install the same pinned one that the role QA uses, outside the checkout.
+// The checks always run; if the browser cannot be installed, this test fails.
+const {chromium}=(()=>{
+ try{return require('playwright');}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;}
+ const {execFileSync}=require('node:child_process'),path=require('node:path');
+ const cwd=require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(),'gi-inbox-browser-'));
+ const run=(...a)=>execFileSync(a[0],a.slice(1),{cwd,stdio:'inherit'});
+ run('npm','install','--no-save','--package-lock=false','--ignore-scripts','--no-audit','--no-fund','playwright@1.55.0');
+ run(process.execPath,'node_modules/playwright/cli.js','install','--with-deps','chromium');
+ return require(path.join(cwd,'node_modules/playwright'));
+})();
 const root=require('node:path').resolve(__dirname,'../orbit360-platform');
 const read=p=>require('node:fs').readFileSync(root+'/'+p,'utf8');
 const index=read('index.html'), start=index.indexOf("var bell=document.getElementById('ops-inbox-bell')");
 assert(start>0);
 const script=index.slice(index.lastIndexOf('(function(){',start),index.indexOf('    })();',index.indexOf('setInterval(',start))+9);
 (async()=>{
- if(!chromium){console.log('GI_INBOX_BROWSER_CHECKS=SKIPPED_NO_BROWSER');return;}
  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
  try{
   for(const width of [390,1366]){
