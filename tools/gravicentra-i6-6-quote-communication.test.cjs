@@ -99,9 +99,9 @@ function syntheticDom() {
 }
 test('el selector y el compositor de correo validan nuevamente antes de registrar un envío',async()=>{
   const f=await fixture();const approved=await f.prepare();const doc=syntheticDom(),requests=[];
-  const orbit={store:{...f.store,where:()=>[]},ui:{esc:String,today:()=> '2026-11-27',toast(){}},modules:{},correo:{getCfg:()=>({conectado:false}),enviar:mail=>requests.push(mail)}};
-  const context=vm.createContext({Orbit:orbit,window:{Orbit:orbit,open(){throw Error('red externa');}},document:doc,setTimeout(){}});
-  vm.runInContext(source('core/notify.js'),context);vm.runInContext(source('modules/correo.js'),context);
+  const orbit={store:{...f.store,where:()=>[]},ui:{esc:String,today:()=> '2026-11-27',toast(){}},modules:{},correo:{mensaje:e=>e.message,preparar:async mail=>{requests.push(mail);return [{id:'b1'}];}}};
+  const context=vm.createContext({Orbit:orbit,window:{Orbit:orbit,open(){throw Error('red externa');}},document:Object.assign(doc,{addEventListener(){}}),setTimeout(){}});
+  vm.runInContext(source('core/notify.js'),context);vm.runInContext(source('modules/correo-bandeja.js'),context);
   const opts={tipo:'Comparativo preparado',autorizar:approved.autorizar,asunto:approved.subject,mensaje:approved.message};
   function openDraft() {
     orbit.notify.pedir('c',opts);
@@ -112,12 +112,12 @@ test('el selector y el compositor de correo validan nuevamente antes de registra
   }
   const draft=openDraft();assert.ok(draft);
   draft.querySelector('#rd-asunto').value=opts.asunto;draft.querySelector('#rd-para').value='otro@example.invalid';
-  draft.querySelector('#dr-ok').listeners.click();assert.equal(requests.length,0);
+  await draft.querySelector('[data-ok]').listeners.click();assert.equal(requests.length,0);
   draft.querySelector('#rd-para').value='qa@example.invalid';draft.querySelector('#rd-cuerpo').value+=' cambiado';
-  draft.querySelector('#dr-ok').listeners.click();assert.equal(requests.length,0);
-  draft.querySelector('#rd-cuerpo').value=opts.mensaje;draft.querySelector('#dr-ok').listeners.click();assert.equal(requests.length,1);
+  await draft.querySelector('[data-ok]').listeners.click();assert.equal(requests.length,0);
+  draft.querySelector('#rd-cuerpo').value=opts.mensaje;await draft.querySelector('[data-ok]').listeners.click();assert.equal(requests.length,1);
   const reopened=openDraft();reopened.querySelector('#rd-para').value='qa@example.invalid';reopened.querySelector('#rd-asunto').value=opts.asunto;
-  f.state.role='Consulta';reopened.querySelector('#dr-ok').listeners.click();assert.equal(requests.length,1);
+  f.state.role='Consulta';await reopened.querySelector('[data-ok]').listeners.click();assert.equal(requests.length,1);
 });
 test('una vista antigua no puede entregar propuestas con el transporte nuevo sin revisión',()=>{
   const doc=syntheticDom();const orbit={store:{get(){throw Error('destinatario sin revisión');}},ui:{toast(){}},modules:{}};

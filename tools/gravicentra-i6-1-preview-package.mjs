@@ -96,7 +96,9 @@ if(RELEASE_GATE==='I6.6'){
     throw new Error('I66_SIGNED_SUPPLEMENTAL_MANIFEST_INVALID');
   const terminalPins=new Map();
   for(const change of approved.changes||[])for(const pin of change.paths||[])terminalPins.set(pin.path,pin.gitBlobSha);
-  const supplementalAllowlist=new Set(['modules/config-domain-v20260804-bridge.js']);
+  // modules/correo.js was superseded by modules/correo-bandeja.js; its pinned
+  // source stays in the artifact for byte parity and no page loads it.
+  const supplementalAllowlist=new Set(['modules/config-domain-v20260804-bridge.js','modules/correo.js']);
   const supplemental=[];
   for(const [sourcePath,expectedBlob] of terminalPins){
     if(!sourcePath.startsWith('orbit360-platform/'))continue;

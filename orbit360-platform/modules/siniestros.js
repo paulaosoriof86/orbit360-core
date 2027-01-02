@@ -74,7 +74,6 @@ Orbit.modules.siniestros = (function () {
     const r = S().get('reclamos', id); if (!r) return;
     const cli = S().get('clientes', r.clienteId), p = S().get('polizas', r.polizaId), asg = q.aseguradora(r.aseguradoraId);
     const cur = monedaReclamo(r);
-    const correos = (Orbit.correo ? Orbit.correo.deEntidad('reclamo', id, r.clienteId) : []);
     let back = document.getElementById('si-ficha'); if (back) back.remove();
     back = document.createElement('div'); back.id = 'si-ficha'; back.className = 'drawer-back open';
     back.style.display = 'grid'; back.style.placeItems = 'center';
@@ -99,7 +98,7 @@ Orbit.modules.siniestros = (function () {
         </div>
         <div class="asg-grid2">
           <div class="asg-sec"><div class="asg-sec-t">✉ Correos asociados</div>
-            ${correos.length ? correos.map(c => `<div style="font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line-2)">${c.direccion === 'entrante' ? '📥' : '📤'} ${U.esc(c.asunto)}</div>`).join('') : '<div class="muted" style="font-size:12px">Sin correos. Vincula desde la bandeja de Correo.</div>'}
+            ${Orbit.correo ? Orbit.correo.bloque('reclamo', id) : ''}
             <button class="btn ghost sm" style="margin-top:8px" id="si-mail">✉ Escribir a aseguradora</button>
           </div>
           <div class="asg-sec"><div class="asg-sec-t">📎 Documentos</div>
@@ -114,6 +113,7 @@ Orbit.modules.siniestros = (function () {
         <button class="btn primary" id="si-save">Guardar</button></div>
     </div>`;
     document.body.appendChild(back);
+    if (Orbit.correo) Orbit.correo.montar(back);
     const $ = s => back.querySelector(s);
     const close = () => back.remove();
     back.addEventListener('click', e => { if (e.target === back) close(); });

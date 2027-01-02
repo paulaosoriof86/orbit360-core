@@ -1,52 +1,125 @@
 /* ============================================================
-   Orbit 360 · Capa de correo (transversal)
-   Bandeja integrada (Outlook/Gmail) + vínculo de correos a
-   entidades (cliente, póliza, cobro, gestión, reclamo, aseguradora).
-   Conector configurable: hoy opera sobre datos del store;
-   al conectar la cuenta real, esta capa es el único punto a cablear.
+   Orbit 360 · Correo (capa transversal)
+   Habla con orbit360MailCommand: buzón propio de cada usuario,
+   vínculo a fichas y correos preparados. Aquí no se guarda ninguna
+   clave y nada se muestra como enviado si no salió del buzón real.
    ============================================================ */
-window.Orbit = window.Orbit || {};
-Orbit.correo = (function () {
-  const S = () => Orbit.store;
-  const KEY = 'orbit360_correo_cfg';
-  let cfg = { proveedor: '', cuenta: '', conectado: false };
-  try { const r = localStorage.getItem(KEY); if (r) cfg = JSON.parse(r); } catch (e) {}
-  function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+(function (global) {
+  'use strict';
+  const FN = 'orbit360MailCommand', CADA = 3 * 60000, MAX_TANDAS = 20;
 
-  function all(carpeta) { return S().all('correos').filter(c => !carpeta || c.carpeta === carpeta); }
-  /** Correos vinculados a una entidad (por tipo+id o por clienteId). */
-  function deEntidad(tipo, id, clienteId) {
-    return S().all('correos').filter(c => {
-      if (c.vinculo && c.vinculo.tipo === tipo && c.vinculo.id === id) return true;
-      if (clienteId && c.clienteId === clienteId && (tipo === 'cliente')) return true;
-      return false;
-    });
+  /* ---- Reconocimiento de la ficha (reglas puras) ---- */
+  const min = v => String(v == null ? '' : v).trim().toLowerCase();
+  const num = v => String(v == null ? '' : v).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '');
+  // Números de ficha: al menos seis caracteres y tres dígitos, para no confundirlos con cualquier cifra.
+  const sirve = n => n.length >= 6 && (n.match(/\d/g) || []).length >= 3;
+  function indice(s) {
+    const unico = (filas, claves) => { const m = new Map(); (filas || []).forEach(r => claves(r).forEach(k => { if (k) m.set(k, m.has(k) && m.get(k) !== r ? null : r); })); return m; };
+    return { correos: unico(s.clientes, c => [...new Set([min(c.email), min(c.correo)])].filter(x => x.includes('@'))), polizas: unico(s.polizas, p => [num(p.numero)].filter(sirve)), reclamos: unico(s.reclamos, r => [num(r.numero)].filter(sirve)) };
   }
-  function deCliente(clienteId) { return S().all('correos').filter(c => c.clienteId === clienteId); }
+  function enAsunto(asunto, mapa) {
+    const t = String(asunto || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Z0-9]+/).filter(Boolean), hay = new Set();
+    for (let i = 0; i < t.length; i++) { let k = ''; for (let j = i; j < Math.min(t.length, i + 6); j++) { k += t[j]; if (mapa.has(k)) { const r = mapa.get(k); if (!r) return null; hay.add(r); } } }
+    return hay.size === 1 ? [...hay][0] : null;
+  }
+  function sugerir(m, ix) {
+    const dir = m.carpeta === 'enviados' ? (m.para || []) : [m.de], hallados = new Set(dir.map(d => ix.correos.get(min(d))).filter(Boolean)), cli = hallados.size === 1 && dir.length <= 2 ? [...hallados][0] : null;
+    const r = enAsunto(m.asunto, ix.reclamos); if (r && (!cli || r.clienteId === cli.id)) return { tipo: 'reclamo', entidadId: r.id };
+    const p = enAsunto(m.asunto, ix.polizas); if (p && (!cli || p.clienteId === cli.id)) return { tipo: 'poliza', entidadId: p.id };
+    return cli ? { tipo: 'cliente', entidadId: cli.id } : null;
+  }
+  if (typeof module === 'object' && module.exports) { module.exports = { indice, sugerir }; return; }
 
-  function marcarLeido(id, v) { S().update('correos', id, { leido: v !== false }); }
-  function destacar(id) { const c = S().get('correos', id); if (c) S().update('correos', id, { destacado: !c.destacado }); }
-  function vincular(id, vinculo) { S().update('correos', id, { vinculo }); }
+  /* ---- Conexión con el servidor ---- */
+  const Orbit = global.Orbit = global.Orbit || {};
+  const vacio = () => ({ cargado: false, conectado: false, estado: '', cuenta: '', mensajes: [], preparados: [], dominios: [], error: '' });
+  let st = vacio(), dueno = '', cargando = null, revisando = null, fichas = new Map(), reloj = 0;
+  const rol = () => { try { return String(Orbit.session && Orbit.session.rol ? Orbit.session.rol() : ''); } catch (_) { return ''; } };
+  const uid = () => (Orbit.auth && Orbit.auth.productUser && Orbit.auth.productUser.uid) || '';
+  const tenant = () => String((global.__ORBIT360_PRODUCT_PUBLIC_CONFIG__ || {}).tenantHint || (global.OrbitBackend && global.OrbitBackend.tenantId) || '').trim();
+  const clave = () => [tenant(), uid(), rol()].join('|');
+  const avisar = () => document.dispatchEvent(new CustomEvent('orbit:correo'));
+  // Al cambiar de persona o de rol no queda nada del buzón anterior en pantalla.
+  function alDia() { const k = clave(); if (k !== dueno) { dueno = k; st = vacio(); fichas = new Map(); cargando = revisando = null; } return k; }
+  async function pedir(accion, extra) {
+    const p = Orbit.productRuntimeBrowserProvidersP0; if (!p || typeof p.callFunction !== 'function' || !uid()) throw new Error('El correo todavía no está disponible.');
+    const k = alDia(), r = await p.callFunction(FN, Object.assign({}, extra, { tenantId: tenant(), activeRole: rol(), accion }), 'us-central1');
+    if (!r || r.ok !== true || r.tenantId !== tenant()) throw new Error('El servidor no confirmó la operación.');
+    if (k !== clave()) throw new Error('Cambiaste de sesión. Vuelve a intentarlo.');
+    return r;
+  }
+  function mensaje(e) {
+    const m = String((e && e.message) || '');
+    if (/^(internal|not-found|PRODUCT_|I66_|PREVIEW_)/i.test(m) || /^(functions\/)?(not-found|internal)$/.test(String(e && e.code) || '') && !/[a-záéíóú] [a-záéíóú]/i.test(m)) return 'El correo todavía no está disponible. Inténtalo más tarde.';
+    return !m || /^(unavailable|deadline-exceeded|Failed to fetch)$/i.test(m) ? 'No hubo respuesta del servidor. Revisa tu conexión e inténtalo de nuevo.' : m;
+  }
+  const poner = filas => { const m = new Map(st.mensajes.map(x => [x.id, x])); filas.forEach(x => m.set(x.id, Object.assign({}, m.get(x.id), x))); st.mensajes = [...m.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)); };
 
-  /** Redacta/registra un correo saliente vinculado a una entidad. */
-  function enviar({ para, asunto, cuerpo, clienteId, vinculo, adjuntos }) {
-    const c = {
-      id: 'eml' + Date.now().toString().slice(-7),
-      asunto: asunto || '(sin asunto)', de: cfg.cuenta || '', para: para || '',
-      remitenteNombre: cfg.conectado ? 'Equipo Orbit' : 'Cuenta no conectada', direccion: 'saliente',
-      fecha: (Orbit.ui.today ? Orbit.ui.today() : new Date().toISOString().slice(0, 10)), hora: new Date().toTimeString().slice(0, 5),
-      leido: true, destacado: false, cuerpo: cuerpo || '', clienteId: clienteId || '',
-      adjuntos: adjuntos || [], vinculo: vinculo || null, carpeta: 'enviados'
-    };
-    S().insert('correos', c);
-    if (clienteId) S().insert('actividades', { id: 'act' + Date.now(), clienteId, asesorId: '', tipo: 'sistema', icon: '✉', fecha: (Orbit.ui.today ? Orbit.ui.today() : new Date().toISOString().slice(0, 10)), titulo: 'Correo preparado: ' + c.asunto, detalle: 'Para ' + c.para });
+  function cargar(forzar) {
+    const k = alDia(); if (!uid()) return Promise.resolve(st);
+    if (cargando) return cargando; if (st.cargado && !forzar) return Promise.resolve(st);
+    const c = cargando = pedir('estado').then(r => { Object.assign(st, { cargado: true, error: '', conectado: r.conectado, estado: r.estado, cuenta: r.cuenta, revisado: r.revisado, puedeConfigurar: r.puedeConfigurar, dominios: r.dominios, mensajes: r.mensajes, preparados: r.preparados }); })
+      .catch(e => { if (k === clave()) Object.assign(st, { cargado: true, error: mensaje(e) }); })
+      .then(() => { if (cargando === c) cargando = null; avisar(); return st; });
     return c;
   }
+  const filasDe = n => { try { return Orbit.store.all(n) || []; } catch (_) { return []; } };
+  async function vincularSolos(filas) {
+    const ix = indice({ clientes: filasDe('clientes'), polizas: filasDe('polizas'), reclamos: filasDe('reclamos') });
+    const items = filas.filter(m => !m.vinculo && !m.vinculoOrigen).map(m => { const s = sugerir(m, ix); return s && Object.assign({ id: m.id, auto: true }, s); }).filter(Boolean);
+    for (let i = 0; i < items.length; i += 40) poner((await pedir('vincular', { items: items.slice(i, i + 40) })).mensajes);
+  }
+  function revisar() {
+    alDia(); if (revisando) return revisando; if (!st.conectado) return Promise.resolve(st);
+    const k = clave(), c = revisando = (async () => {
+      for (let i = 0; i < MAX_TANDAS; i++) {
+        const r = await pedir('sincronizar'); if (r.ocupado) break; poner(r.nuevos); st.revisado = new Date().toISOString(); st.error = ''; avisar();
+        if (r.nuevos.length) await vincularSolos(r.nuevos); if (!r.quedan) break;
+      }
+    })().catch(e => { if (k === clave()) { st.error = mensaje(e); if (((e && e.details) || {}).code === 'CLAVE_RECHAZADA') { st.conectado = false; st.estado = 'clave_rechazada'; } } })
+      .then(() => { if (revisando === c) revisando = null; avisar(); return st; });
+    return c;
+  }
+  async function conectar(d) { await pedir('conectar', d); await cargar(true); revisar(); }
+  async function desconectar() { await pedir('desconectar'); st = vacio(); await cargar(true); }
+  async function leer(id) { const r = await pedir('leer', { id }); poner([r.mensaje]); avisar(); return st.mensajes.find(m => m.id === id); }
+  async function destacar(id) { const m = st.mensajes.find(x => x.id === id); poner([(await pedir('marcar', { id, destacado: !(m && m.destacado) })).mensaje]); avisar(); }
+  async function vincular(id, v) { const r = await pedir('vincular', { items: [v ? { id, tipo: v.tipo, entidadId: v.id } : { id }] }); poner(r.mensajes); fichas = new Map(); avisar(); }
+  async function adjunto(id, parte) { return pedir('adjunto', { id, parte }); }
 
-  function getCfg() { return cfg; }
-  function conectar(proveedor, cuenta) { cfg = { proveedor, cuenta, conectado: true }; saveCfg(); document.dispatchEvent(new CustomEvent('orbit:correo')); }
-  function desconectar() { cfg = { proveedor: '', cuenta: '', conectado: false }; saveCfg(); document.dispatchEvent(new CustomEvent('orbit:correo')); }
-  function noLeidos() { return S().all('correos').filter(c => c.carpeta === 'recibidos' && !c.leido).length; }
+  /* Guarda correos preparados. No salen de aquí: se envían desde el correo de cada persona. */
+  async function preparar(items) {
+    const hechos = []; items = [].concat(items);
+    for (let i = 0; i < items.length; i += 100) hechos.push(...(await pedir('preparar', { items: items.slice(i, i + 100) })).preparados);
+    st.preparados = hechos.concat(st.preparados).sort((a, b) => b.fecha.localeCompare(a.fecha)); avisar(); return hechos;
+  }
+  async function descartar(id) { await pedir('descartar', { id }); st.preparados = st.preparados.filter(b => b.id !== id); avisar(); }
+  const enMiCorreo = b => 'mailto:' + encodeURIComponent(b.para || '').replace(/%40/g, '@').replace(/%2C/gi, ',') + '?subject=' + encodeURIComponent(b.asunto || '') + '&body=' + encodeURIComponent(String(b.cuerpo || '').slice(0, 1800));
 
-  return { all, deEntidad, deCliente, marcarLeido, destacar, vincular, enviar, getCfg, conectar, desconectar, noLeidos };
-})();
+  /* ---- Correos dentro de cada ficha ---- */
+  const esc = v => Orbit.ui.esc(v == null ? '' : String(v));
+  const bloque = (tipo, id) => `<div data-correos-de="${esc(tipo)}" data-correos-id="${esc(id)}"><div class="muted" style="font-size:12px;padding:8px 0">Consultando correos…</div></div>`;
+  function pintar(el, r) {
+    if (r.error) { el.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">${esc(r.error)}</div>`; return; }
+    el.innerHTML = r.correos.length ? r.correos.map(c => `<details style="border-bottom:1px solid var(--line-2);padding:9px 0"><summary style="cursor:pointer;font-size:13px">
+      <span class="badge ${c.direccion === 'entrante' ? 'info' : 'ok'}" style="font-size:10px">${c.direccion === 'entrante' ? 'Recibido' : 'Enviado'}</span> <b>${esc(c.asunto)}</b>
+      <span class="muted" style="font-size:11.5px"> · ${esc(c.direccion === 'entrante' ? c.deNombre || c.de : (c.para || []).join(', '))} · ${Orbit.ui.fmtDate(c.fecha.slice(0, 10))}${c.tipo !== 'cliente' ? ' · ' + esc(c.label) : ''}${(c.adjuntos || []).length ? ' · 📎 ' + c.adjuntos.length : ''}</span></summary>
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.55;padding:10px 2px 4px">${esc(c.cuerpo || '(sin texto)')}</div></details>`).join('') : '<div class="muted" style="font-size:12px;padding:8px 0">Todavía no hay correos vinculados. Se agregan solos al recibirlos, o a mano desde la bandeja de Correo.</div>';
+  }
+  function montar(raiz) {
+    alDia();
+    (raiz || document).querySelectorAll('[data-correos-de]:not([data-listo])').forEach(async el => {
+      el.dataset.listo = '1'; const tipo = el.dataset.correosDe, id = el.dataset.correosId, k = tipo + ':' + id, sesion = clave();
+      if (!fichas.has(k)) fichas.set(k, pedir('deFicha', { tipo, entidadId: id }).catch(e => { fichas.delete(k); return { error: mensaje(e) }; }));
+      const r = await fichas.get(k); if (el.isConnected && sesion === clave()) pintar(el, r);
+    });
+  }
+
+  function latir() { if (document.visibilityState !== 'visible' || !uid()) return; cargar().then(s => { if (s.conectado && Date.now() - reloj > CADA - 5000) { reloj = Date.now(); revisar(); } }); }
+  document.addEventListener('orbit:route-ready', () => setTimeout(latir, 1500)); document.addEventListener('visibilitychange', latir); setInterval(latir, CADA);
+
+  Orbit.correo = {
+    estado: () => { alDia(); return st; }, cargar, revisar, conectar, desconectar, leer, destacar, vincular, adjunto, preparar, descartar, enMiCorreo, bloque, montar, mensaje,
+    noLeidos: () => { alDia(); return st.mensajes.filter(m => m.carpeta === 'recibidos' && !m.leido).length; }, revisando: () => !!revisando
+  };
+})(typeof window === 'object' ? window : globalThis);

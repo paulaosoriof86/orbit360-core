@@ -667,7 +667,7 @@ Orbit.modules.cliente360 = (function () {
     else if (tab === 'renovaciones') body.innerHTML = tabRenov(cid, r);
     else if (tab === 'documentos') { body.innerHTML = tabDocumentos(cid, r); wireDocumentos(cid); }
     else if (tab === 'comisiones') body.innerHTML = tabComis(cid, r);
-    else if (tab === 'correos') { body.innerHTML = tabCorreos(cid, r); }
+    else if (tab === 'correos') { body.innerHTML = tabCorreos(cid, r); if (Orbit.correo) Orbit.correo.montar(body); }
     else if (tab === 'siniestros') { body.innerHTML = tabSiniestros(cid, r); }
     else if (tab === 'historial') { body.innerHTML = tabHistorial(cid, r); wireHistorial(cid); }
     for (const button of body.querySelectorAll('[data-c360-negocio]')) {
@@ -1808,20 +1808,11 @@ Orbit.modules.cliente360 = (function () {
 
   /* ---- Correos del cliente (capa Orbit.correo) ---- */
   function tabCorreos(cid, r) {
-    const arr = (Orbit.correo ? Orbit.correo.deCliente(cid) : []).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
     return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
       <b style="font-family:var(--f-display);font-size:15px">Correos de ${U.esc(r.cli.nombre)}</b>
-      <div style="display:flex;gap:8px"><button class="btn ghost sm" onclick="location.hash='#/correo'">Abrir bandeja</button><button class="btn primary sm" onclick="window.__orbitCompose={para:'${U.esc(r.cli.email || '')}',asunto:'',cuerpo:'',clienteId:'${cid}',vinculo:{tipo:'cliente',id:'${cid}',label:'${U.esc(r.cli.nombre)}'}};location.hash='#/correo'">✏ Redactar</button></div>
+      <div style="display:flex;gap:8px"><button class="btn ghost sm" onclick="location.hash='#/correo'">Abrir bandeja</button><button class="btn primary sm" onclick="window.__orbitCompose={para:'${U.esc(r.cli.email || '')}',asunto:'',cuerpo:'',clienteId:'${cid}',vinculo:{tipo:'cliente',id:'${cid}',label:'${U.esc(r.cli.nombre)}'}};location.hash='#/correo'">✏ Preparar correo</button></div>
     </div>
-    ${arr.length ? `<div class="card" style="overflow:hidden"><div style="overflow-x:auto"><table class="tbl">
-      <thead><tr><th></th><th>Asunto</th><th>De / Para</th><th>Vínculo</th><th>Fecha</th></tr></thead>
-      <tbody>${arr.map(c => `<tr class="clickable" onclick="location.hash='#/correo'">
-        <td>${c.direccion === 'entrante' ? '📥' : '📤'}</td>
-        <td><b style="font-size:12.5px">${c.leido ? '' : '🔵 '}${U.esc(c.asunto)}</b></td>
-        <td style="font-size:12px">${U.esc(c.direccion === 'entrante' ? c.remitenteNombre : c.para)}</td>
-        <td>${c.vinculo ? `<span class="badge info" style="font-size:10px">🔗 ${U.esc(c.vinculo.label)}</span>` : '<span class="muted" style="font-size:11px">—</span>'}</td>
-        <td style="font-size:12px">${U.fmtDate(c.fecha)}</td></tr>`).join('')}</tbody></table></div></div>`
-      : `<div class="card pad" style="text-align:center;color:var(--ink-3)">Sin correos vinculados a este cliente. <a style="color:var(--red);cursor:pointer" onclick="location.hash='#/correo'">Abrir la bandeja</a> para vincular.</div>`}`;
+<div class="card pad">${Orbit.correo ? Orbit.correo.bloque('cliente', cid) : ''}</div>`;
   }
 
   /* ---- Qué cubre la póliza (según tipo) ---- */

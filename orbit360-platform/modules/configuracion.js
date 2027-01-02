@@ -203,9 +203,7 @@ Orbit.modules.configuracion = (function () {
     // Catálogo amplio por categorías (ecosistema completo). on = estado guardado en tenant.addons[id]
     const CATS = [
       ['Correo y comunicación', [
-        ['correo', '✉ Correo (Outlook / Microsoft 365)', 'Bandeja integrada; vincula correos a clientes, pólizas, gestiones y aseguradoras.'],
-        ['imap', '📨 IMAP / POP3 (dominio propio)', 'Conecta cualquier proveedor o correo corporativo con dominio propio.'],
-        ['gmail', '📩 Gmail / Google Workspace', 'Sincroniza correos y contactos de Google.'],
+        ['correo', '✉ Correo de cada usuario', 'Cada persona conecta su propio buzón desde el módulo Correo; los mensajes se vinculan a clientes, pólizas, siniestros y negocios.'],
         ['whatsapp', '💬 WhatsApp Business (API + Web)', 'Recordatorios, renovaciones, encuestas y mensajería por lote.'],
         ['telegram', '✈ Telegram', 'Notificaciones internas del equipo y alertas.'],
         ['sms', '📱 SMS', 'Avisos de cobro y renovación por mensaje de texto.']
@@ -531,6 +529,7 @@ Orbit.modules.configuracion = (function () {
      conexión real: si hay parámetros queda "Pendiente de backend". El sistema de
      integraciones del lane backend (Orbit.integraciones) es la fuente de verdad cuando existe. */
   function integEstado(id) {
+    if (id === 'correo') return { label: 'Por usuario', tone: 'info' };
     const cfg = Orbit.store.pref('integ_' + id, {}) || {};
     const tn = T().get();
     const activo = !!(tn.addons && tn.addons[id]);
@@ -539,24 +538,13 @@ Orbit.modules.configuracion = (function () {
     return { label: 'Pendiente de conexión', tone: 'warn' };
   }
   function configIntegracion(nombre, titulo) {
+    if (nombre === 'correo') { location.hash = '#/correo'; return; }
     const label = titulo || nombre;
-    const esOutlook = nombre === 'correo';
     let back = document.getElementById('cf-integ'); if (back) back.remove();
     back = document.createElement('div'); back.id = 'cf-integ'; back.className = 'drawer-back open';
     back.style.display = 'grid'; back.style.placeItems = 'center'; back.style.zIndex = 96;
     const saved = Orbit.store.pref('integ_' + nombre, {}) || {};
-    const perms = saved.permisos || {};
-    const body = esOutlook
-      ? '<label class="ce-l">Cuenta de correo (del usuario)<input id="ci-user" class="o-sel" value="' + U.esc(saved.cuenta || saved.user || '') + '" placeholder="nombre@tudominio.com"></label>'
-        + '<label class="ce-l">Tipo de buzón<select id="ci-tipo" class="o-sel"><option ' + (saved.tipo !== 'Compartido' ? 'selected' : '') + '>Personal</option><option ' + (saved.tipo === 'Compartido' ? 'selected' : '') + '>Compartido</option></select></label>'
-        + '<div class="ce-l">Permisos<div style="display:grid;gap:6px;margin-top:5px">'
-        + '<label class="ce-l ck" style="margin:0"><input type="checkbox" id="ci-p-leer" ' + (perms.leer !== false ? 'checked' : '') + '> Leer bandeja y asociar correos a clientes/pólizas/gestiones</label>'
-        + '<label class="ce-l ck" style="margin:0"><input type="checkbox" id="ci-p-enviar" ' + (perms.enviar !== false ? 'checked' : '') + '> Enviar en nombre del usuario</label>'
-        + '<label class="ce-l ck" style="margin:0"><input type="checkbox" id="ci-p-adj" ' + (perms.adjuntos ? 'checked' : '') + '> Guardar adjuntos como documentos del cliente</label>'
-        + '</div></div>'
-        + '<label class="ce-l">Patrón de asunto<input id="ci-pat" class="o-sel" value="' + U.esc(saved.patronAsunto || '{cliente} · {poliza} · {gestion}') + '"></label>'
-        + '<label class="ce-l">Client ID / Tenant (OAuth Microsoft 365, opcional)<input id="ci-url" class="o-sel" value="' + U.esc(saved.url || '') + '" placeholder="app registration / tenant id"></label>'
-      : '<label class="ce-l">Referencia segura / Token<input id="ci-key" class="o-sel" type="password" value="' + U.esc(saved.key || '') + '" placeholder="••••••••"></label>'
+    const body = '<label class="ce-l">Referencia segura / Token<input id="ci-key" class="o-sel" type="password" value="' + U.esc(saved.key || '') + '" placeholder="••••••••"></label>'
         + '<label class="ce-l">Webhook / Endpoint / OAuth URL (opcional)<input id="ci-url" class="o-sel" value="' + U.esc(saved.url || '') + '" placeholder="https://hook.make.com/..."></label>'
         + '<label class="ce-l">Cuenta / usuario (opcional)<input id="ci-user" class="o-sel" value="' + U.esc(saved.user || '') + '"></label>';
     back.innerHTML = '<div class="card" style="width:min(480px,94vw);padding:0">'
@@ -580,9 +568,7 @@ Orbit.modules.configuracion = (function () {
       st.innerHTML = '✅ Parámetros completos. La conexión se activa a nivel del tenant (queda <b>Pendiente de conexión</b>).'; st.style.color = 'var(--ok)';
     };
     back.querySelector('#ci-ok').onclick = () => {
-      const data = esOutlook
-        ? { cuenta: back.querySelector('#ci-user').value, tipo: back.querySelector('#ci-tipo').value, url: back.querySelector('#ci-url').value, patronAsunto: back.querySelector('#ci-pat').value, permisos: { leer: back.querySelector('#ci-p-leer').checked, enviar: back.querySelector('#ci-p-enviar').checked, adjuntos: back.querySelector('#ci-p-adj').checked }, activa: back.querySelector('#ci-on').checked }
-        : { key: back.querySelector('#ci-key').value, url: back.querySelector('#ci-url').value, user: (back.querySelector('#ci-user') || {}).value, activa: back.querySelector('#ci-on').checked };
+      const data = { key: back.querySelector('#ci-key').value, url: back.querySelector('#ci-url').value, user: (back.querySelector('#ci-user') || {}).value, activa: back.querySelector('#ci-on').checked };
       // Contrato del sistema de integraciones (lane backend), si está presente: fuente de verdad tenant-wide.
       try { if (window.Orbit && Orbit.integraciones && typeof Orbit.integraciones.configurar === 'function') Orbit.integraciones.configurar(nombre, data); } catch (x) {}
       try { if (window.Orbit && Orbit.integraciones && typeof Orbit.integraciones.mark === 'function') Orbit.integraciones.mark(nombre, data.activa ? 'pendiente' : 'no_configurado'); } catch (x) {}

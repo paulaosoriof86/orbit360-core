@@ -1394,7 +1394,7 @@ Orbit.modules.cobros = (function () {
     }
     back.innerHTML = `<div class="card" style="width:min(620px,95vw);max-height:92vh;display:flex;flex-direction:column;padding:0">
       <div style="padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center"><b style="font-family:var(--f-display);font-size:16px">📤 Preparación de cobro por lote</b><button class="imp-x" id="lo-x">✕</button></div>
-      <div class="cfg-note" style="margin:14px 16px 0">Selecciona los recibos para preparar recordatorios. Se registran en el historial y se preparan correos en la bandeja central. WhatsApp/correo reales requieren canal conectado y confirmación del proveedor.</div>
+      <div class="cfg-note" style="margin:14px 16px 0">Selecciona los recibos para preparar recordatorios. Se registran en el historial y los correos quedan en Correo › Preparados para que los envíes desde tu cuenta. Nada se envía desde aquí.</div>
       <div id="lo-body" style="padding:12px 16px;overflow:auto;flex:1;display:grid;gap:7px"></div>
       <div style="padding:14px 20px;border-top:1px solid var(--line)">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span class="muted" id="lo-n"></span><span style="font-family:var(--f-display);font-weight:800;font-size:20px" id="lo-tot"></span></div>
@@ -1406,16 +1406,19 @@ Orbit.modules.cobros = (function () {
     back.querySelector('#lo-x').addEventListener('click', close);
     back.querySelector('#lo-cancel').addEventListener('click', close);
     back.querySelector('#lo-ok').addEventListener('click', () => {
-      const sel = arr.filter(c => incl.has(c.id));
+      const sel = arr.filter(c => incl.has(c.id)), correos = [];
       sel.forEach(c => {
         const cli = S().get('clientes', c.clienteId), p = S().get('polizas', c.polizaId);
         const msg = Orbit.ia ? Orbit.ia.redactar('cobro', { nombre: cli ? cli.nombre.split(' ')[0] : '', poliza: p ? p.numero : '', monto: U.money(c.monto, c.moneda), vence: U.fmtDate(c.vence) }) : 'Recordatorio de cobro';
         S().insert('actividades', { id: 'act' + Date.now() + Math.floor(Math.random() * 999), clienteId: c.clienteId, asesorId: c.asesorId, tipo: 'sistema', icon: '📤', fecha: Orbit.ui.today(), titulo: 'Recordatorio de cobro preparado', detalle: 'Pendiente de canal conectado · ' + (p ? p.numero : '') + ' · ' + U.money(c.monto, c.moneda) });
         S().update('cobros', c.id, { recordatorioPreparado: Orbit.ui.today() });
-        if (Orbit.correo && cli) Orbit.correo.enviar({ para: cli.email || '', asunto: 'Recordatorio de pago · ' + (p ? p.numero : ''), cuerpo: msg, clienteId: c.clienteId, vinculo: { tipo: 'cobro', id: c.id, label: 'Recibo ' + c.cuota } });
+        if (cli && cli.email) correos.push({ para: cli.email, asunto: 'Recordatorio de pago · ' + (p ? p.numero : ''), cuerpo: msg, clienteId: c.clienteId, vinculo: { tipo: 'cobro', id: c.id, label: 'Recibo ' + c.cuota } });
       });
       close();
-      const t = document.createElement('div'); t.className = 'ciclo-toast'; t.textContent = '✓ ' + sel.length + ' recordatorios preparados; envío real requiere canal conectado'; document.body.appendChild(t); setTimeout(() => t.remove(), 2800);
+      // Solo se anuncia lo que el servidor confirmó; preparar nunca equivale a enviar.
+      const sin = sel.length - correos.length, resto = sin ? ' ' + sin + ' sin correo registrado.' : '';
+      if (correos.length && Orbit.correo) Orbit.correo.preparar(correos).then(r => U.toast(r.length + ' correos preparados, sin enviar. Están en Correo › Preparados.' + resto)).catch(e => U.toast('Los recordatorios quedaron en el historial, pero los correos no se pudieron preparar. ' + Orbit.correo.mensaje(e)));
+      else U.toast(sel.length + ' recordatorios en el historial.' + resto);
       render(document.getElementById('host'));
     });
     paint();
