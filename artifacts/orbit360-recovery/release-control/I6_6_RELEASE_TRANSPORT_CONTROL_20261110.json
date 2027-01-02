@@ -11546,27 +11546,35 @@
   "focalHostingRequest": {
     "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
     "scope": "HOSTING_ONLY",
-    "generation": 8,
-    "sourceSha": "9bed2b1c20e5e42014445eb3786eadf471bb99b7",
-    "manifestBlob": "028ca97464ee858f76a5df8bf92b729d08da4dff",
-    "previousReceiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00007_RECEIPT.json",
-    "previousReceiptBlob": "d883863350d727c561cc339893852920a0836632",
+    "generation": 9,
+    "sourceSha": "133a4d2c7086756af409285d43d8dad33ff926af",
+    "manifestBlob": "d2b7753ba8847fd57cf23ef3d29cc63aa160ac25",
+    "previousReceiptPath": "artifacts/orbit360-recovery/release-control/I6_6_FRONTEND_E00008_RECEIPT.json",
+    "previousReceiptBlob": "2ffa51b6b4ebe83ac93a42df0804888fcfce814e",
     "protectedPreviewRequestVersion": 35,
     "changes": [
-      "I6_6_WINDOWS_FIT_SCREEN_20270103"
+      "I6_6_ACCUMULATED_RELEASE_20270103",
+      "I6_6_RECEIPT_AND_CLAIM_CHECKS_20270102"
     ],
     "servedOwnerProjections": [],
     "qa": {
-      "buildId": "ed764e6d-16a8-4d9c-9af1-959efe62c810",
-      "generation": "1798863730268894",
-      "sha256": "0424616ebd2f6923bb47e8182541cf2f46645825bc6459216125a1f79d32f39f"
+      "buildId": "64290353-4f78-4b65-9715-dd487a5f0b65",
+      "generation": "1798883970383735",
+      "sha256": "312c120df6b846b247a520927287e4b0de4e0a54b733f35c14a99c375c269a1c"
     },
     "baselineArchive": {
-      "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/e2baea8c02ebcdf8434b0ff744f0737d856bb976a2cff8b1f2600476008dd9c3/d33a7d446fafd86e74372bdcb1ff372003ebc33d/6e494e84-5e6f-471e-82b3-65afa3411d49/gi-i66-exact-package.tar.gz",
-      "generation": "1798855879460504",
-      "sha256": "6cc5e5cbcdc9fbfbd300fafca8239668345ea1ca4c2dbae83d410cd49cc7efea",
-      "bytes": 3504379
-    }
+      "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/bfd2724c690944899a7838d8afd02aabce8c5882f1f73b01523aa7f2cfb888c9/9bed2b1c20e5e42014445eb3786eadf471bb99b7/e02e7803-25bb-4919-9cd2-8da5bd8b2f72/gi-i66-exact-package.tar.gz",
+      "generation": "1798864484612982",
+      "sha256": "dd9ccb7edeb8157ae11fd562ff29a30840e731742392608861eec487fdc9b35e",
+      "bytes": 3504745
+    },
+    "unpackagedOwners": [
+      "orbit360-platform/core/document-intelligence-router-p08.js",
+      "orbit360-platform/core/document-source-wire-p05.js",
+      "orbit360-platform/core/excel-workbook-adapter-p04.js",
+      "orbit360-platform/core/extraction-proposal-p05.js",
+      "orbit360-platform/core/recurring-insurance-document-extractor.js"
+    ]
   },
   "lastConsumedFocalHostingRelease": {
     "generation": 8,

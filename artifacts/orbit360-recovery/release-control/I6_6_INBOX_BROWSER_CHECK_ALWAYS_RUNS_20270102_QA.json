@@ -1,0 +1,19 @@
+{
+ "schema": "GI_I66_QA_REVISION_RECEIPT_V1",
+ "revisionId": "I6_6_INBOX_BROWSER_CHECK_ALWAYS_RUNS_20270102_QA",
+ "scope": "EXISTING_DECLARED_TESTS_ONLY",
+ "productSourceChanges": 0,
+ "productionAcceptanceClaimed": false,
+ "reason": "The browser checks no longer allow a skip: where there is no browser the pinned one is installed, and a failed installation fails the test.",
+ "tests": [
+  {
+   "path": "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs",
+   "gitBlobSha": "05c32452c54a90c1caede2c7e402a0d50f895cad",
+   "replaces": {
+    "path": "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs",
+    "priorGitBlobSha": "dd4ccc5fdd6a12e2b8a975282294a3cdeba6cdfe",
+    "priorChangeId": "I6_6_INBOX_BROWSER_CHECK_WITHOUT_BROWSER_20270102_QA"
+   }
+  }
+ ]
+}

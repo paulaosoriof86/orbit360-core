@@ -20,7 +20,12 @@ const git = (cwd, args, options = {}) => execFileSync('git', args, {cwd, maxBuff
 const oid = (repo, rev) => git(repo, ['rev-parse', '--verify', rev]).toString().trim();
 const read = (repo, rev, file) => git(repo, ['cat-file', 'blob', rev + ':' + file]);
 const servedBlob = (repo, tree, file) => git(repo, ['ls-tree', tree, '--', file]).length ? oid(repo, tree + ':' + file) : ABSENT;
-const outputFiles = p => p.baseline.files + (p.pins || []).filter(row => row.before === ABSENT).length;
+// The package carries only files that the served pages reach. A source file that
+// nothing reached yet is in the served tree but not in the package, so a release
+// that starts to use it names it and adds it. The composition proves the list:
+// it stops if the package already has the file, or lacks one that is not named.
+const unpackaged = p => p.unpackaged || [];
+const outputFiles = p => p.baseline.files + (p.pins || []).filter(row => row.before === ABSENT).length + unpackaged(p).length;
 const jsonAt = (repo, rev, file) => JSON.parse(read(repo, rev, file));
 const requestUrl = (kind, id) => 'https://cloudbuild.googleapis.com/v1/projects/' + C.projectId + '/locations/' + C.region + '/' + kind + '/' + id;
 
@@ -303,6 +308,17 @@ function planFromTransport(repo, head, transport) {
     assert.equal(after,projection.servedAfter);
     return {path:file,before,after,sha256:pkg.sha(output),projection};
   });
+  const added = request.unpackagedOwners || [];
+  assert.deepEqual(added,[...new Set(added)].sort(),'FOCAL_UNPACKAGED_LIST');
+  const unpackagedRows = added.map(file=>{
+    assert.match(String(file),/^orbit360-platform\/(?:core|modules)\/[A-Za-z0-9_-]+\.js$/,'FOCAL_UNPACKAGED_PATH');
+    assert.ok(!generated.includes(file.slice(product.length)) && !projections.has(file),'FOCAL_UNPACKAGED_PATH');
+    const before = servedBlob(repo,baselineTree,file), sourceBytes = read(repo,source,file), after = pkg.blob(sourceBytes);
+    assert.notEqual(before,ABSENT,'FOCAL_UNPACKAGED_NEW_FILE');
+    assert.equal(oid(repo,head+':'+file),after,'FOCAL_CONCURRENT_OWNER_CHANGE');
+    assert.ok(files.includes(file) || before === after,'FOCAL_UNPACKAGED_UNAPPROVED_CHANGE');
+    return {path:file,after,sha256:pkg.sha(sourceBytes)};
+  });
   authority.admitFocalHostingRequest({request, control, transport, receipt, manifestChanges:changes, pins,
     backendPins:deployedBackendPins(repo,head,control)});
   const compositionTree = writeTree(repo, baselineTree, pins);
@@ -310,7 +326,8 @@ function planFromTransport(repo, head, transport) {
   assert.deepEqual(diff, files, 'FOCAL_EXACT_TREE_DELTA');
   return {schema, mechanismSha:head, sourceSha:source, sourceTreeSha:oid(repo, source + '^{tree}'),
     requestVersion:request.generation, requestDigest:pkg.digest(request), request, baseline:target,
-    manifestDigest:receipt.physical.manifestDigest, compositionTree, pins};
+    manifestDigest:receipt.physical.manifestDigest, compositionTree, pins,
+    ...(unpackagedRows.length ? {unpackaged:unpackagedRows} : {})};
 }
 
 function checkPlan(p) {
@@ -421,8 +438,9 @@ function compose(repo, p, baseline, work) {
     fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.writeFileSync(dest,result,{flag:'wx'});
     rows.push({digest,relative});
   }
-  for (const [relative,pin] of selected) {
-    if (pin.before !== ABSENT) continue;
+  const late = new Map(unpackaged(p).map(row => [row.path.slice(product.length),row]));
+  for (const [relative,pin] of new Map([...selected,...late])) {
+    if (pin.before !== ABSENT && !late.has(relative)) continue;
     assert.ok(!pin.projection && !fs.existsSync(path.join(site,relative)),'FOCAL_NEW_FILE_PRESENT_' + relative);
     const result = read(repo,p.sourceSha,pin.path);
     assert.equal(pkg.blob(result),pin.after); assert.equal(pkg.sha(result),pin.sha256);
@@ -432,7 +450,7 @@ function compose(repo, p, baseline, work) {
   }
   if (rows.length !== baseline.manifest.length) rows.sort((a,b)=>a.relative < b.relative ? -1 : 1);
   assert.equal(rows.length,outputFiles(p),'FOCAL_OUTPUT_FILES');
-  assert.deepEqual(changed.sort(),[...new Set([...selected.keys(),...generated])].sort(),'FOCAL_OUTPUT_DIFF');
+  assert.deepEqual(changed.sort(),[...new Set([...selected.keys(),...late.keys(),...generated])].sort(),'FOCAL_OUTPUT_DIFF');
   const output = Buffer.from(rows.map(row=>row.digest + '  ' + row.relative).join('\n') + '\n');
   fs.writeFileSync(path.join(evidence,'site-manifest.sha256'),output);
   for (const file of ['firebase.json','.firebaserc']) fs.copyFileSync(path.join(baseline.dir,'bundle',file),path.join(bundle,file));
@@ -514,7 +532,7 @@ function verifyContent(p,build,proof,files,out,previousBytes,sourceRepo=process.
   const recovered=preview.loadBundle(dir,{sourceSha:p.sourceSha,files:outputFiles(p)});
   assert.equal(recovered.marker.buildId,proof.output.buildId);
   assert.equal(recovered.manifestSha256,proof.output.siteManifestSha256);
-  assert.deepEqual(proof.output.changed,[...new Set([...p.pins.map(row=>row.path.slice(product.length)),...generated])].sort());
+  assert.deepEqual(proof.output.changed,[...new Set([...p.pins.concat(unpackaged(p)).map(row=>row.path.slice(product.length)),...generated])].sort());
   for(const pin of p.pins.filter(row=>!generated.includes(row.path.slice(product.length)))) assert.equal(pkg.blob(fs.readFileSync(path.join(recovered.site,pin.path.slice(product.length)))),pin.after);
   assert.deepEqual(fs.readdirSync(path.join(dir,'bundle')).sort(),['.firebaserc','firebase.json','site']);
 }

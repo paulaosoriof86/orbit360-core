@@ -1,0 +1,19 @@
+{
+ "schema": "GI_I66_QA_REVISION_RECEIPT_V1",
+ "revisionId": "I6_6_INBOX_BROWSER_CHECK_WITHOUT_BROWSER_20270102_QA",
+ "scope": "EXISTING_DECLARED_TESTS_ONLY",
+ "productSourceChanges": 0,
+ "productionAcceptanceClaimed": false,
+ "reason": "The official source image has no browser. The browser checks still run where one exists and are reported as skipped where it does not.",
+ "tests": [
+  {
+   "path": "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs",
+   "gitBlobSha": "dd4ccc5fdd6a12e2b8a975282294a3cdeba6cdfe",
+   "replaces": {
+    "path": "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs",
+    "priorGitBlobSha": "686ec02e609b7c62d7b7451eadff1fcc3851ae27",
+    "priorChangeId": "I6_6_ACCUMULATED_RELEASE_20270103"
+   }
+  }
+ ]
+}
