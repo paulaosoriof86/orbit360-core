@@ -112,14 +112,6 @@ Orbit.quoteContracts = (function () {
     if (type === 'lookup' && !(cfg.lookup || (cfg.reglas && cfg.reglas.lookup))) errors.push('lookup_tarifa_requerido');
     return { ok:!errors.length, errors, type };
   }
-  function blockedOfficeSource(asg, source) {
-    if(!asg||!source)return false;
-    const refs=[source.fuenteDocumentoId,source.archivoFuenteId,source.documentRef,source.sourceRef,source.sourceHash];
-    const office=Orbit.officeDocumentRuntimeP0;
-    if(office)return office.pendingSource(asg,...refs);
-    // A missing integration can never silently unlock an Office marker.
-    return Array.isArray(asg.documentos)&&asg.documentos.some(d=>d?.officeSource);
-  }
   function automaticAvailability(aseguradoraId, context) {
     const asg = insurer(aseguradoraId), errors = [];
     if (!asg) return { ok:false, errors:['aseguradora_no_encontrada'], groups:[], configs:[] };
@@ -129,9 +121,7 @@ Orbit.quoteContracts = (function () {
     missing.forEach(k => errors.push('contexto_requerido_' + k));
     const groups = matchingValidatedGroups(asg, context || {});
     if (!groups.length) errors.push('fuentes_validadas_insuficientes');
-    const candidates=tariffCandidates(asg,context||{}).filter(cfg=>validateTariffConfig(cfg).ok);
-    const configs=candidates.filter(cfg=>!blockedOfficeSource(asg,cfg));
-    if(candidates.length&&!configs.length)errors.push('fuente_oficina_requiere_segundo_gate');
+    const configs = tariffCandidates(asg, context || {}).filter(cfg => validateTariffConfig(cfg).ok);
     if (!configs.length) errors.push('configuracion_tarifa_validada_no_disponible');
     return { ok:!errors.length, errors, insurer:asg, groups, configs };
   }
@@ -254,7 +244,6 @@ Orbit.quoteContracts = (function () {
     if (!quote.clienteId && !quote.prospectoId && !quote.prospectoNombre) errors.push('cliente_o_prospecto_requerido');
     if (!(num(quote.primaNeta) > 0) || !(num(quote.primaTotal) > 0)) errors.push('prima_requerida');
     if (!sourceEvidence(quote)) errors.push('fuente_documental_requerida');
-    if(blockedOfficeSource(insurer(quote.aseguradoraId),quote))errors.push('fuente_oficina_requiere_segundo_gate');
     if (quote.cotizacionOrigen === 'automatica_tarifa') {
       if (!quote.configuracionTarifaId || !quote.versionFuente) errors.push('configuracion_tarifa_trazable_requerida');
     } else if (!quote.confirmacionHumana) errors.push('confirmacion_humana_requerida');

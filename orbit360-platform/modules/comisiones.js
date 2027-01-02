@@ -8,6 +8,8 @@ Orbit.modules.comisiones = (function () {
   const U = Orbit.ui, q = Orbit.q, K = Orbit.kit, S = () => Orbit.store;
   let vista = 'asesor'; // asesor | aseguradora | periodo | conciliacion
   let fAnio = '', fEstado = '';
+  // Del año en curso hacia atrás, hasta el primero con comisiones registradas.
+  const anios = () => { const hoy = +U.today().slice(0, 4), min = Math.min(2024, ...S().all('comisiones').map(c => +String(c.periodo || '').slice(0, 4)).filter(y => y > 2000)); return Array.from({ length: hoy - min + 1 }, (_, i) => String(hoy - i)); };
   const buckets = (rows, valueOf) => q.financeCurrencyBuckets(rows, valueOf || (c => c.monto));
   function moneyBuckets(summary) {
     const values = Object.entries(summary.amounts).map(([currency, value]) => q.financeMoneyText(value, currency));
@@ -57,7 +59,7 @@ Orbit.modules.comisiones = (function () {
           ${[['asesor', 'Por asesor'], ['aseguradora', 'Por aseguradora'], ['periodo', 'Por periodo'], ['conciliacion', '🔄 Conciliación']].map(v =>
             `<div class="tab ${vista === v[0] ? 'active' : ''}" data-v="${v[0]}">${v[1]}</div>`).join('')}
         </div>
-        <select id="cm-anio" class="o-sel" style="width:auto;margin-left:auto"><option value="">Todos los años</option>${['2024', '2025', '2026'].map(y => `<option ${fAnio === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+        <select id="cm-anio" class="o-sel" style="width:auto;margin-left:auto"><option value="">Todos los años</option>${anios().map(y => `<option ${fAnio === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
         <select id="cm-est" class="o-sel" style="width:auto"><option value="">Todos los estados</option><option ${fEstado === 'Liquidada' ? 'selected' : ''}>Liquidada</option><option value="Por liquidar" ${fEstado === 'Por liquidar' ? 'selected' : ''}>Por liquidar</option></select>
         <button class="btn ghost sm" id="cm-csv">⬇ CSV</button>
       </div>

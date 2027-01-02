@@ -119,13 +119,15 @@ body{font-size:15px}
 /* ventana completa: las confirmaciones breves siguen siendo un diálogo */
 .drawer-back.open:not(:has([data-ok],[data-yes])),.modal-back:not(:has([data-ok],[data-yes])){padding:0!important;place-items:stretch!important;background:#f3efe7!important;backdrop-filter:none!important;z-index:9500!important;overflow:hidden!important}
 .drawer-back.open:not(:has([data-ok],[data-yes]))>.card,.modal-back:not(:has([data-ok],[data-yes]))>*{width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:0!important;box-shadow:none!important;margin:0!important;background:#f3efe7!important}
+/* las pestañas nunca se recortan */
+#host .tabs{max-width:100%!important;flex-wrap:wrap!important;overflow:visible!important;height:auto!important;border-radius:22px!important}
 /* cualquier otra ventana (acuerdos legales, avisos) queda centrada */
 .drawer-back.open:not(:has([data-ok],[data-yes]))>:not(.card):not(.ciclo-card){place-self:center;margin:auto;max-width:96vw;max-height:96dvh}
 /* gestiones y negocios: misma ventana completa, sin recortes */
 #gi#gi .drawer-back.open>.ciclo-card,.drawer-back.open:not(:has([data-ok],[data-yes]))>.ciclo-card{width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:#f3efe7!important}
-.drawer-back.open>.ciclo-card .ciclo-body,.drawer-back.open>.ciclo-card .ciclo-create-body{width:100%;max-width:1320px;margin-inline:auto;box-sizing:border-box}
+.drawer-back.open>.ciclo-card>*{width:100%;max-width:none!important;box-sizing:border-box}
 .drawer-back.open>.ciclo-card .ciclo-create-body{flex:1;max-height:none!important;align-content:start;min-height:0}
-#gi#gi .drawer-back.open>.ciclo-card>:is(.ciclo-h,.ciclo-foot,.ciclo-stepper),.drawer-back.open>.ciclo-card>:is(.ciclo-h,.ciclo-foot,.ciclo-stepper){padding-inline:max(18px,calc((100vw - 1320px)/2 + 18px))!important}
+#gi#gi .drawer-back.open>.ciclo-card>*,.drawer-back.open>.ciclo-card>*{padding-inline:max(18px,calc((100vw - 1320px)/2 + 18px))!important}
 .drawer-back.open>.ciclo-card .ciclo-main{grid-template-columns:minmax(0,1fr);align-content:start;border-right:0!important}
 .drawer.open{width:100vw!important;max-width:none!important;left:0!important;right:0!important}
 .cp-full{display:grid!important;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto;align-content:start;column-gap:24px;overflow:auto!important}
@@ -199,3 +201,7 @@ body{font-size:15px}
 .cp-lap dd.tx{font-size:13.5px;white-space:normal;line-height:1.25}.cp-maq .cp-doc{min-height:176px}
 @media(max-width:720px){.cp-maq{grid-template-columns:1fr}.cp-maq .cp-lap{width:min(100%,300px)}}
 .cp-lap .sk{display:grid;gap:8px;background:#fff;border:1px solid var(--cp-line);border-radius:9px;padding:11px}.cp-lap .sk s{height:9px;border-radius:5px;background:#e6e1d8}.cp-lap .sk s:nth-child(1){width:38%;background:#d98a95}.cp-lap .sk s:nth-child(3){width:84%}.cp-lap .sk s:nth-child(4){width:62%}
+
+/* columnas de la ficha: nunca fuerzan barra horizontal */
+.drawer-back.open>.ciclo-card .ciclo-body{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+@media(max-width:820px){.drawer-back.open>.ciclo-card .ciclo-body{grid-template-columns:minmax(0,1fr)}}
