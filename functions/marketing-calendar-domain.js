@@ -3,13 +3,12 @@
 // Único camino de lectura y escritura: las reglas de Firestore no dan acceso
 // directo a tenants/{id}/marketingPieces. El envío a Buffer nace apagado y solo
 // se enciende en tenants/{id}/config/marketing, fuera de esta función.
-const { HttpsError, onCall } = require('firebase-functions/v2/https');
+const { HttpsError } = require('firebase-functions/v2/https');
 const { getApps, initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const C = require('./marketing-calendar-contract');
 const { resolveProductActiveRole, normalizeRole } = require('./product-active-role-contract');
 
-const REGION = process.env.ORBIT360_FUNCTIONS_REGION || 'us-central1';
 const DIRECCION = new Set(['direccion', 'superadmin', 'super_admin', 'admintenant', 'admin_tenant', 'admin']);
 const EDITAN = new Set([...DIRECCION, 'marketing']);
 const MAX_FILAS = 200, MAX_PIEZAS = 2000;
@@ -148,5 +147,6 @@ function activo() {
   }
   return servicio;
 }
-exports.orbit360MarketingCalendar = onCall({ region: REGION, cors: true, timeoutSeconds: 60, memory: '256MiB' }, request => activo()(request));
+// Entra por orbit360ProductOperationalCommand ({ marketingCalendar }); no se despliega como función aparte.
+exports.ejecutar = request => activo()(request);
 Object.defineProperty(exports, '__crearServicio', { value: crearServicio, enumerable: false });

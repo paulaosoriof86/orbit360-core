@@ -1,14 +1,14 @@
 /* ============================================================
    Gravicentra Insurance · Marketing
    Calendario real: importar, aprobar y seguir cada pieza.
-   Todo se lee y se guarda en el servidor (orbit360MarketingCalendar);
+   Todo se lee y se guarda en el servidor (orbit360ProductOperationalCommand);
    la pantalla nunca da por hecho un guardado, un permiso ni un envío.
    ============================================================ */
 window.Orbit = window.Orbit || {};
 Orbit.modules = Orbit.modules || {};
 Orbit.modules.marketing = (function () {
   const U = Orbit.ui, esc = v => U.esc(v == null ? '' : String(v));
-  const FN = 'orbit360MarketingCalendar', LOTE = 200;
+  const FN = 'orbit360ProductOperationalCommand', LOTE = 200;
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
   const PAIS = { GT: 'Guatemala', CO: 'Colombia' };
@@ -24,7 +24,7 @@ Orbit.modules.marketing = (function () {
   async function pedir(accion, extra) {
     const p = Orbit.productRuntimeBrowserProvidersP0;
     if (!p || typeof p.callFunction !== 'function') throw new Error('El calendario todavía no está conectado en esta versión.');
-    const r = await p.callFunction(FN, Object.assign({ tenantId: tenant(), activeRole: rol(), accion }, extra || {}), 'us-central1');
+    const r = await p.callFunction(FN, { marketingCalendar: Object.assign({ tenantId: tenant(), activeRole: rol(), accion }, extra || {}) }, 'us-central1');
     if (!r || r.ok !== true || r.tenantId !== tenant()) throw new Error('El servidor no confirmó la operación.');
     return r;
   }

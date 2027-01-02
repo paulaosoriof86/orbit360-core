@@ -77,11 +77,13 @@ async function inspect(page,probe,phase,log,scope=SCOPE){
     await page.evaluate(id=>Orbit.modules.cobros.aplicarPago(id),at.receiptId);
     await page.waitForFunction(()=>/registros reales son solo lectura/.test(document.body.innerText),null,{timeout:10000});
     return await page.$('#cob-pay')===null;});
-  await step('receiptBreakdownHonest',()=>page.evaluate(()=>{
+  await step('receiptBreakdownHonest',()=>page.evaluate(async()=>{
     // A component that the source does not report must never read as zero.
     const c=(Orbit.store.all('cobros')||[]).find(x=>x.iva==null&&x.clienteId);if(!c)return true;
-    Orbit.modules.cobros.detalle(c.id);const text=document.body.textContent;document.querySelectorAll('.drawer-back').forEach(n=>n.remove());
-    return /No informado/.test(text);}));
+    // The detail opens once the server confirms the receipt, so wait for it.
+    Orbit.modules.cobros.detalle(c.id);let ok=false;
+    for(let i=0;i<60&&!ok;i++){ok=/No informado/.test(document.body.textContent);if(!ok)await new Promise(r=>setTimeout(r,250));}
+    document.querySelectorAll('.drawer-back').forEach(n=>n.remove());return ok;}));
   await step('policyDetailOpens',async()=>{
     await page.evaluate(id=>Orbit.modules.cliente360.verPoliza(id),at.policyId);
     await page.waitForSelector('[data-policy-fullpage="1"]',{timeout:30000});return true;});

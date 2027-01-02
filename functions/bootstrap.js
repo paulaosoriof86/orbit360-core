@@ -18,6 +18,5 @@ module.exports = Object.assign(
   require('./bank-accounts'),
   require('./document-drive-domain'),
   require('./greenapi-firebase-bridge'),
-  require('./make-lead-ingress-bridge'),
-  require('./marketing-calendar-domain')
+  require('./make-lead-ingress-bridge')
 );

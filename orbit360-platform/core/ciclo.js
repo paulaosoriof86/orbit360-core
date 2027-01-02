@@ -524,7 +524,7 @@ Orbit.ciclo = (function () {
       ${risk ? `<div style="margin-top:9px;padding:7px 8px;border-radius:8px;background:var(--surface-2,#f6f4f0);font-size:11.5px;line-height:1.35;color:var(--ink-1)" title="Resumen del riesgo"><b>${U.esc(risk)}</b></div>` : ''}
       <div style="margin-top:8px;font-size:10.5px;line-height:1.35;color:var(--ink-3)" title="Datos de contacto disponibles">${U.esc(contact)}</div>
       <div style="margin-top:5px;font-size:10.5px;line-height:1.35;color:var(--ink-3)" title="Estado comercial"><span class="dot-s" style="background:${ei.color}"></span> ${U.esc(stage)} · ${prob == null ? 'Prob. por definir' : prob + '%'} · ${U.esc(primaLabel(n))}</div>
-      ${n.cadenciaActiva && !espejo ? `<div class="kcad">🔁 ${U.esc(n.cadencia || 'Cadencia activa')}</div>` : ''}
+      ${n.cadenciaActiva && !espejo ? `<div class="kcad">🔁 ${U.esc(cadenciaTexto(n.cadencia))}</div>` : ''}
       <div class="kcard-foot" style="margin-top:9px;padding-top:8px;border-top:1px solid var(--line)">
         <span title="${U.esc(ase ? ase.nombre : '')}">${U.avatar(ase ? ase.nombre : '?', ase ? ase.color : '#999', 'sm')}</span>
         <span style="font-size:10.5px;color:var(--ink-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Asesor responsable">${U.esc(ase ? ase.nombre : 'Asesor pendiente')}</span>
@@ -572,6 +572,11 @@ Orbit.ciclo = (function () {
   function refresh() { document.dispatchEvent(new CustomEvent('orbit:ciclo')); }
 
   /* ===================== ficha de NEGOCIO (rediseñada) ===================== */
+  // La cadencia puede venir como texto o como lista de pasos: la tarjeta muestra el primero y cuántos siguen.
+  function cadenciaTexto(c) {
+    const pasos = (Array.isArray(c) ? c : [c]).map(x => String((x && (x.label || x.titulo || x.nombre)) || (typeof x === 'string' ? x : '') || '').trim()).filter(Boolean);
+    return !pasos.length ? 'Cadencia activa' : pasos[0] + (pasos.length > 1 ? ' · ' + (pasos.length - 1) + ' pasos más' : '');
+  }
   async function openNegocio(id) {
     const openedAt=window.performance&&typeof performance.now==='function'?performance.now():Date.now(),markId='orbit-business-open-'+String(id||'').replace(/[^A-Za-z0-9_-]/g,'');
     try{if(window.performance&&performance.mark)performance.mark(markId+'-start');}catch(_e){}
