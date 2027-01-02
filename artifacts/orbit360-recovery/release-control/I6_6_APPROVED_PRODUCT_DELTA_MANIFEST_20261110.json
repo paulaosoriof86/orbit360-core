@@ -6002,6 +6002,25 @@
       ],
       "receipt": "artifacts/orbit360-recovery/release-control/I6_6_ACCUMULATED_RELEASE_20270103_QA.json",
       "receiptGitBlobSha": "94708404487648d06254f85209e3926c4e1ca774"
+    },
+    {
+      "id": "I6_6_INBOX_BROWSER_CHECK_WITHOUT_BROWSER_20270102_QA",
+      "scope": "EXISTING_DECLARED_TESTS_ONLY",
+      "approvedByDirection": true,
+      "paths": [],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs",
+          "gitBlobSha": "dd4ccc5fdd6a12e2b8a975282294a3cdeba6cdfe",
+          "replaces": {
+            "path": "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs",
+            "priorGitBlobSha": "686ec02e609b7c62d7b7451eadff1fcc3851ae27",
+            "priorChangeId": "I6_6_ACCUMULATED_RELEASE_20270103"
+          }
+        }
+      ],
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_INBOX_BROWSER_CHECK_WITHOUT_BROWSER_20270102_QA.json",
+      "receiptGitBlobSha": "f06b0c3c966a6c55be78271b581aa0cc6ae6c610"
     }
   ]
 }
