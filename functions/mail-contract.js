@@ -109,7 +109,7 @@ function firmaTexto(f, de) {
 }
 function firmaHtml(f, de) {
   const p = (v, e) => v ? '<div style="' + (e || '') + '">' + v + '</div>' : '', img = (w, h) => f.logo ? '<div style="margin:10px 0"><img src="cid:firma-logo" alt="' + html(f.empresa || f.nombre) + '" style="max-width:' + w + ';' + h + '"></div>' : '';
-  return '<div style="margin-top:20px;font-family:\'Segoe UI\',Arial,sans-serif;font-size:14px;line-height:1.5;color:#595959">' + p(html(f.despedida), 'color:#242424;margin-bottom:14px') + (f.soloImagen ? img('100%', 'width:553px') :
+  return '<div style="margin-top:20px;font-family:\'Segoe UI\',Arial,sans-serif;font-size:14px;line-height:1.5;color:#242424">' + p(html(f.despedida), 'color:#242424;margin-bottom:14px') + (f.soloImagen ? img('100%', 'width:553px') :
     p('<b>' + html(f.nombre) + '</b>') + p(html(f.cargo)) + p(html(f.empresa)) + img('200px', 'max-height:90px') + p(f.telefono && 'Tel.: ' + html(f.telefono)) + p('Correo: <a href="mailto:' + html(de) + '" style="color:#0563c1">' + html(de) + '</a>') +
     p(f.web && 'Web: <a href="' + html(/^https?:/i.test(f.web) ? f.web : 'https://' + f.web) + '" style="color:#0563c1">' + html(f.web) + '</a>') + f.lineas.map(x => p(html(x), 'font-size:11px')).join('')) + '</div>';
 }

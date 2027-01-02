@@ -147,14 +147,19 @@ Orbit.modules.correo = (function () {
 
 
   /* ---- Firma ---- */
-  const firmaHtml = (f, de) => `<div style="font-size:14px;line-height:1.5;color:#595959">${f.despedida ? `<div style="color:#242424;margin-bottom:12px">${esc(f.despedida)}</div>` : ''}${f.soloImagen ? (f.logo ? `<img src="${esc(f.logo)}" alt="" style="display:block;width:553px;max-width:100%">` : '') : `<b>${esc(f.nombre)}</b>${[f.cargo, f.empresa].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${f.logo ? `<img src="${esc(f.logo)}" alt="" style="display:block;max-width:200px;max-height:90px;margin:10px 0">` : ''}${[f.telefono && 'Tel.: ' + f.telefono, 'Correo: ' + de, f.web && 'Web: ' + f.web].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${(f.lineas || []).map(x => `<div style="font-size:11.5px">${esc(x)}</div>`).join('')}`}</div>`;
+  const firmaHtml = (f, de) => `<div style="font-size:14px;line-height:1.5;color:#242424">${f.despedida ? `<div style="color:#242424;margin-bottom:12px">${esc(f.despedida)}</div>` : ''}${f.soloImagen ? (f.logo ? `<img src="${esc(f.logo)}" alt="" style="display:block;width:553px;max-width:100%">` : '') : `<b>${esc(f.nombre)}</b>${[f.cargo, f.empresa].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${f.logo ? `<img src="${esc(f.logo)}" alt="" style="display:block;max-width:200px;max-height:90px;margin:10px 0">` : ''}${[f.telefono && 'Tel.: ' + f.telefono, 'Correo: ' + de, f.web && 'Web: ' + f.web].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${(f.lineas || []).map(x => `<div style="font-size:11.5px">${esc(x)}</div>`).join('')}`}</div>`;
+  /* Un logo transparente se pierde en los programas de correo con fondo oscuro: lleva su propio fondo blanco. */
+  function conFondo(c) {
+    const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let claro = false; for (let i = 3; i < px.length && !claro; i += 4) claro = px[i] < 250; if (!claro) return c;
+    const m = Math.max(4, Math.round(c.height * .06)), o = document.createElement('canvas'), x = o.getContext('2d'); o.width = c.width + 2 * m; o.height = c.height + 2 * m; x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, m, m); return o;
+  }
   async function imagenFirma(file) {
     const url = URL.createObjectURL(file);
     try {
       const img = new Image(); img.src = url; await img.decode();
       for (const [tipo, max] of [['png', 1106], ['png', 553], ['jpeg', 1106], ['jpeg', 553], ['jpeg', 300]]) {
         const k = Math.min(1, max / img.naturalWidth, 700 / img.naturalHeight), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-        if (tipo === 'jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(img, 0, 0, c.width, c.height); const r = c.toDataURL('image/' + tipo, .88); if (r.length <= 300000) return r;
+        x.drawImage(img, 0, 0, c.width, c.height); const r = conFondo(c).toDataURL('image/' + tipo, .88); if (r.length <= 300000) return r;
       }
       throw new Error('No se pudo usar esa imagen.');
     } catch (_) { throw new Error('No se pudo usar esa imagen. Prueba con otra en PNG o JPG.'); } finally { URL.revokeObjectURL(url); }
