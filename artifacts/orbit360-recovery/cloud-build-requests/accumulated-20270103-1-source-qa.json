@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {
+      "id": "i66-native-source-qa-and-guard",
+      "name": "node:22-bookworm",
+      "entrypoint": "bash",
+      "args": [
+        "-euo",
+        "pipefail",
+        "-c",
+        "set -euo pipefail\npython3 --version\nnpm install --prefix /workspace/.i66-source-admission-adc --no-save --package-lock=false --ignore-scripts --no-audit --no-fund google-auth-library@10.9.1\nnode tools/gravicentra-i6-6-cloud-build-source-admission.cjs worker \"$$1\"\n",
+        "--",
+        "{\"schema\":\"GI_I66_NATIVE_SOURCE_QA_PLAN_V1\",\"provider\":\"CLOUD_BUILD\",\"scope\":\"EXISTING_MANDATORY_SOURCE_QA_GUARD_ONLY_NO_RELEASE_ADMISSION\",\"mode\":\"CANONICAL_SOURCE_CHANGE\",\"repository\":\"paulaosoriof86/orbit360-core\",\"branch\":\"recovery/fase-a-clean-20260831\",\"projectId\":\"ays-orbit-360-lab\",\"projectNumber\":\"646761409743\",\"region\":\"us-central1\",\"serviceAccount\":\"646761409743-compute@developer.gserviceaccount.com\",\"bucket\":\"ays-orbit360-firestore-private-backup-646761409743\",\"mechanismSha\":\"ee47457371014683d186129921b068e365068787\",\"sourceQaHead\":\"ee47457371014683d186129921b068e365068787\",\"sourceTreeSha\":\"bb2dbe6414887b0b5b304674dad004c7b9a7bda2\",\"commitMessageSha256\":\"1ef5f9514d87824cd208b25c8186935b57054ef5859d4759a1f5a7762373d34c\",\"pins\":{\"tools/gravicentra-i6-6-cloud-build-source-admission.cjs\":{\"blob\":\"0e47ed3b47711145da900e22fa8cbaa80e3ec4a7\",\"sha256\":\"8ad6e74b2c30c872028751953e3b604967537ee7144320bf704764d8fde0ddf8\"},\"tools/gravicentra-i6-6-cloud-build-source-admission.test.cjs\":{\"blob\":\"f1925aa2970a5d62250f3454d56284b7f7d8a554\",\"sha256\":\"7c334940a0ec732338d7841011fabfd32cbff459473626c2bbeb0633b5c4b630\"},\"tools/gravicentra-i6-6-cloud-build-package.cjs\":{\"blob\":\"438008b453dd42516057a148ce1122a09621527b\",\"sha256\":\"b4d83667fd4f04227771ea1d6c72d90c9b81196bc4b3cc9df4c8e1928273acf4\"},\"tools/gravicentra-i6-6-cloud-build-package.test.cjs\":{\"blob\":\"14b307a22a41db59a20e8bea32767a4dc0ce093d\",\"sha256\":\"5e81e16316d8f9fa8934ae79fcbdf2e86c4ad940c7e62685504777800fb55734\"},\"tools/gravicentra-i6-6-frontend-preview-authority.cjs\":{\"blob\":\"851fb94e59259fd52bc36bc0f52a4b07d8bccb46\",\"sha256\":\"0c0a59bc2615dab1bea293e0a353569731165ecd80995c7bb1107222e6b5c9bc\"},\"tools/gravicentra-i6-6-native-preview-admission.test.cjs\":{\"blob\":\"2c605989023e9f1b760e7bbcbf4a87109a194be1\",\"sha256\":\"b755edd46824ed81cb09176e9337afcbfeb69519a33913207ad9af0dfbb0a9b8\"}},\"workflows\":{\".github/workflows/gravicentra-i66-privileged-role-parity-source-qa.yml\":{\"blob\":\"20b940f4d45b82a42b03393776945314096b86cd\",\"sha256\":\"42c880cb6544083323cf2cc851221385af3ed3e1248d36d5516b301f482398e7\"},\".github/workflows/gravicentra-release-lock-sync.yml\":{\"blob\":\"379f7d4fef9daedfa0c060cadc7646ce788f7b6e\",\"sha256\":\"c81643b307dc342b8915bbe435088a028ca7ddd3830eeb7f6fcb55a73c923af2\"}},\"jobs\":{\"source\":{\"id\":\"signed-source-gate-no-production-writes\",\"timeoutSeconds\":960},\"governance\":{\"id\":\"verify-control-plane\",\"timeoutSeconds\":480},\"availability\":{\"id\":\"live-hosting-availability-readonly\",\"timeoutSeconds\":300}},\"blocks\":{\"source\":{\"signedSha256\":\"158af9e92aba67d76b0e79949c98104ba13241b982931742c84026a3f51ec01d\",\"executedSha256\":\"158af9e92aba67d76b0e79949c98104ba13241b982931742c84026a3f51ec01d\"},\"lineage\":{\"signedSha256\":\"515be686585275caa81e3c6d009db8decf8a99398f673ca6058d8e0807d72137\",\"executedSha256\":\"515be686585275caa81e3c6d009db8decf8a99398f673ca6058d8e0807d72137\"},\"governance\":{\"signedSha256\":\"dc3a92e4007710e595d35b6791ed4ba39055dbce64f4e5714358de92c6cd6079\",\"executedSha256\":\"3862c6a1acb872e4184b70a10672e0b7e49bdfac3e0487eca760710395dc306b\"},\"receipt\":{\"signedSha256\":\"0bd6ecbd143a772e6250446e81befea21028e14970c318a742632e22c9ceb0d9\",\"executedSha256\":\"0bd6ecbd143a772e6250446e81befea21028e14970c318a742632e22c9ceb0d9\"},\"availability\":{\"signedSha256\":\"fc45f429c03808fe5fc63a7339989d031eed477cdca449a30b06313a41750ae9\",\"executedSha256\":\"650812bebb14bf73f7068c28f11fc0f385569bfade86895c0561452b87c66b16\"}},\"noDeploy\":true,\"realBusinessWrites\":0,\"fullI66ProductionAccepted\":false}"
+      ],
+      "env": [
+        "GRAVICENTRA_BUILD_PROVIDER=$_I66_PROVIDER",
+        "GRAVICENTRA_CLOUD_BUILD_ID=$BUILD_ID",
+        "GRAVICENTRA_CLOUD_BUILD_SERVICE_ACCOUNT=646761409743-compute@developer.gserviceaccount.com",
+        "PROJECT_ID=ays-orbit-360-lab",
+        "I66_SOURCE_QA_HEAD=$_I66_SOURCE_QA_HEAD",
+        "I66_SOURCE_QA_PLAN_SHA256=$_I66_PLAN_SHA256"
+      ]
+    }
+  ],
+  "serviceAccount": "projects/ays-orbit-360-lab/serviceAccounts/646761409743-compute@developer.gserviceaccount.com",
+  "timeout": "1740s",
+  "logsBucket": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/cloud-build-logs",
+  "options": {
+    "logging": "GCS_ONLY",
+    "sourceProvenanceHash": [
+      "SHA256"
+    ],
+    "machineType": "E2_STANDARD_2"
+  },
+  "substitutions": {
+    "_I66_PROVIDER": "CLOUD_BUILD",
+    "_I66_SOURCE_QA_HEAD": "ee47457371014683d186129921b068e365068787",
+    "_I66_PLAN_SHA256": "19e4051c53dfc308216ae18b0487c08c2b0de34cc0003ed9d95670153b546dca"
+  },
+  "tags": [
+    "i66-source-qa-and-guard-only"
+  ],
+  "artifacts": {
+    "objects": {
+      "location": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/source-qa/ee47457371014683d186129921b068e365068787/$BUILD_ID/",
+      "paths": [
+        "gi-i66-native-source-proof.json",
+        "gi-i66-native-source.log",
+        "gi-i66-native-source-lineage.log",
+        "gi-i66-native-governance.log",
+        "gi-i66-native-receipt.log",
+        "gi-i66-native-availability.log",
+        "gi-operational-regression.json",
+        "gi-i66-live-availability.json",
+        "gi-i66-native-source-summary.txt"
+      ]
+    }
+  }
+}
