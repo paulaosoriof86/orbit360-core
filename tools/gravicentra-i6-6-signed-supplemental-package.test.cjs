@@ -20,14 +20,17 @@ test('I6.6 immutable builder includes exactly pinned dormant configuration bridg
       env:{...process.env,SOURCE_SHA:'0'.repeat(40),PROJECT_ID:'ays-orbit-360-lab',HOSTING_SITE:'ays-orbit-360-lab',TENANT_HINT:'alianzas-soluciones',RELEASE_GATE:'I6.6',BUILD_PREFIX:'gi-i66',ENVIRONMENT_REF:'firebase-hosting-preview-i6-6',TENANT_BRANDING_SNAPSHOT_FILE:branding,GRAVICENTRA_B4_003_SCOPED_PREVIEW:'true',GRAVICENTRA_B4_003_GOALS_PREVIEW:'true'}
     });
     assert.equal(result.status,0,result.stderr||result.stdout);
-    const rel='modules/config-domain-v20260804-bridge.js';
-    assert.deepEqual(fs.readFileSync(path.join(out,'bundle/site',rel)),fs.readFileSync(path.join(root,'orbit360-platform',rel)));
+    const rels=['modules/config-domain-v20260804-bridge.js','modules/correo.js'];
     const reachable=fs.readFileSync(path.join(out,'evidence/reachable-files.txt'),'utf8').split('\n');
-    assert.equal(reachable.includes(rel),false,'dormant approved source must not gain a new runtime entrypoint');
     const proof=JSON.parse(fs.readFileSync(path.join(out,'evidence/approved-dormant-source.json'),'utf8'));
-    assert.equal(proof.supplemental.length,1);
-    assert.equal(proof.supplemental[0].path,rel);
-    assert.equal(proof.supplemental[0].executedFromCanonicalEntrypoint,false);
-    assert.ok(!fs.readFileSync(path.join(out,'bundle/site/index.html'),'utf8').includes('modules/config-domain-v20260804-bridge.js'));
+    const index=fs.readFileSync(path.join(out,'bundle/site/index.html'),'utf8');
+    assert.deepEqual(proof.supplemental.map(x=>x.path).sort(),rels);
+    for(const rel of rels){
+      assert.deepEqual(fs.readFileSync(path.join(out,'bundle/site',rel)),fs.readFileSync(path.join(root,'orbit360-platform',rel)));
+      assert.equal(reachable.includes(rel),false,'dormant approved source must not gain a new runtime entrypoint: '+rel);
+      assert.ok(!index.includes(rel));
+    }
+    assert.ok(proof.supplemental.every(x=>x.executedFromCanonicalEntrypoint===false));
+    assert.ok(reachable.includes('modules/correo-bandeja.js'));
   }finally{fs.rmSync(scratch,{recursive:true,force:true});}
 });
