@@ -15,7 +15,10 @@ for(const x of ['id="gs-new-files"','id="gs-upload-files"','GESTION_DOCUMENT_CAN
  assert(ops.includes(x),'MISSING_OPS_DOCUMENT_CONTRACT:'+x);
 assert(!ui.includes('id="emi-ramo" class="o-sel" value='),'RAMO_TEXT_INPUT_REGRESSION');
 assert(!ui.includes('id="emi-prod" class="o-sel" value='),'PRODUCT_TEXT_INPUT_REGRESSION');
-assert(html.includes('b4003-modal-docs-20261013'),'NEW_ASSET_CACHE_BINDING_MISSING');
+// The browser must fetch the file again after that change: any version of it from
+// that date on does, an older one or none does not.
+const served=html.match(/issuance-endosos-v1201-bridge\.js\?v=([^"]+)"/)?.[1]||'';
+assert(Math.max(0,...(served.match(/20\d{6}/g)||[]).map(Number))>=20261013,'NEW_ASSET_CACHE_BINDING_MISSING');
 const cmp=fs.readFileSync('orbit360-platform/modules/comparativo.js','utf8');
 assert(cmp.includes('acceptanceSnapshot'),'COMPARATIVO_LIVE_OFFERS_BRIDGE_MISSING');
 assert(ui.includes('quoteRows(compared)'),'ACCEPTED_OFFER_NOT_BOUND_TO_COMPARATIVO');
