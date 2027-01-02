@@ -43,6 +43,13 @@ test('the premium release needs every earlier check and its own',()=>{
   for(const k of all){const r=rows();r[1].beforeReload[k]=false;assert.equal(qa.reportOf(target,'preview',null,r,S).result,'FAIL');}
   assert.throws(()=>owner.focalRoleProof(qa.reportOf(target,'preview',null,corrected(),qa.CORRECTION_SCOPE),'preview',target,null,S));
 });
+test('later releases also measure the windows',()=>{
+  const S=qa.WINDOWS_SCOPE,all=qa.CHECKS_BY_SCOPE[S];for(const u of owner.windowsUnits)assert.equal(owner.focalUnitScope([u]),S);
+  assert.throws(()=>owner.focalUnitScope(owner.windowsUnits));assert.equal(all.length,qa.CHECKS_BY_SCOPE[qa.PREMIUM_SCOPE].length+2);
+  const rows=()=>roles().map(r=>{for(const s of ['beforeReload','afterReload'])for(const k of all)r[s][k]=true;return r;});
+  assert.equal(owner.focalRoleProof(qa.reportOf(target,'preview',null,rows(),S),'preview',target,null,S).result,'PASS');
+  for(const k of ['windowsFitScreen','tabsComplete']){const r=rows();r[0].beforeReload[k]=false;assert.equal(qa.reportOf(target,'preview',null,r,S).result,'FAIL');}
+});
 test('only known reads pass through the browser',()=>{
   const yes=[['orbit360ScopedPolicyRead',{mode:'list'}],['orbit360TenantDomainConfig',{action:'get'}],['orbit360GetAdvisorOpsInbox',{}],['orbit360ProvisionTeamAccess',{operation:'sync_self_auth_state'}]];
   const no=[['orbit360ProductOperationalCommand',{mutations:[{}]}],['orbit360ProductOperationalCommandPreview',{}],['orbit360TenantDomainConfig',{action:'save'}],['orbit360TenantBranding',{}],['orbit360ScopedPolicyRead',{mutations:[]}],

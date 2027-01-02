@@ -937,6 +937,8 @@ const screenBatchUnit = ['I6_6_CANONICAL_FUTURE_PENDING_BALANCE_PROOF_20261124',
 const correctionUnit = ['I6_6_PAYMENT_AND_PLAN_CORRECTION_20270101'];
 // Premium visual layer and the insurer claims report importer.
 const premiumUnit = ['I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102'];
+// Windows that fit the screen, and every later accumulated release.
+const windowsUnits = ['I6_6_WINDOWS_FIT_SCREEN_20270103','I6_6_ACCUMULATED_RELEASE_20270103'];
 const screenBatch = require('./gravicentra-i66-screen-batch-role-qa.cjs');
 
 function focalUnitScope(changes) {
@@ -944,6 +946,7 @@ function focalUnitScope(changes) {
   if (Array.isArray(changes) && JSON.stringify([...changes].sort()) === JSON.stringify([...screenBatchUnit].sort())) return screenBatch.SCOPE;
   if (changes?.length === 1 && changes[0] === correctionUnit[0]) return screenBatch.CORRECTION_SCOPE;
   if (changes?.length === 1 && changes[0] === premiumUnit[0]) return screenBatch.PREMIUM_SCOPE;
+  if (changes?.length === 1 && windowsUnits.includes(changes[0])) return screenBatch.WINDOWS_SCOPE;
   assert.deepEqual(changes, comparisonUnit, 'FOCAL_UNSUPPORTED_PRODUCT_SCOPE');
   return comparisonScope;
 }
@@ -1532,6 +1535,6 @@ if(require.main===module){
     receipt:result.receipt||result.receiptBlob||null})),()=>{});
   execution.catch(e=>{console.error('I66_FRONTEND_PROMOTION_HOLD '+String(e.message).split('\n')[0].slice(0,150)+(transportCode(e)?' TRANSPORT_CODE='+transportCode(e):''));process.exitCode=1;});
 }
-module.exports={screenBatchUnit,correctionUnit,premiumUnit,focalUnitScope,priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
+module.exports={screenBatchUnit,correctionUnit,premiumUnit,windowsUnits,focalUnitScope,priorCompositeRollback,focalRoleProof,focalTarget,focalControl,assertFocalPhasePaths,releaseProviderIdentity,nextCompositeGeneration,assertCompositeRollbackAllowed,FINANCIAL_SCOPE,financialQaPaths,financialQaOwnerSelection,assertFinancialComposition,financialTarget,
   validateFinancialAuthority,resolveFinancialQa,validateFinancialReport,validateFinancialPhasePair,compositeFinancialBinding,
   validateCompositeFinancialParent,dispatchReleaseAction,transportCode,runReleaseChild,commitWithReadback};

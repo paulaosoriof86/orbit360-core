@@ -5077,11 +5077,84 @@
       ]
     },
     {
+      "id": "I6_6_WINDOWS_FIT_SCREEN_20270103",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_WINDOWS_FIT_SCREEN_20270103_SOURCE.json",
+      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
+      "scope": "Every window opens at full width with a short header and readable text, tabs never crop, and the login orbit is narrower.",
+      "paths": [
+        {
+          "path": "orbit360-platform/assets/premium/v1/orbit.js",
+          "gitBlobSha": "983aa1e3023d165ec70295cda91360539aaf3c5c",
+          "replaces": {
+            "path": "orbit360-platform/assets/premium/v1/orbit.js",
+            "priorGitBlobSha": "efb016a9f9021da6f90caab13d271ccba078f381",
+            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/premium-base.js",
+          "gitBlobSha": "31b99d20d7b146e37a95dc90fd441e31bfa29fec",
+          "replaces": {
+            "path": "orbit360-platform/core/premium-base.js",
+            "priorGitBlobSha": "c2824307dcfcf63760536e0b8842827156333d57",
+            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+          }
+        },
+        {
+          "path": "orbit360-platform/core/premium.js",
+          "gitBlobSha": "e67d3b42ccd340b1981c69600f5c554ec28f10f8",
+          "replaces": {
+            "path": "orbit360-platform/core/premium.js",
+            "priorGitBlobSha": "e73a78910d8e0e8099d6eca6e1f6156f94f45002",
+            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+          }
+        },
+        {
+          "path": "orbit360-platform/index.html",
+          "gitBlobSha": "c66a10e5bc1d9fc3e560eaadb73ef36bdffe4b41",
+          "replaces": {
+            "path": "orbit360-platform/index.html",
+            "priorGitBlobSha": "9508a9ef9468bcffd1da4a00ac37b05623e3591c",
+            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+          }
+        },
+        {
+          "path": "orbit360-platform/modules/comisiones.js",
+          "gitBlobSha": "c1af28c31d9fd0a24e51d5ed1f8d7a168372cdc2",
+          "replaces": {
+            "path": "orbit360-platform/modules/comisiones.js",
+            "priorGitBlobSha": "07b00f00bb31c6f2aa2523731d85ebb259758fd6",
+            "priorChangeId": "I6_6_ADVISOR_CXP_PREVIEW_ENVELOPE_READBACK_CURRENCY_20261115"
+          }
+        },
+        {
+          "path": "orbit360-platform/styles/premium.css",
+          "gitBlobSha": "7ba8d7b04e4efd4642ce2bdb46bbf1431179930f",
+          "replaces": {
+            "path": "orbit360-platform/styles/premium.css",
+            "priorGitBlobSha": "f6eaf765b3e0c55af229d83db1891b6bd1126437",
+            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+          }
+        }
+      ],
+      "tests": [
+        {
+          "path": "tools/gravicentra-i6-6-premium-visual-layer.test.cjs",
+          "gitBlobSha": "e55b0409bb9098fadb809757fa148370bada1836"
+        },
+        {
+          "path": "tools/gravicentra-i6-6-window-geometry.test.cjs",
+          "gitBlobSha": "64547c85ba46539aca1100e59077796b66d82349"
+        }
+      ]
+    },
+    {
       "id": "I6_6_ACCUMULATED_RELEASE_20270103",
       "approvedByDirection": true,
       "receipt": "artifacts/orbit360-recovery/release-control/I6_6_ACCUMULATED_RELEASE_20270103_SOURCE.json",
       "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
-      "scope": "Accumulated Ops, Leads, Quality, payments detail, renewals, endorsements and plans by insurer; marketing calendar; commission invoices; narrower login orbit and full-screen management and business windows.",
+      "scope": "Accumulated Ops, Leads, Quality, payment detail, renewals, endorsements and plans by insurer; marketing calendar; commission invoices.",
       "paths": [
         {
           "path": "functions/commission-invoice-command.js",
@@ -5161,15 +5234,6 @@
           }
         },
         {
-          "path": "orbit360-platform/assets/premium/v1/orbit.js",
-          "gitBlobSha": "983aa1e3023d165ec70295cda91360539aaf3c5c",
-          "replaces": {
-            "path": "orbit360-platform/assets/premium/v1/orbit.js",
-            "priorGitBlobSha": "efb016a9f9021da6f90caab13d271ccba078f381",
-            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
-          }
-        },
-        {
           "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
           "gitBlobSha": "ed2f6f8dc28e4247f898c1507acce71ab3d182ab",
           "replaces": {
@@ -5239,39 +5303,12 @@
           "gitBlobSha": "1173e3dff4639c10478d314875af4bbcb5738fb2"
         },
         {
-          "path": "orbit360-platform/core/premium-base.js",
-          "gitBlobSha": "31b99d20d7b146e37a95dc90fd441e31bfa29fec",
-          "replaces": {
-            "path": "orbit360-platform/core/premium-base.js",
-            "priorGitBlobSha": "c2824307dcfcf63760536e0b8842827156333d57",
-            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
-          }
-        },
-        {
-          "path": "orbit360-platform/core/premium.js",
-          "gitBlobSha": "00f750deaec57515ec1b82900bcacc84f41d18b2",
-          "replaces": {
-            "path": "orbit360-platform/core/premium.js",
-            "priorGitBlobSha": "e73a78910d8e0e8099d6eca6e1f6156f94f45002",
-            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
-          }
-        },
-        {
           "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
           "gitBlobSha": "5dee5f0445f9e43ea894273c2487e8e3d398f162",
           "replaces": {
             "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
             "priorGitBlobSha": "c337fb0e7c930020286b5293bc848d4d70458b3a",
             "priorChangeId": "I6_6_RENEWAL_KANBAN_ISSUED_DIRECT_AND_DRIVE_FEEDBACK_R11_20261113"
-          }
-        },
-        {
-          "path": "orbit360-platform/core/quote-comparison-contracts-v1203.js",
-          "gitBlobSha": "505caca20242dacced64d8c9761311df4a789d63",
-          "replaces": {
-            "path": "orbit360-platform/core/quote-comparison-contracts-v1203.js",
-            "priorGitBlobSha": "8d003a0fe21fdae459a6bae3357fcc3ad4f35509",
-            "priorChangeId": "I6_6_COTIZADOR_COMPARATIVO_DESTINATARIO_20261127"
           }
         },
         {
@@ -5298,11 +5335,11 @@
         },
         {
           "path": "orbit360-platform/index.html",
-          "gitBlobSha": "13a2175e518d67e9902f859d058b493c768f6774",
+          "gitBlobSha": "623a64e320ea9c736d758296a7c1129cdfca51c9",
           "replaces": {
             "path": "orbit360-platform/index.html",
-            "priorGitBlobSha": "9508a9ef9468bcffd1da4a00ac37b05623e3591c",
-            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
+            "priorGitBlobSha": "c66a10e5bc1d9fc3e560eaadb73ef36bdffe4b41",
+            "priorChangeId": "I6_6_WINDOWS_FIT_SCREEN_20270103"
           }
         },
         {
@@ -5422,15 +5459,6 @@
         {
           "path": "orbit360-platform/styles/marketing-calendar.css",
           "gitBlobSha": "ce633920dcbfe78ba3ac3770907d366e7e0a4d9c"
-        },
-        {
-          "path": "orbit360-platform/styles/premium.css",
-          "gitBlobSha": "b445cc227f323a8f4eb7da290e83467b38b0a792",
-          "replaces": {
-            "path": "orbit360-platform/styles/premium.css",
-            "priorGitBlobSha": "f6eaf765b3e0c55af229d83db1891b6bd1126437",
-            "priorChangeId": "I6_6_PREMIUM_DESIGN_AND_CLAIMS_IMPORT_20270102"
-          }
         }
       ],
       "tests": [
@@ -5547,10 +5575,6 @@
         {
           "path": "tools/gravicentra-i6-6-ops-resolution.test.cjs",
           "gitBlobSha": "5bf19249c0827ba236f6c6b34ac7a79bcf5bb338"
-        },
-        {
-          "path": "tools/gravicentra-i6-6-premium-visual-layer.test.cjs",
-          "gitBlobSha": "e55b0409bb9098fadb809757fa148370bada1836"
         },
         {
           "path": "tools/gravicentra-i6-6-privileged-role-writer-transaction.test.cjs",
@@ -5886,7 +5910,7 @@
       "receiptGitBlobSha": "151cd510be042c71e9b1e6cab27dca3f079091b3"
     },
     {
-      "id": "I6_6_ACCUMULATED_RELEASE_QA_20270103",
+      "id": "I6_6_ACCUMULATED_RELEASE_20270103_QA",
       "scope": "EXISTING_DECLARED_TESTS_ONLY",
       "approvedByDirection": true,
       "paths": [],
@@ -5901,8 +5925,8 @@
           }
         }
       ],
-      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_ACCUMULATED_RELEASE_QA_20270103.json",
-      "receiptGitBlobSha": "bf99795a2c4ddf6be772c12d133206b35e60deec"
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_ACCUMULATED_RELEASE_20270103_QA.json",
+      "receiptGitBlobSha": "94708404487648d06254f85209e3926c4e1ca774"
     }
   ]
 }

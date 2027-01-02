@@ -1,10 +1,10 @@
 {
  "schema": "GI_I66_QA_REVISION_RECEIPT_V1",
- "revisionId": "I6_6_ACCUMULATED_RELEASE_QA_20270103",
+ "revisionId": "I6_6_ACCUMULATED_RELEASE_20270103_QA",
  "scope": "EXISTING_DECLARED_TESTS_ONLY",
  "productSourceChanges": 0,
  "productionAcceptanceClaimed": false,
- "reason": "Declared tests follow the accumulated release behaviour.",
+ "reason": "Declared tests follow the behaviour of this release.",
  "tests": [
   {
    "path": "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs",
