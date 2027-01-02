@@ -10,10 +10,10 @@ const CHECKS=Object.freeze(['startupComplete','paymentsListReady','futureBalance
   'documentaryPaymentForm','policyDetailOpens','effectiveCancellationFormOpens','directEndorsementFormOpens','directRenewalFormOpens',
   'unchangedClientWritesNothing','noScreenErrors','noWriteAttempted']);
 // The corrections release repeats every check above and opens, unsaved, what
-// it adds: correct an applied payment, edit the plan of a policy with payments,
-// tax by line of business and one claim option per policy edition.
+// it adds: correct an applied payment, edit the plan of a policy with payments and
+// tax by line of business. The test accounts have no access to claims.
 const CORRECTION_SCOPE='APPLIED_PAYMENT_AND_PLAN_CORRECTION';
-const CORRECTION_CHECKS=Object.freeze(['appliedPaymentCorrectionForm','paidPolicyPlanEditable','taxByLineOfBusiness','claimPoliciesShowCoverage']);
+const CORRECTION_CHECKS=Object.freeze(['appliedPaymentCorrectionForm','paidPolicyPlanEditable','taxByLineOfBusiness']);
 const CHECKS_BY_SCOPE=Object.freeze({[SCOPE]:CHECKS,[CORRECTION_SCOPE]:Object.freeze([...CHECKS,...CORRECTION_CHECKS])});
 const READS=/^orbit360(ScopedPolicyRead|GetAdvisorOpsInbox|[A-Za-z]*(Status|Read|List|ListFolder|Directory|Roster|Context|Snapshot))(Preview)?$/;
 
@@ -110,11 +110,6 @@ async function inspect(page,probe,phase,log,scope=SCOPE){
       const open=await page.evaluate(()=>['[data-installments]','[data-frequency]','[data-tax]','[data-net]'].every(k=>{const x=document.querySelector('#policy-v1199 '+k);return x&&!x.disabled&&!x.readOnly;}));
       await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));return open;});
     await step('taxByLineOfBusiness',()=>page.evaluate(()=>Orbit.primas.cfgPais('CO','Vida').iva===0&&Orbit.primas.cfgPais('CO','Autos').iva>0&&Orbit.primas.cfgPais('GT','Vida').iva>0));
-    await step('claimPoliciesShowCoverage',async()=>{
-      await page.evaluate(()=>{location.hash='#/siniestros';});await page.waitForSelector('#si-new',{timeout:30000});await page.click('#si-new');
-      await page.waitForSelector('#sn-pol',{state:'attached',timeout:20000});await page.selectOption('#sn-cli',at.clientId);
-      const ok=await page.evaluate(id=>{const o=[...document.querySelectorAll('#sn-pol option')];return o.length>0&&o.some(x=>x.value===id)&&o.every(x=>/igencia/.test(x.textContent));},at.policyId);
-      await page.evaluate(()=>document.querySelectorAll('.drawer-back').forEach(n=>n.remove()));return ok;});
   }
   out.noScreenErrors=probe.errors.length===0;out.noWriteAttempted=probe.stopped.length===0;
   return out;

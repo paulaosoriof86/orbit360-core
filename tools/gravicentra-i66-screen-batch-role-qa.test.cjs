@@ -29,7 +29,7 @@ test('only the exact batch has this scope',()=>{
   assert.throws(()=>owner.focalUnitScope(batch.slice(1)));assert.throws(()=>owner.focalUnitScope([...batch,'OTHER']));
 });
 test('the corrections release needs its own checks besides the earlier ones',()=>{
-  const S=qa.CORRECTION_SCOPE;assert.equal(owner.focalUnitScope(owner.correctionUnit),S);assert.equal(fixed.length,qa.CHECKS.length+4);
+  const S=qa.CORRECTION_SCOPE;assert.equal(owner.focalUnitScope(owner.correctionUnit),S);assert.equal(fixed.length,qa.CHECKS.length+3);
   assert.equal(owner.focalRoleProof(qa.reportOf(target,'preview',null,corrected(),S),'preview',target,null,S).result,'PASS');
   for(const k of fixed){const r=corrected();r[0].afterReload[k]=false;const report=qa.reportOf(target,'preview',null,r,S);assert.equal(report.result,'FAIL');assert.throws(()=>owner.focalRoleProof(report,'preview',target,null,S));}
   const old=qa.reportOf(target,'preview',null,roles());assert.throws(()=>owner.focalRoleProof(old,'preview',target,null,S));
