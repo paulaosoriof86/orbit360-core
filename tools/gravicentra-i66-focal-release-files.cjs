@@ -41,7 +41,8 @@ function publishFiles(p,f,authorization){
   const live=p.baseline.hostingVersion.split('/').pop();
   const facts={authorization,authorityHead:head,authorityTree:tree,transportBlob:git('rev-parse','HEAD:'+C.transport),requestDigest:p.requestDigest,source:p.sourceSha,
     qaBuild:p.request.qa.buildId,ownerBlob:git('rev-parse','HEAD:tools/gravicentra-i66-frontend-promotion-owner.cjs'),head,tree,
-    packageBuild:f.packageBuild,previewBuild:f.previewBuild,artifactSha256:f.sha256,generation:String(f.generation),size:Number(f.bytes),previewVersion:f.previewVersion};
+    packageBuild:f.packageBuild,previewBuild:f.previewBuild,artifactSha256:f.sha256,generation:String(f.generation),size:Number(f.bytes),previewVersion:f.previewVersion,
+    release:p.request.generation,liveVersion:live,baselineObject:p.request.baselineArchive.uri.replace('gs://'+C.bucket+'/','')};
   const request=json('.github/control/GRAVICENTRA_CD01_NATIVE_REQUEST.json');
   Object.assign(request,{requestId:'CD01-GI-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-PUBLISH-R'+p.requestVersion+'-01',expectedParentSha:head,expectedParentTree:tree,
     expectedProductSource:p.sourceSha,expectedExistingBuild:facts.qaBuild,retainedPackageBuild:f.packageBuild,retainedPreviewBuild:f.previewBuild,
