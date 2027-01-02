@@ -33,5 +33,9 @@ self.addEventListener('fetch', function (event) {
     var key = canonicalRequest(originalUrl.pathname); var cachePromise = caches.open(CACHE); var networkPromise = cachePromise.then(function (cache) { return fetchWithTimeout(event.request, RUNTIME_CONTRACT_TIMEOUT_MS).then(function (response) { return cacheResponse(cache, key, originalUrl.pathname, response); }); });
     event.respondWith(networkPromise.catch(function (error) { return cachePromise.then(function (cache) { return canonicalFallback(cache, originalUrl.pathname, event.request); }).then(function (fallback) { if (fallback) return fallback; throw error; }); })); return;
   }
+  /* Imágenes del diseño: la carpeta lleva versión, así que se guardan y no se vuelven a descargar. */
+  if (/^\/assets\/premium\/v\d+\//.test(originalUrl.pathname)) {
+    event.respondWith(caches.open(CACHE).then(function (cache) { return cache.match(event.request).then(function (hit) { return hit || fetch(event.request).then(function (response) { if (response.ok) cache.put(event.request, response.clone()).catch(function () { return false; }); return response; }); }); })); return;
+  }
   event.respondWith(caches.open(CACHE).then(function (cache) { var request = event.request; if (isCriticalRuntime(originalUrl.pathname) || /\/core\/auth(?:-product-runtime-p0)?\.js$/i.test(originalUrl.pathname)) request = releaseRequest(event.request, originalUrl); return fetch(request, { cache: 'no-store' }).then(function (response) { if (!responseUsable(originalUrl.pathname, response)) throw new Error('UNUSABLE_RESPONSE:' + originalUrl.pathname); return cache.put(event.request, response.clone()).catch(function () { return false; }).then(function () { return response; }); }).catch(function (error) { return canonicalFallback(cache, originalUrl.pathname, event.request).then(function (hit) { if (hit) return hit; throw error; }); }); }));
 });
