@@ -243,8 +243,16 @@ function safeUnpack(tar,dir){
   const types=execFileSync('tar',['-tvzf',tar],{encoding:'utf8',maxBuffer:4*1024*1024}).trim().split(/\r?\n/);need(types.length===listing.length&&types.every(x=>/^[d-]/.test(x)),'NO_ARCHIVE_LINKS');
   execFileSync('tar',['-xzf',tar,'--no-same-owner','--no-same-permissions','-C',dir],{stdio:'pipe'});
 }
+// The historical parser only knows packages of 223 or 224 files; a release that
+// adds files declares its own exact total and keeps every other rule.
+function parseSite(text,files){
+  if(files<=224)return reuse.parseManifest(text,files);
+  const seen=new Set(),rows=text.trim().split('\n').map(line=>{const m=/^([a-f0-9]{64})  ([A-Za-z0-9_./-]+)$/.exec(line);
+    need(m&&m[2].split('/').every(x=>x&&x!=='.'&&x!=='..')&&!seen.has(m[2]),'SITE_MANIFEST_ROW');seen.add(m[2]);return {hash:m[1],relative:m[2]};});
+  equal(rows.length,files,'SITE_FILE_COUNT');need(seen.has('__recovery__/build.json')&&seen.has('index.html'),'SITE_ENTRYPOINT');return rows;
+}
 function loadBundle(dir,expected){
-  const raw=fs.readFileSync(path.join(dir,'evidence/site-manifest.sha256')),rows=reuse.parseManifest(raw.toString('utf8'),224),site=path.join(dir,'bundle/site'),actual=[];
+  const raw=fs.readFileSync(path.join(dir,'evidence/site-manifest.sha256')),rows=parseSite(raw.toString('utf8'),expected?.files||224),site=path.join(dir,'bundle/site'),actual=[];
   const walk=(folder,base='')=>{for(const name of fs.readdirSync(folder)){const file=path.join(folder,name),rel=base?base+'/'+name:name,st=fs.lstatSync(file);need(!st.isSymbolicLink(),'SITE_LINK');if(st.isDirectory())walk(file,rel);else{need(st.isFile(),'SITE_FILE');actual.push(rel);}}};walk(site);
   equal(actual.sort(),rows.map(r=>r.relative).sort(),'SITE_MANIFEST_COVERAGE');for(const row of rows)equal(sha(fs.readFileSync(path.join(site,row.relative))),row.hash,'LOCAL_FILE_HASH');
   const marker=reuse.validateMarker(json(path.join(site,'__recovery__/build.json')),expected);return {dir,site,manifest:rows,manifestSha256:sha(raw),marker};
@@ -439,6 +447,7 @@ function makePlan(repo,packagePlan,packageReceipt,imports){
     rollover:{path:C.rollover,sha256:C.rolloverSha256,channelId:C.channel,origin:C.origin},imports,pins:mechanismPins,
     constraints:{builds:0,newChannels:0,deletedChannels:0,liveWrites:0,backendWrites:0,businessWrites:0,authRulesIamWrites:0,signedFunctionalPass:false,productionAccepted:false}});
 }
+const focalFiles=p=>require('./gravicentra-i6-6-focal-hosting-composition.cjs').outputFiles(p.packagePlan);
 function focalInventory(p,raw){
   validateFocalPreviewPlan(p);
   need(!raw.nextPageToken&&Array.isArray(raw.channels),'FOCAL_COMPLETE_CHANNEL_INVENTORY');
@@ -465,7 +474,7 @@ function checkFocalProof(p,b,proof,before,after,read){
   equal(proof.packageArtifact,p.packageArtifact,'FOCAL_CERTIFIED_ARTIFACT');
   equal([proof.origin,proof.hostingVersion,read.origin],[next.target.url,next.target.version,next.target.url],'FOCAL_PHYSICAL_PREVIEW');
   need(new RegExp('^https://ays-orbit-360-lab--'+p.channel+'-[a-z0-9]+\\.web\\.app$').test(read.origin),'FOCAL_PROVIDER_ORIGIN');
-  equal(read.files,p.packagePlan.baseline.files,'FOCAL_ALL_SERVED_FILES');
+  equal(read.files,focalFiles(p),'FOCAL_ALL_SERVED_FILES');
   equal([read.marker.sourceSha,read.marker.buildId,read.manifestSha256],[p.sourceSha,proof.buildId,proof.siteManifestSha256],'FOCAL_SERVED_MANIFEST');
   need(sha64(proof.siteManifestSha256)&&uuid(proof.claimBuildId),'FOCAL_SERVER_EVIDENCE');
   objectRef(proof.claim);equal(proof.claim.uri,'gs://'+C.bucket+'/'+lockName(p),'FOCAL_CLAIM_PATH');
@@ -604,7 +613,7 @@ function focalOriginSuccession(p,proof,proofSha256,channel,record,now=Date.now()
   equal([record.schema,record.requestDigest,record.packageBuildId,record.previewBuildId,record.proofSha256,record.channel],
     ['GI_I66_FOCAL_PREVIEW_ORIGIN_SUCCESSION_V1',p.packagePlan.requestDigest,p.packageBuildId,proof.executionBuildId,proofSha256,p.channel],'FOCAL_ORIGIN_SUCCESSION_BINDING');
   equal([record.priorOrigin,record.hostingVersion,record.liveHostingVersion,record.siteManifestSha256,record.files],
-    [proof.origin,proof.hostingVersion,p.packagePlan.baseline.hostingVersion,proof.siteManifestSha256,p.packagePlan.baseline.files],'FOCAL_ORIGIN_SUCCESSION_PROOF');
+    [proof.origin,proof.hostingVersion,p.packagePlan.baseline.hostingVersion,proof.siteManifestSha256,focalFiles(p)],'FOCAL_ORIGIN_SUCCESSION_PROOF');
   need(record.origin!==record.priorOrigin&&new RegExp('^https://ays-orbit-360-lab--'+p.channel+'-[a-z0-9]+\\.web\\.app$').test(record.origin),'FOCAL_ORIGIN_SUCCESSION_HOST');
   equal([channel?.name,channel?.url,channel?.release?.name,channel?.release?.version?.name,channel?.expireTime],
     ['sites/'+C.projectId+'/channels/'+p.channel,record.origin,record.release,record.hostingVersion,record.expireTime],'FOCAL_ORIGIN_SUCCESSION_PHYSICAL');
@@ -635,7 +644,7 @@ async function verifyFocalOutcome(p,b,files,metadata,download,out){
   const bytes=download(archive.uri+'#'+archive.generation,archivePath);
   equal([bytes.length,sha(bytes)],[archive.bytes,archive.sha256],'FOCAL_INDEPENDENT_ARTIFACT');
   const dir=path.join(out,'readback-bundle');fs.mkdirSync(dir);safeUnpack(archivePath,dir);
-  const bundle=loadBundle(dir,{sourceSha:p.sourceSha,buildId:proof.buildId});
+  const bundle=loadBundle(dir,{sourceSha:p.sourceSha,buildId:proof.buildId,files:focalFiles(p)});
   const token=execFileSync('gcloud',['auth','print-access-token','--project='+C.projectId],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   const getChannels=()=>pkg.requestJson('https://firebasehosting.googleapis.com/v1beta1/sites/'+C.projectId+'/channels?pageSize=100',
     {headers:{Authorization:'Bearer '+token}});

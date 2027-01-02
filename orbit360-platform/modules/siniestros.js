@@ -54,7 +54,7 @@ Orbit.modules.siniestros = (function () {
         <tbody>${lista.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).map(r => {
           const cli = S().get('clientes', r.clienteId), p = S().get('polizas', r.polizaId), asg = q.aseguradora(r.aseguradoraId);
           return `<tr class="clickable" onclick="Orbit.modules.siniestros.ficha('${r.id}')">
-            <td class="mono" style="font-size:12px">${r.numero}</td>
+            <td class="mono" style="font-size:12px">${U.esc(r.numero)}</td>
             <td>${cli ? U.esc(cli.nombre) : '—'}</td>
             <td class="mono" style="font-size:11.5px">${p ? p.numero : '—'}</td>
             <td>${U.esc(r.tipo)}</td>
@@ -80,16 +80,18 @@ Orbit.modules.siniestros = (function () {
     back.style.display = 'grid'; back.style.placeItems = 'center';
     back.innerHTML = `<div class="card" style="width:min(720px,96vw);max-height:92vh;overflow:auto;padding:0">
       <div style="padding:20px 24px;background:linear-gradient(120deg,#7e1220,#b5253b);display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-        <div><div class="crumb" style="margin-bottom:4px;color:rgba(255,255,255,.82)">Siniestro · ${r.numero}</div>
+        <div><div class="crumb" style="margin-bottom:4px;color:rgba(255,255,255,.82)">Siniestro · ${U.esc(r.numero)}</div>
           <h2 style="font-family:var(--f-display);font-weight:800;font-size:20px;margin:0;color:#fff">${U.esc(r.tipo)} · ${r.ramo || ''}</h2>
           <div style="font-size:12.5px;margin-top:4px;color:rgba(255,255,255,.85)">${cli ? U.esc(cli.nombre) : '—'} · ${p ? p.numero : '—'} · ${asg ? U.esc(asg.nombre) : '—'}</div></div>
         <button class="imp-x" id="si-x" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff">✕</button></div>
       <div style="padding:18px 22px;display:grid;gap:16px">
         <div class="cx-kpis">
           <div class="cx-kpi"><span>Estado</span><b><select id="si-estado" class="o-sel" style="font-size:13px;padding:3px 6px">${ESTADOS.map(e => `<option ${e === r.estado ? 'selected' : ''}>${e}</option>`).join('')}</select></b><small>estados finales requieren motivo</small></div>
-          <div class="cx-kpi"><span>Reclamado</span><b>${U.money(r.montoReclamado, cur)}</b><small>monto solicitado</small></div>
+          <div class="cx-kpi"><span>Reclamado</span><b>${r.montoReclamado == null ? 'Sin dato' : U.money(r.montoReclamado, cur)}</b><small>monto solicitado</small></div>
           <div class="cx-kpi"><span>Aprobado</span><b style="color:var(--ok)">${r.montoAprobado ? U.money(r.montoAprobado, cur) : 'Pendiente'}</b><small>${r.montoAprobadoPendiente ? 'monto aprobado por confirmar' : 'indemnización'}</small></div>
         </div>
+        <div class="muted" style="font-size:12.5px">Siniestro: ${r.fechaSiniestro ? U.fmtDate(r.fechaSiniestro) : 'sin fecha'} · Reporte: ${r.fechaReporte || r.fecha ? U.fmtDate(r.fechaReporte || r.fecha) : 'sin fecha'} · Reserva: ${r.reserva == null ? 'sin dato' : U.money(r.reserva, cur)}${r.estadoReportado ? ' · Estado según la aseguradora: ' + U.esc(r.estadoReportado) : ''}${r.montoIndemnizado == null ? '' : ' · Indemnización reportada: ' + U.money(r.montoIndemnizado, cur)}</div>
+        ${r.descripcion ? `<div style="font-size:13px;overflow-wrap:anywhere">${U.esc(r.descripcion)}</div>` : ''}
         <div class="asg-sec">
           <div class="asg-sec-t">📋 Bitácora del reclamo</div>
           <div class="pol-hist">${(r.bitacora || []).slice().reverse().map(b => `<div class="pol-hev"><div class="pol-hev-i">📌</div><div><div class="pol-hev-t">${U.esc(b.t)}</div><div class="pol-hev-d">${U.esc(b.ts)}${b.user ? ' · ' + U.esc(b.user) : ''}${b.d ? ' — ' + U.esc(b.d) : ''}</div></div></div>`).join('') || '<div class="muted" style="font-size:12px">Sin movimientos.</div>'}</div>
@@ -98,7 +100,7 @@ Orbit.modules.siniestros = (function () {
         <div class="asg-grid2">
           <div class="asg-sec"><div class="asg-sec-t">✉ Correos asociados</div>
             ${correos.length ? correos.map(c => `<div style="font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line-2)">${c.direccion === 'entrante' ? '📥' : '📤'} ${U.esc(c.asunto)}</div>`).join('') : '<div class="muted" style="font-size:12px">Sin correos. Vincula desde la bandeja de Correo.</div>'}
-            <button class="btn ghost sm" style="margin-top:8px" onclick="window.__orbitCompose={para:'',asunto:'Reclamo ${r.numero} · ${U.esc(r.tipo)}',cuerpo:'',clienteId:'${r.clienteId}',vinculo:{tipo:'reclamo',id:'${r.id}',label:'${r.numero}'}};location.hash='#/correo'">✉ Escribir a aseguradora</button>
+            <button class="btn ghost sm" style="margin-top:8px" id="si-mail">✉ Escribir a aseguradora</button>
           </div>
           <div class="asg-sec"><div class="asg-sec-t">📎 Documentos</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">${(r.docs || []).map(d => `<span class="mail-chip">📎 ${U.esc(d)}</span>`).join('') || '<span class="muted" style="font-size:12px">Sin documentos.</span>'}</div>
@@ -116,6 +118,7 @@ Orbit.modules.siniestros = (function () {
     const close = () => back.remove();
     back.addEventListener('click', e => { if (e.target === back) close(); });
     $('#si-x').addEventListener('click', close);
+    $('#si-mail').addEventListener('click', () => { window.__orbitCompose = { para: '', asunto: 'Reclamo ' + r.numero + ' · ' + r.tipo, cuerpo: '', clienteId: r.clienteId, vinculo: { tipo: 'reclamo', id: r.id, label: r.numero } }; location.hash = '#/correo'; });
     const del = $('#si-delete');
     if (del) del.addEventListener('click', async () => {
       if (!Orbit.recordDelete) return U.toast('Eliminación canónica no disponible.');
@@ -190,7 +193,11 @@ Orbit.modules.siniestros = (function () {
         <label class="ce-l">Póliza<select id="sn-pol" class="o-sel">${polOptions(cid0)}</select></label>
         <div class="cgrid">
           <label class="ce-l">Tipo de siniestro<input id="sn-tipo" class="o-sel" placeholder="Colisión, Robo, Incendio…"></label>
-          <label class="ce-l">Monto reclamado<input id="sn-monto" class="o-sel" type="number" value="0"></label>
+          <label class="ce-l">Número de la aseguradora<input id="sn-ext" class="o-sel" placeholder="Si ya lo asignó"></label>
+          <label class="ce-l">Fecha del siniestro<input id="sn-fs" class="o-sel" type="date" max="${U.today()}"></label>
+          <label class="ce-l">Fecha de reporte<input id="sn-fr" class="o-sel" type="date" max="${U.today()}" value="${U.today()}"></label>
+          <label class="ce-l">Monto reclamado<input id="sn-monto" class="o-sel" type="number" min="0" placeholder="Sin dato"></label>
+          <label class="ce-l">Reserva de la aseguradora<input id="sn-res" class="o-sel" type="number" min="0" placeholder="Sin dato"></label>
         </div>
         <label class="ce-l">Descripción<textarea id="sn-desc" class="o-sel" style="min-height:64px;resize:vertical;padding:9px 11px"></textarea></label>
       </div>
@@ -207,8 +214,13 @@ Orbit.modules.siniestros = (function () {
       const canonical = p || cli, pais = String(canonical.pais || canonical.country || '').toUpperCase();
       const asesorId = String(canonical.asesorId || canonical.advisorId || canonical.ownerAdvisorId || '').trim();
       if (!['GT', 'CO'].includes(pais) || !asesorId) return U.toast('Para registrar el reclamo se necesita país y asesor canónicos.');
+      const amount = v => v === '' || !Number.isFinite(+v) ? null : +v, ext = $('#sn-ext').value.trim(), fs = $('#sn-fs').value, fr = $('#sn-fr').value || U.today();
+      if (fs && fr < fs) return U.toast('La fecha de reporte no puede ser anterior al siniestro.');
+      const ini = p ? String(p.vigenciaInicio || p.vigenciaIni || '').slice(0, 10) : '', fin = p ? String(p.vigenciaFin || '').slice(0, 10) : '';
+      if (fs && ((ini && fs < ini) || (fin && fs > fin)) && !(await U.confirm('La fecha del siniestro está fuera de la vigencia elegida. ¿Registrarlo en esta póliza?', { title: 'Revisar vigencia', ok: 'Registrar' }))) return;
+      if (ext && p && S().where('reclamos', c => c.aseguradoraId === p.aseguradoraId && String(c.numeroAseguradora || c.numero || '').trim() === ext).length) return U.toast('Ya existe un reclamo con ese número de la aseguradora.');
       const id = 'rec' + Date.now().toString().slice(-7);
-      const claim = { id, pais, polizaId: polId, clienteId: cid, aseguradoraId: p ? p.aseguradoraId : '', asesorId, ramo: p ? p.ramo : '', tipo: $('#sn-tipo').value || 'Reclamo', estado: 'Reportado', numero: 'SIN-' + Math.floor(10000 + Math.random() * 89999), fecha: Orbit.ui.today(), montoReclamado: +$('#sn-monto').value || 0, montoAprobado: 0, descripcion: $('#sn-desc').value, bitacora: [{ ts: ts(), user: cli.nombre, t: 'Reclamo reportado', d: $('#sn-desc').value }], correos: [], docs: [] };
+      const claim = { id, pais, polizaId: polId, clienteId: cid, aseguradoraId: p ? p.aseguradoraId : '', asesorId, ramo: p ? p.ramo : '', tipo: $('#sn-tipo').value || 'Reclamo', estado: 'Reportado', numero: ext || 'SIN-' + Math.floor(10000 + Math.random() * 89999), numeroAseguradora: ext, fecha: fr, fechaReporte: fr, fechaSiniestro: fs, reserva: amount($('#sn-res').value), montoReclamado: amount($('#sn-monto').value), montoAprobado: 0, descripcion: $('#sn-desc').value, bitacora: [{ ts: ts(), user: cli.nombre, t: 'Reclamo reportado', d: $('#sn-desc').value }], correos: [], docs: [] };
       const activity = { id: 'act' + Date.now(), pais, clienteId: cid, asesorId, tipo: 'sistema', icon: '🚨', fecha: Orbit.ui.today(), titulo: 'Siniestro reportado', detalle: $('#sn-tipo').value };
       const save = $('#sn-ok'); save.disabled = true;
       try {

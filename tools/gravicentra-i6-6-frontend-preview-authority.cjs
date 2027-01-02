@@ -571,6 +571,9 @@ function validateFunctionalUnitSuccessor(binding,current,readBlob) {
 // Browser stores that an approved unit may carry. Everything else under data/
 // stays outside a Hosting-only release.
 const FOCAL_STORE_PATHS=Object.freeze(['orbit360-platform/data/store-firestore-product-operational-p0.js','orbit360-platform/data/store-firestore-product-readonly-p0.js']);
+// Screen owners outside core and modules: the entry page, its service worker,
+// style sheets and the fixed folder of the premium layer.
+const FOCAL_SCREEN_PATHS=/^orbit360-platform\/(?:index\.html|sw\.js|styles\/[A-Za-z0-9_-]+\.css|assets\/premium\/v1\/[a-z0-9-]+\.(?:webp|js))$/;
 
 function admitFocalHostingRequest({request, control, transport, receipt, manifestChanges, pins, backendPins={}}) {
   assert.equal(request.schema, 'GI_I66_FOCAL_HOSTING_REQUEST_V1');
@@ -606,7 +609,7 @@ function admitFocalHostingRequest({request, control, transport, receipt, manifes
         assert.match(item.path, /^tools\//, 'FOCAL_BACKEND_DEPENDENCY');
         continue;
       }
-      if (!FOCAL_STORE_PATHS.includes(item.path))
+      if (!FOCAL_STORE_PATHS.includes(item.path) && !FOCAL_SCREEN_PATHS.test(item.path))
         assert.match(item.path, /^orbit360-platform\/(core|modules)\/[A-Za-z0-9_-]+\.js$/);
       if (approved.has(item.path)) assert.equal(item.replaces?.priorGitBlobSha, approved.get(item.path));
       approved.set(item.path, item.gitBlobSha);
