@@ -7,6 +7,7 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const { getApps, initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const C = require('./marketing-calendar-contract');
+const crearImagenes = require('./marketing-image-domain');
 const { resolveProductActiveRole, normalizeRole } = require('./product-active-role-contract');
 
 const DIRECCION = new Set(['direccion', 'superadmin', 'super_admin', 'admintenant', 'admin_tenant', 'admin']);
@@ -51,9 +52,9 @@ function crearServicio({ db, leerSecreto, pedir, ahora = () => new Date().toISOS
   async function configEnvio(t) { const d = await raiz(t).collection('config').doc('marketing').get(); return (d.exists && d.data().buffer) || {}; }
 
   async function listar(t, s) {
-    const [snap, cfg] = await Promise.all([col(t).limit(MAX_PIEZAS + 1).get(), configEnvio(t)]);
+    const [snap, cfg, img] = await Promise.all([col(t).limit(MAX_PIEZAS + 1).get(), configEnvio(t), imagenes.estado(t)]);
     if (snap.docs.length > MAX_PIEZAS) throw new HttpsError('resource-exhausted', 'Hay demasiadas piezas para mostrarlas juntas.');
-    return { piezas: snap.docs.map(d => d.data()).filter(p => s.paises.includes(p.pais)), envio: { activo: cfg.enabled === true }, puede: s.puede, paises: s.paises };
+    return { piezas: snap.docs.map(d => d.data()).filter(p => s.paises.includes(p.pais)), envio: { activo: cfg.enabled === true }, fotos: img.fotos, marca: img.marca, puede: s.puede, paises: s.paises };
   }
   async function importar(t, s, data) {
     exigir(s.puede.editar, 'Tu rol no puede importar.');
@@ -79,11 +80,16 @@ function crearServicio({ db, leerSecreto, pedir, ahora = () => new Date().toISOS
     return db.runTransaction(async tx => {
       const ref = col(t).doc(id), snap = await tx.get(ref); if (!snap.exists) throw new HttpsError('not-found', 'La pieza ya no existe.');
       const antes = snap.data(); conPais(s, antes);
-      const p = fn(antes); conPais(s, p);
+      const p = fn(antes, tx); conPais(s, p);
       if (p !== antes) { tx.set(ref, p); evento(tx, t, s, accion, p); }
       return p;
     });
   }
+  async function leerPieza(t, id) {
+    if (!/^mk_[a-f0-9]{24}$/.test(text(id))) throw new HttpsError('invalid-argument', 'Pieza inválida.');
+    const x = await col(t).doc(id).get(); if (!x.exists) throw new HttpsError('not-found', 'La pieza ya no existe.'); return x.data();
+  }
+  const imagenes = crearImagenes({ db, leerSecreto, pedir, ahora, raiz, cambiar, conPais, exigir, leerPieza });
   async function guardar(t, s, d) {
     exigir(s.puede.editar, 'Tu rol no puede editar piezas.');
     if (d.id) return { pieza: await cambiar(t, s, d.id, 'editar', p => C.editar(p, d.pieza, d.version, s.uid, ahora())) };
@@ -126,6 +132,7 @@ function crearServicio({ db, leerSecreto, pedir, ahora = () => new Date().toISOS
       else if (d.accion === 'decidir') { exigir(s.puede.aprobar, 'Solo Dirección puede aprobar.'); r = { pieza: await cambiar(t, s, d.id, d.decision, p => C.decidir(p, d.decision, d.version, s.uid, ahora(), d.motivo)) }; }
       else if (d.accion === 'conciliar') { exigir(s.puede.aprobar, 'Solo Dirección puede confirmar una salida.'); r = { pieza: await cambiar(t, s, d.id, 'conciliar', p => C.conciliar(p, { url: d.url, noSalio: d.noSalio === true }, d.version, s.uid, ahora())) }; }
       else if (d.accion === 'enviar') r = await enviar(t, s, d);
+      else if (Object.prototype.hasOwnProperty.call(imagenes.acciones, d.accion)) r = await imagenes.acciones[d.accion](t, s, d);
       else throw new HttpsError('invalid-argument', 'Acción inválida.');
       return Object.assign({ ok: true, tenantId: t }, r);
     } catch (e) {

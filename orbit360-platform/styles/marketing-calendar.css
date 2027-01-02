@@ -42,3 +42,8 @@
 .mkc-dicho{margin:0;background:#dcefe3;color:#17603a;border-radius:11px;padding:10px 13px;font-weight:600}
 .mkc-lista td,.mkc-lista td button{font-size:15px}
 @media(max-width:640px){.mkc-cab nav button{padding:12px 9px}}
+.mkc-pub canvas{width:100%;height:auto;border-radius:11px;display:block}.mkc-pub [hidden],.mkc-marca img[hidden]{display:none}
+.mkc-est2 form{display:grid;gap:22px;align-content:start}.mkc-est2 h2{font-size:20px;margin-bottom:10px}.mkc-est2 section{display:grid;gap:12px;justify-items:start}.mkc-est2 section>.mkc-f,.mkc-est2 section>.ancho{width:100%}.mkc-est2 .ancho{font-weight:600;font-size:14px}.mkc-est2 textarea{width:100%;font-size:15px}.mkc-est2 .mkc-nota{margin:0}.mkc-est2 input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.mkc-fotos{display:flex;flex-wrap:wrap;gap:8px}.mkc-fotos b{flex-basis:100%;font-size:14px}.mkc-fotos button{width:112px;height:84px;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--card-2)}.mkc-fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.mkc-marca{border:1px solid var(--line);border-radius:15px;padding:18px;display:grid;gap:12px;background:#fff;justify-items:start}.mkc-marca img{max-width:260px;max-height:96px}.mkc-marca>label:not(.mkc-sube){width:100%;font-weight:600;font-size:14px}.mkc-marca .o-sel{width:100%}
+@media(max-width:760px){.mkc-est2 aside{order:0}.mkc-est2 canvas{max-height:44dvh;width:auto;max-width:100%;margin:auto}}

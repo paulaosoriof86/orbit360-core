@@ -36,7 +36,9 @@ function enlace(v) {
   if (u.protocol !== 'https:') rechazar('ENLACE_INVALIDO', 'El enlace debe empezar con https.');
   return u.href;
 }
-function campos(input) {
+// Imagen guardada en Gravicentra. Solo entra por ponerImagen; escribirla a mano no vale.
+const PROPIA = /^media:mm_[a-f0-9]{24}\.(?:webp|png|jpg)$/;
+function campos(input, propias) {
   const o = input || {}, out = {};
   for (const k of [...CONTENIDO, ...DETALLE]) {
     if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
@@ -44,7 +46,7 @@ function campos(input) {
     else if (k === 'fecha') out.fecha = fechaValida(o.fecha);
     else if (k === 'hora') out.hora = horaValida(o.hora);
     else if (k === 'canal') { if (!CANALES.includes(o.canal)) rechazar('CANAL_INVALIDO', 'El canal no está en la lista.'); out.canal = o.canal; }
-    else if (k === 'medios') { const a = Array.isArray(o.medios) ? o.medios : []; if (a.length > 10) rechazar('MEDIOS_INVALIDOS', 'Máximo 10 archivos por pieza.'); out.medios = a.map(enlace).filter(Boolean); }
+    else if (k === 'medios') { const a = Array.isArray(o.medios) ? o.medios : []; if (a.length > 10) rechazar('MEDIOS_INVALIDOS', 'Máximo 10 archivos por pieza.'); out.medios = a.map(v => PROPIA.test(v) && (propias || []).includes(v) ? v : enlace(v)).filter(Boolean); }
     else out[k] = texto(o[k], LIMITES[k]);
   }
   return out;
@@ -93,9 +95,9 @@ function compararImportacion(actual, nueva) {
 }
 
 function exigirVersion(p, version) { if (Number(version) !== p.version) rechazar('VERSION_CAMBIO', 'Otra persona cambió esta pieza. Vuelve a abrirla.'); }
-function editar(p, patch, version, actor, ahora) {
+function editar(p, patch, version, actor, ahora, nuevas) {
   exigirVersion(p, version);
-  const c = campos(patch), cambia = Object.keys(c).filter(k => JSON.stringify(c[k]) !== JSON.stringify(p[k]));
+  const c = campos(patch, [...(p.medios || []), ...(nuevas || [])]), cambia = Object.keys(c).filter(k => JSON.stringify(c[k]) !== JSON.stringify(p[k]));
   const contenido = cambia.filter(k => CONTENIDO.includes(k));
   if (contenido.length && BLOQUEADOS.has(p.estado)) rechazar('PIEZA_BLOQUEADA', p.estado === 'publicada' ? 'Ya está publicada; no se puede cambiar.' : 'Ya está programada fuera de Gravicentra; primero hay que retirarla allí.');
   if (!cambia.length) return p;
@@ -105,6 +107,12 @@ function editar(p, patch, version, actor, ahora) {
   // Una nota interna no invalida lo aprobado.
   else if (p.estado === 'aprobada' && p.aprobacion) n.aprobacion = Object.assign({}, p.aprobacion, { version: n.version });
   return n;
+}
+function ponerImagen(p, ref, lugar, version, actor, ahora) {
+  if (!PROPIA.test(ref)) rechazar('ENLACE_INVALIDO', 'La imagen no es válida.');
+  const m = (p.medios || []).slice(), i = lugar == null ? m.length : Number(lugar);
+  if (!Number.isInteger(i) || i < 0 || i > m.length || i > 9) rechazar('MEDIOS_INVALIDOS', 'Máximo 10 archivos por pieza.');
+  m[i] = ref; return editar(p, { medios: m }, version, actor, ahora, [ref]);
 }
 function faltantes(p) {
   const f = [];
@@ -156,6 +164,7 @@ function revisarEnvio(p, config, ahora) {
   const t = instante(p); if (!t || t <= new Date(ahora)) b.push('La fecha ya pasó.');
   if (p.proveedorRef || p.url) b.push('Ya tiene una salida registrada.');
   if ((p.medios || []).length && !c.organizationId) b.push('Falta la organización de Buffer para subir la imagen.');
+  if ((p.medios || []).some(m => PROPIA.test(m))) b.push('La imagen está guardada en Gravicentra y todavía no se entrega sola a Buffer. Descárgala y prográmala allí.');
   return { listo: !b.length, bloqueos: b, canalId: canal || '', saleEn: t ? t.toISOString() : '' };
 }
 function textoFinal(p) { return [p.copy, p.cta && !p.copy.includes(p.cta) ? p.cta : '', p.hashtags].filter(Boolean).join('\n\n'); }
@@ -166,4 +175,4 @@ function solicitudBuffer(p, canalId, saleEn, assetIds) {
   return { query: 'mutation Crear($input: CreatePostInput!) { createPost(input: $input) { ... on PostActionSuccess { post { id } } ... on MutationError { message } } }', variables: { input } };
 }
 
-module.exports = Object.freeze({ SCHEMA, ESTADOS, CANALES, ZONA, CONTENIDO, BLOQUEADOS, Rechazo, idDe, codigoValido, crear, deImportacion, compararImportacion, editar, enviarAAprobacion, decidir, conciliar, faltantes, instante, revisarEnvio, textoFinal, solicitudBuffer });
+module.exports = Object.freeze({ SCHEMA, ESTADOS, CANALES, ZONA, CONTENIDO, BLOQUEADOS, Rechazo, idDe, codigoValido, crear, deImportacion, compararImportacion, editar, ponerImagen, enviarAAprobacion, decidir, conciliar, faltantes, instante, revisarEnvio, textoFinal, solicitudBuffer });
