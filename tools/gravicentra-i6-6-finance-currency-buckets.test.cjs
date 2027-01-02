@@ -19,7 +19,9 @@ function harness(data=fixture(),country='GT'){
   const node=()=>({innerHTML:'',style:{},listeners:{},children:new Map(),addEventListener(name,fn){this.listeners[name]=fn;},querySelector(selector){if(!this.children.has(selector))this.children.set(selector,node());return this.children.get(selector);},querySelectorAll(){return[];},remove(){}});
   const document={body:{appendChild:n=>{if(n.id)nodes.set(n.id,n);}},getElementById:id=>nodes.get(id)||null,createElement:node,addEventListener(){}};
   const store={all:k=>data[k]||[],get:(k,id)=>(data[k]||[]).find(x=>x.id===id),where:(k,fn)=>(data[k]||[]).filter(fn),
-    insert(){writes++;throw Error('WRITE_FORBIDDEN');},update(){writes++;throw Error('WRITE_FORBIDDEN');},remove(){writes++;throw Error('WRITE_FORBIDDEN');}};
+    insert(){writes++;throw Error('WRITE_FORBIDDEN');},update(){writes++;throw Error('WRITE_FORBIDDEN');},remove(){writes++;throw Error('WRITE_FORBIDDEN');},
+    // Synchronous thenable: the invoice list is already answered when Finance renders.
+    commissionInvoice:spec=>({then(ok,no){if(data.facturasError)no(Error(data.facturasError));else ok({operation:spec.operation,invoices:data.facturas});return{then:done=>done()};}})};
   // The real legacy U.money rounds to integer units. Projections must bypass it.
   const money=(n,cur)=>cur+' '+Math.round(Number(n));
   const U={NOW:'2026-11-15T12:00:00Z',finiteNumber:v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v),money,moneyShort:money,esc:v=>String(v??''),
@@ -27,6 +29,7 @@ function harness(data=fixture(),country='GT'){
   const Orbit={store,ui:U,modules:{},pais:country,tenant:{get:()=>({})},session:{rol:()=> 'Dirección'},auth:{user:()=>({rol:'Dirección'})},kit:{kpis:items=>'<kpis>'+JSON.stringify(items)+'</kpis>',bannerFor:()=>'',banner:()=>''},PAISES:[{id:'GT',label:'GT'},{id:'TODOS',label:'Todos'}]};
   const scope=vm.createContext({Orbit,window:{Orbit},document,console,location:{},setInterval(){},setTimeout(){},clearTimeout(){},CustomEvent:function(){}});
   vm.runInContext(read('core/queries.js'),scope);
+  vm.runInContext(read('modules/finanzas-facturas.js'),scope);
   let finance=read('modules/finanzas.js');
   finance=finance.replace('  return { render, toggleEstado, lote,','  return { __currencyTest:{movimientos,cxcp,empresa,dashboard,serie,comisionAsesor,moneyBuckets,buckets,drillModal,detLiq,presupuesto,ia,wire,asesores,liquidacionTabla}, render, toggleEstado, lote,');
   vm.runInContext(finance,scope);
@@ -79,7 +82,7 @@ test('Movimientos KPIs and drilldown never report the false GTQ4156.54 aggregate
   assert.match(h.nodes.get('fin-drill').innerHTML,/GTQ 4141\.92 · USD 14\.62/);assert.equal(h.writes,0);
 });
 test('company commission totals and invoice presentation use their original currencies',()=>{
-  const data=fixture();data.facturas=[{id:'qa-inv-us',numero:'QA-USD',estado:'por_cobrar',pais:'GT',moneda:'USD',total:30}];
+  const data=fixture();data.facturas=[{id:'qa-inv-us',numero:'QA-USD',kind:'comision',periodo:'2026-10',razonSocial:'Aseguradora de prueba',estado:'por_cobrar',pais:'GT',moneda:'USD',total:30}];
   const h=harness(data),html=h.finance.empresa(),cards=kpis(html);
   assert.equal(cards.find(c=>c.label==='Por cobrar').val,'GTQ 5182.25 · USD 18.28');
   assert.match(html,/USD 30\.00/);assert.doesNotMatch(html,/GTQ 5200\.53|GTQ 30\.00/);assert.equal(h.writes,0);
@@ -152,13 +155,15 @@ test('native AI sections and existing provider prompt never combine USD into GTQ
   assert.match(prompt,/No sumes ni conviertas monedas ni equipares compromisos a salida de caja/);
   assert.doesNotMatch(prompt,/4156\.54/);assert.deepEqual(data,before);assert.equal(h.writes,0);
 });
-test('legacy invoice creation is guarded before any form or write when sources mix currencies or are foreign/unknown',()=>{
-  for(const mode of ['mixed','USD','unknown']){const data=fixture();
-    if(mode==='USD')data.comisiones=data.comisiones.filter(c=>c.moneda==='USD');
-    if(mode==='unknown')data.comisiones=[{...data.comisiones[0],moneda:''}];
-    const h=harness(data);h.Orbit.modules.finanzas.facturaAseg('qa-ins');
-    assert.equal(h.nodes.has('fin-fac'),false);assert.match(h.toasts[0],/fuentes separadas por moneda/);assert.equal(h.writes,0);
-  }
+// Mixed or foreign sources are rejected by the server owner: see
+// gravicentra-i6-6-commission-invoices.test.cjs (COMMISSION_MISMATCH, CURRENCY_INVALID).
+test('invoice creation stays closed for foreign insurers and until the server list is read, without any generic write',()=>{
+  const failed=fixture();failed.facturasError='Lectura no confirmada';
+  const h=harness(failed);h.finance.empresa();h.Orbit.modules.finanzas.facturaAseg('qa-ins');
+  assert.equal(h.nodes.has('fac-nueva'),false);assert.match(h.toasts[0],/Lectura no confirmada/);assert.equal(h.writes,0);
+  const foreign=fixture();foreign.aseguradoras[0].pais='CO';
+  const c=harness(foreign);c.finance.empresa();c.Orbit.modules.finanzas.facturaAseg('qa-ins');
+  assert.equal(c.nodes.has('fac-nueva'),false);assert.match(c.toasts[0],/solo a aseguradoras de Guatemala/);assert.equal(c.writes,0);
 });
 test('advisor CxP table and printable liquidation retain exact currencies/cents without changing payment state',()=>{
   const h=harness(),html=h.finance.asesores();assert.match(html,/GTQ 4114\.87/);assert.match(html,/USD 14\.62/);assert.match(html,/GTQ 27\.05/);

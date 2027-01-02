@@ -17,6 +17,8 @@ import unittest
 spec = importlib.util.spec_from_file_location('gi_premium', Path(__file__).resolve().parent / 'gravicentra-cd01-premium-publish-prepare-20270102.py')
 p = importlib.util.module_from_spec(spec); spec.loader.exec_module(p)
 c, s, b, f, need, Hold = p.c, p.s, p.b, p.f, p.need, p.Hold
+spec = importlib.util.spec_from_file_location('gi_server', Path(__file__).resolve().parent / 'gravicentra-i66-server-update-20270103.py')
+server = importlib.util.module_from_spec(spec); spec.loader.exec_module(server)
 SCOPE = 'WINDOWS_AND_ACCUMULATED_SCREENS'
 FIELDS = p.FIELDS + ['release', 'liveVersion', 'baselineObject']
 _objects, NUMBER = p._objects, [0]
@@ -33,6 +35,19 @@ def use(facts):
     NUMBER[0] = facts['release']; c.LIVE, c.BASELINE = facts['liveVersion'], facts['baselineObject']
     p.SCOPE, p.objects = SCOPE, objects
     p.use({k: facts[k] for k in p.FIELDS}); b.ROOT = Path.home() / f".gi-cd01-release-{facts['release']}"
+
+
+def functions_ready(read=None):
+    # From release 9 on, the screens need the functions updated with them: each
+    # one must be active, take all the traffic and serve its exact new files.
+    if NUMBER[0] < 9: return {}
+    read = read or (lambda t: (lambda x: (x, server.traffic(t), server.files(server.source(x['buildConfig']['source']['storageSource']))))(server.function(t))); out = {}
+    for k, t in server.TARGETS.items():
+        x, share, served = read(t); rev = x['serviceConfig']['revision']
+        need(x['state'] == 'ACTIVE' and share == {rev: 100}, 'FUNCION_NO_ACTIVA_' + k)
+        for n, _, after in t['files']: need(served.get(n) == after, 'FUNCION_SIN_ACTUALIZAR_' + k + '_' + n)
+        out[t['name']] = rev
+    return out
 
 
 SAMPLE = {**p.SAMPLE, 'release': 8, 'liveVersion': '3ce628a578a47a72',
@@ -53,6 +68,12 @@ class Tests(unittest.TestCase):
         rows = b.bindings(); names = ' '.join(r['condition']['expression'] for r in rows['bucket'][-3:])
         self.assertEqual(names.count('resource.name =='), 14); self.assertIn(SAMPLE['baselineObject'], names); self.assertIn('gi-i66-rc-e8-', names); self.assertNotIn('gi-i66-rc-e7-', names)
         for r in sum(rows.values(), []): self.assertIn(b.END, r['condition']['expression']); self.assertLess(len(r['condition']['expression']), 2900)
+    def test_functions(self):
+        self.assertEqual(functions_ready(lambda t: self.fail('read')), {}); use({**SAMPLE, 'release': 9})
+        ok = lambda t: ({'state': 'ACTIVE', 'serviceConfig': {'revision': 'r1'}}, {'r1': 100}, {n: a for n, _, a in t['files']})
+        self.assertEqual(len(functions_ready(ok)), 4)
+        self.assertRaises(Hold, functions_ready, lambda t: (*ok(t)[:2], {}))
+        self.assertRaises(Hold, functions_ready, lambda t: (ok(t)[0], {'r0': 100}, ok(t)[2]))
     def test_facts(self):
         for bad in ({'release': 7}, {'release': '8'}, {'liveVersion': SAMPLE['previewVersion']}, {'liveVersion': '2553fe2b86c16b34'}, {'baselineObject': 'x'}): self.assertRaises(Hold, use, {**SAMPLE, **bad})
 
@@ -67,7 +88,7 @@ if __name__ == '__main__':
         use(json.loads(Path(args.hechos).read_text('utf-8'))); b.select_account(args.account); f.select_account(args.account)
         if args.comprobar: s.check()
         elif args.preparar: s.check(); b.prepare(c.AUTH)
-        elif args.admitir: s.admit(args.admitir)
+        elif args.admitir: server.select_account(args.account); print(json.dumps({'functions': functions_ready()}, indent=1)); s.admit(args.admitir)
         else: b.retire()
     except Exception as e:
         print('HOLD:', str(e)); sys.exit(1)

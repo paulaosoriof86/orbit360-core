@@ -680,7 +680,7 @@ Orbit.modules.cobros = (function () {
     return {status,message:messages[status]};
   }
 
-  function cobroReceiptBreakdown(c, policy) {
+  function cobroReceiptBreakdown(c, policy, client, authorizedReceipt) {
     const clean=value=>String(value==null?'':value).trim();
     const numeric=(row,keys)=>{
       for(const key of keys){
@@ -693,10 +693,18 @@ Orbit.modules.cobros = (function () {
     const refs=[...new Set([c.reciboId,c.receiptId].map(clean).filter(Boolean))];
     let receipt=null;
     if(refs.length===1&&clean(c.polizaId)&&clean(c.clienteId)&&policy&&clean(policy.id)===clean(c.polizaId)&&clean(policy.clienteId)===clean(c.clienteId)){
-      const linked=S().get('recibosEsperados',refs[0]),currency=clean(c.moneda).toUpperCase();
+      const linked=authorizedReceipt,currency=clean(c.moneda).toUpperCase();
       const sameCurrency=row=>!clean(row&&row.moneda)||clean(row.moneda).toUpperCase()===currency;
       const paid=numeric(c,['monto']),total=numeric(linked,['primaTotal','montoTotal','monto']);
-      if(linked&&clean(linked.id)===refs[0]&&clean(linked.polizaId)===clean(c.polizaId)&&
+      // Only supplement from a linked receipt if the available metadata agrees.
+      // The existing scoped store remains responsible for authorizing each read.
+      const parties=[c,policy,client,linked].filter(Boolean);
+      const agree=(rows,keys,normalize=clean)=>new Set(rows.flatMap(row=>
+        keys.map(k=>normalize(row[k])).filter(Boolean))).size<=1;
+      const compatible=agree(parties,['tenantId']) &&
+        agree(parties,['pais','country'],v=>clean(v).toUpperCase()) &&
+        agree([c,policy,linked].filter(Boolean),['aseguradoraId','insurerId']);
+      if(compatible&&linked&&clean(linked.id)===refs[0]&&clean(linked.polizaId)===clean(c.polizaId)&&
           clean(linked.clienteId||policy.clienteId)===clean(c.clienteId)&&currency&&sameCurrency(linked)&&sameCurrency(policy)&&
           paid!=null&&total!=null&&Math.round(paid*100)===Math.round(total*100))receipt=linked;
     }
@@ -706,10 +714,21 @@ Orbit.modules.cobros = (function () {
   }
 
   /* ---- Detalle del recibo (drawer) — abre el detalle del cobro, no la póliza ---- */
-  function detalle(cobroId) {
-    const c = S().get('cobros', cobroId); if (!c) return;
-    const cli = S().get('clientes', c.clienteId), p = S().get('polizas', c.polizaId), asg = p ? q.aseguradora(p.aseguradoraId) : null, ase = q.asesor(c.asesorId);
-    const cur = c.moneda, breakdown = cobroReceiptBreakdown(c,p);
+  let detailRequest=0;
+  async function detalle(cobroId) {
+    const seq=++detailRequest, store=S(), hash=location.hash;
+    const previous=document.getElementById('cob-det'); if(previous)previous.remove();
+    const result=store&&typeof store.confirmedCobroDetail==='function'
+      ? await store.confirmedCobroDetail(cobroId) : null;
+    if(seq!==detailRequest||location.hash!==hash)return;
+    const member=Orbit.auth&&Orbit.auth.productUser;
+    if(!result||!member||member.uid!==result.uid||member.tenantId!==result.tenant||
+       Orbit.session.rol()!==result.role||String(Orbit.pais||'').trim().toUpperCase()!==result.country){
+      U.toast('El detalle requiere una sesión y datos confirmados.');return;
+    }
+    const {c,client:cli,policy:p,receipt}=result;
+    const asg=q.aseguradora(p.aseguradoraId),ase=q.asesor(c.asesorId);
+    const cur=c.moneda, breakdown=cobroReceiptBreakdown(c,p,cli,receipt);
     const m2 = n => n==null ? '<span class="muted">No informado</span>' : U.esc(exactRowMoney(n,cur));
     const TT = k => (Orbit.termino ? Orbit.termino(k, cli && cli.pais) : k);
     const aplicable = c.estado === 'Pendiente' || c.estado === 'Vencido';

@@ -5,7 +5,7 @@ const orbit = { documentSourceContractP04: { sanitize(v) { return JSON.parse(JSO
 const context = { window: { Orbit: orbit }, Orbit: orbit, console, Date, Math, Set, Array, String, Object, JSON, Promise };
 context.window.window = context.window;
 vm.createContext(context);
-for (const file of ['orbit360-platform/core/document-source-wire-p05.js', 'orbit360-platform/core/extraction-proposal-p05.js']) {
+for (const file of ['orbit360-platform/core/document-source-contract-p04.js', 'orbit360-platform/core/document-source-wire-p05.js', 'orbit360-platform/core/extraction-proposal-p05.js']) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 const wire = orbit.documentSourceWireP05;
@@ -13,7 +13,7 @@ const extraction = orbit.documentExtractionProposalP05;
 function assert(condition, message) { if (!condition) throw new Error(message); }
 
 const inspection = {
-  ok: true,
+  ok: true, actor: { id: 'fixture-admin', roles: ['admin'], activeRole: 'admin' },
   envelope: {
     id: 'doc-v2', tenantId: 'tenant-demo', aseguradoraId: 'asg-demo', pais: 'GT', moneda: 'GTQ',
     file: { name: 'Cotizador Motos.xlsx', fileRef: 'drive:motos-v2', hash: 'hash-motos-v2' }, version: { label: '2026.08' }
@@ -32,7 +32,7 @@ const record = wire.documentRecord(inspection);
 assert(record.producto === 'Motocicletas' && record.tipoVehiculo === 'Motocicleta', 'Registro documental debe conservar dimensiones');
 assert(record.dimensiones.usoVehiculo === 'Particular', 'Debe conservar dimensiones anidadas');
 const version = wire.versionAction(inspection, [{
-  id: 'doc-v1', aseguradoraId: 'asg-demo', pais: 'GT', moneda: 'GTQ', ramo: 'Automóviles', producto: 'Motocicletas',
+  id: 'doc-v1', tenantId: 'tenant-demo', aseguradoraId: 'asg-demo', pais: 'GT', moneda: 'GTQ', ramo: 'Automóviles', producto: 'Motocicletas',
   tipoVehiculo: 'Motocicleta', usoVehiculo: 'Particular', tipoFuente: 'cotizador_excel_salida', version: '2026.08', sourceHash: 'hash-old'
 }]);
 assert(version.action === 'new_version_proposed', 'Misma combinación con hash distinto debe proponer nueva versión');

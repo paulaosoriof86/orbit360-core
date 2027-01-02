@@ -246,6 +246,9 @@ Orbit.issuance = (function () {
     if (!hydration.ok) return hydration;
     const current = S().get('gestiones', id);
     if (!current || current.workflowType !== 'issuance_request') return { ok: false, errors: ['solicitud_emision_no_encontrada'] };
+    const terminalWithoutPolicy=['CANCELADA','RECHAZADA'].includes(nextStage);
+    const terminalReason=clean(patch.resultado||options.motivo);
+    if(terminalWithoutPolicy&&!terminalReason)return{ok:false,errors:['motivo_cierre_solicitud_requerido']};
     const from = current.emissionStage || 'PROPUESTA_ACEPTADA';
     if (!(TRANSITIONS[from] || []).includes(nextStage)) return { ok: false, errors: ['transicion_emision_no_permitida'], from, nextStage };
     if (nextStage === 'PENDIENTE_INSPECCION' && !current.requiereInspeccion) return { ok: false, errors: ['inspeccion_no_requerida'] };
@@ -255,6 +258,7 @@ Orbit.issuance = (function () {
       emissionStage: nextStage, estado: opsState(nextStage), bitacora, actualizado: today(),
       proximaAccion: patch.proximaAccion || (nextStage === 'PENDIENTE_DOCUMENTOS' ? 'Completar documentos' : nextStage === 'PENDIENTE_INSPECCION' ? 'Completar inspección' : nextStage === 'PENDIENTE_EMISION' ? 'Recibir número real y póliza emitida' : nextStage === 'EMITIDA' ? 'Cerrada' : 'Cerrar gestión')
     });
+    if(terminalWithoutPolicy){next.resultado=terminalReason;next.resolutionRequest={kind:'issuance_terminal',policyId:'',operationManagementId:id};}
     if (!S().updateDurable) return { ok: false, errors: ['escritura_durable_emision_no_disponible'] };
     await S().updateDurable('gestiones', id, next);
     const after = S().get('gestiones', id);

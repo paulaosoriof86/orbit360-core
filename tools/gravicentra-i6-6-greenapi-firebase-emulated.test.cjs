@@ -31,13 +31,16 @@ function fakeFirestore() {
     async get(){return snapshot(fullPath);},
     async set(obj,opts){put(fullPath,obj,opts);}
   });
-  const collection=(fullPath)=>({ doc(id){return ref(fullPath+'/'+id);} });
-  const snapshot=(fullPath)=>({ exists: docs.has(fullPath), id:fullPath.split('/').pop(),
+  const collection=(fullPath)=>({ where:(key,op,value)=>({limit:()=>({fullPath,key,op,value})}), doc(id){return ref(fullPath+'/'+id);} });
+  const snapshot=(fullPath)=>({ exists: docs.has(fullPath), updateTime:{isEqual:t=>t.version===1}, id:fullPath.split('/').pop(),
     data(){return docs.has(fullPath)?structuredClone(docs.get(fullPath)):undefined;} });
   const put=(p,v,opts={})=>docs.set(p,opts.merge?{...(docs.get(p)||{}),...v}:v);
   const db={collection,async runTransaction(f){
     const tx={
-      async get(r){return snapshot(r.path);},
+      async get(r){
+        if(r.fullPath)return {empty:![...docs].some(([p,v])=>p.startsWith(r.fullPath+'/')&&v[r.key]===r.value)};
+        return snapshot(r.path);
+      },
       create(r,v){if(docs.has(r.path))throw Error('ALREADY_EXISTS');put(r.path,v);},
       update(r,v){if(!docs.has(r.path))throw Error('NOT_FOUND');put(r.path,v,{merge:true});},
       set(r,v,o){put(r.path,v,o);},
@@ -48,7 +51,7 @@ function fakeFirestore() {
   return {db,docs,put};
 }
 
-function load({pais='GT', enabled=true}={}) {
+function load({pais='GT', enabled=true,onReadback}={}) {
   const store=fakeFirestore(), calls={ secrets:0, status:0, send:0 },
     base=`tenants/${TENANT}`;
   const outbox={tenantId:TENANT,eventId:EVENT_ID,operation:'report_advisor_payment',
@@ -70,7 +73,7 @@ function load({pais='GT', enabled=true}={}) {
       async accessSecretVersion(){calls.secrets++;return[{payload:{data:Buffer.from(JSON.stringify(secret))}}];}
     }},
     './greenapi-direct-transport':{createGreenApiTransport:()=>({
-      async statusReadback(){calls.status++;return{state:'authorized',instanceId:INSTANCE,wid:WID,checkedAt:new Date().toISOString()};},
+      async statusReadback(){calls.status++;if(onReadback)onReadback(store,outbox);return{state:'authorized',instanceId:INSTANCE,wid:WID,checkedAt:new Date().toISOString()};},
       async sendGroupMessage(){calls.send++;return{acceptedByProvider:true,idMessage:'qa_provider_id_12345678'};}
     })},
     './greenapi-outbox-core':require('../functions/greenapi-outbox-core')
@@ -81,8 +84,8 @@ function load({pais='GT', enabled=true}={}) {
     require:n=>stubs[n]||require(n),Buffer,Date,Set,Object,String,Array,RegExp,JSON,Error};
   sandbox.exports=sandbox.module.exports;
   vm.runInNewContext(source,sandbox,{filename:'greenapi-firebase-bridge.js',timeout:1000});
-  const trigger=(id=EVENT_ID,row=outbox)=>sandbox.module.exports.orbit360GreenApiOutboxUpdated({params:{tenantId:TENANT,eventId:id},
-    data:{before:{data:()=>({...row,status:'pending_provider'})},after:{data:()=>row}}});
+  const trigger=(id=EVENT_ID,row=outbox,version=1)=>sandbox.module.exports.orbit360GreenApiOutboxUpdated({params:{tenantId:TENANT,eventId:id},
+    data:{before:{data:()=>({...row,status:'pending_provider'})},after:{updateTime:{version},data:()=>row}}});
   const requestWebhook=async(body)=>{
     let statusCode=0,payload='';
     const req={method:'POST',body,get:()=>`Bearer ${authToken}`};
@@ -158,4 +161,27 @@ test('unmatched status is quarantined, not falsely marked delivered',async()=>{
   assert.equal(reply.statusCode,202);
   assert.equal([...s.store.docs.keys()].filter(p=>p.includes('/greenapiUnmatchedReceipts/')).length,1);
   assert.equal([...s.store.docs.keys()].filter(p=>p.includes('/greenapiExternalDeliveries/')).length,0);
+});
+
+test('old trigger cannot borrow a newer authorization',async()=>{
+  const s=load();
+  assert.equal((await s.trigger(EVENT_ID,s.outbox,0)).code,'OUTBOX_VERSION_OR_AUTHORIZATION_CHANGED');
+  assert.equal(s.calls.send,0);
+});
+test('revocation between provider readback and atomic claim stops dispatch',async()=>{
+  const s=load({onReadback:(db,row)=>db.put('tenants/'+TENANT+'/notificationOutbox/'+EVENT_ID,{...row,externalDeliveryAuthorized:false})});
+  assert.equal((await s.trigger()).code,'OUTBOX_VERSION_OR_AUTHORIZATION_CHANGED');
+  assert.equal(s.calls.send,0);
+});
+for(const status of ['send_uncertain','queued_provider','delivered','sending_lease'])test('rotation cannot replay '+status,async()=>{
+  const s=load();
+  s.store.put('tenants/'+TENANT+'/greenapiExternalDeliveries/previous',{status,eventId:EVENT_ID});
+  assert.equal((await s.trigger()).code,'PRIOR_EVENT_REQUIRES_RECONCILIATION');
+  assert.equal(s.calls.send,0);
+});
+test('backlog older than authorized cutoff never creates a claim',async()=>{
+  const s=load();
+  s.store.put('tenants/'+TENANT+'/reconciliationEvents/'+EVENT_ID,{createdAt:'2020-01-01T00:00:00.000Z'},{merge:true});
+  assert.equal((await s.trigger()).code,'BACKLOG_OR_CUTOFF_UNVERIFIED');
+  assert.equal(s.calls.send,0);
 });

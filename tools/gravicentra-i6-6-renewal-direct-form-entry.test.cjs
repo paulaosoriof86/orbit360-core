@@ -48,7 +48,7 @@ function setup({role='Operativo',country='GT',policy={},existing=false,entitled=
       querySelectorAll(selector){const child=this.querySelector(selector);return child?[child]:[];}
     };return node;
   }
-  const document={createElement:element,getElementById:id=>nodes.get(id)||null,body:element('body'),addEventListener(){}};
+  const document={createElement:element,getElementById:id=>nodes.get(id)||null,body:element('body'),head:element('head'),addEventListener(){}};
   const store={all:c=>db[c]||[],get:(c,id)=>(db[c]||[]).find(r=>r.id===id)||null,
     where:(c,p)=>(db[c]||[]).filter(p),
     insert(c,row){db[c]??=[];db[c].push(clone(row));writes.push({action:'insert',collection:c,id:row.id});return row;},
@@ -73,7 +73,7 @@ function setup({role='Operativo',country='GT',policy={},existing=false,entitled=
     'modules/renewals-v1200-operational-bridge.js','modules/renewals-v1200-permission-guard.js',
     'modules/issuance-endosos-v1201-bridge.js','modules/renewals-v1201-issued-filter.js'])vm.runInContext(source(file),ctx,{filename:file});
   Orbit.modules.cliente360.verPoliza=id=>openedPolicies.push(id);
-  return {Orbit,ctx,db,nodes,toasts,managementForms,writes,policyCalls,openedPolicies,
+  return {Orbit,ctx,db,nodes,toasts,managementForms,writes,policyCalls,openedPolicies,load:file=>vm.runInContext(source(file),ctx,{filename:file}),
     setRole:r=>activeRole=r,setEntitled:v=>canEdit=v,setScope:v=>canView=v,
     setPending:p=>pending=p,failManagement:v=>failManagement=v,omitReadback:v=>omitReadback=v};
 }
@@ -81,6 +81,24 @@ function enter(h,entry){return entry==='Cliente360'?h.Orbit.modules.cliente360.r
 function openFirm(h,entry){enter(h,entry);const choice=h.nodes.get('renewal-decision-v1200');assert.ok(choice,'both entries must offer the authorized choice before an Ops detour');choice.querySelector('[data-direct]').onclick();
   const form=h.nodes.get('ops-direct-renewal-v1201');assert.ok(form,'firm choice must immediately open the existing policy form');assert.equal(h.nodes.has('renewal-direct-approval-v1201'),false,'no intermediate approval dialog');return form;}
 function complete(form){form.querySelector('#rend-approval-confirm').checked=true;form.querySelector('#rend-approval-note').value='Autorización sintética local';form.querySelector('#rend-doc').value='drive:synthetic-issued-reference';}
+
+test('Policy detail Renovar reaches the approved two-way choice instead of forcing a proposals request',()=>{
+  const h=setup({policy:{renovable:true,vigenciaFin:'2026-12-15'}});h.load('modules/policy-receipts-v1199-detail-guard.js');
+  h.Orbit.policyVehicleReadModelV1199c.startRenewal('fixture-policy');
+  const choice=h.nodes.get('renewal-decision-v1200');assert.ok(choice,'policy detail must reach request versus firm choice');
+  assert.ok(choice.querySelector('[data-management]'));assert.ok(choice.querySelector('[data-direct]'));
+  assert.equal(h.managementForms.length,0);assert.equal(h.writes.length,0);assert.equal(h.ctx.location.hash,'#/renovaciones');
+  choice.querySelector('[data-direct]').onclick();assert.ok(h.nodes.get('ops-direct-renewal-v1201'));
+  assert.equal(h.managementForms.length,0);assert.equal(h.writes.length,0);
+});
+
+test('Policy detail request choice preserves the existing Ops request owner without creating an issued policy',()=>{
+  const h=setup({policy:{renovable:true,vigenciaFin:'2026-12-15'}});h.load('modules/policy-receipts-v1199-detail-guard.js');
+  h.Orbit.policyVehicleReadModelV1199c.startRenewal('fixture-policy');
+  h.nodes.get('renewal-decision-v1200').querySelector('[data-management]').onclick();
+  assert.equal(h.managementForms.length,1);assert.equal(h.managementForms[0].polizaId,'fixture-policy');
+  assert.equal(h.policyCalls.length,0);assert.equal(h.writes.length,0);assert.equal(h.nodes.has('ops-direct-renewal-v1201'),false);
+});
 
 for(const entry of ['Renovaciones','Cliente360'])for(const role of ['Operativo','Dirección','Admin','AdminTenant','SuperAdmin']){
   test(entry+' / '+role+': expired UNKNOWN opens same inherited editable draft without Ops or writes',()=>{

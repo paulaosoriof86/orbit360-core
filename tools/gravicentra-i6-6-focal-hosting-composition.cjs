@@ -123,11 +123,13 @@ function deployedBackendPins(repo, head, control) {
 // their exact prepared source, and the LIVE admission of the publication window
 // (--admitir) requires both functions to be serving it. The order is the one
 // Direction set: role tests first, then the functions, then the screens.
-const functionUpdates = 'artifacts/orbit360-recovery/release-control/I6_6_CORRECTIONS_FUNCTIONS_UPDATE_20270101.json';
+// A later update of the same owner replaces the pin of an earlier one.
+const functionUpdates = ['I6_6_CORRECTIONS_FUNCTIONS_UPDATE_20270101','I6_6_ACCUMULATED_FUNCTIONS_UPDATE_20270103']
+  .map(name=>'artifacts/orbit360-recovery/release-control/'+name+'.json');
 function updatedBackendPins(repo, head, update) {
   if (!update) {
-    if (!git(repo,['ls-tree','--name-only',head,'--',functionUpdates]).toString().trim()) return {};
-    update = jsonAt(repo,head,functionUpdates);
+    const present = functionUpdates.filter(file=>git(repo,['ls-tree','--name-only',head,'--',file]).toString().trim());
+    return Object.assign({},...present.map(file=>updatedBackendPins(repo,head,jsonAt(repo,head,file))));
   }
   assert.deepEqual([update.schema,update.project,update.order],
     ['GI_I66_FUNCTION_OWNER_UPDATE_V1',C.projectId,'PREVIEW_ROLE_QA_THEN_FUNCTIONS_THEN_LIVE_SCREENS']);

@@ -1,0 +1,49 @@
+{
+  "id": "GI_GREENAPI_OUTBOX_CLAIM_20261229",
+  "base": "2e9e19e2485c2b497d618eee697203801b914b6a",
+  "tree": "fa85ae58f5ae0337891752f82c15800c9ee2f799",
+  "source": "cc9239b797deb4328440a3d5878808c027d4bc17",
+  "evidence": {
+    "parent": "beed09595d828fccd4f7ffc3fa3a894438de9803",
+    "path": "artifacts/orbit360-recovery/release-control/GI_EVIDENCE_DELTA_20261229_03.json",
+    "gitBlobSha": "e18b7feb2c74999d38712cfb50ce344140bcc427",
+    "ledgerBlob": "ba27b3c127a173a51740b35c52c523e16f21a77e",
+    "dispositionsChanged": false
+  },
+  "priorManifest": "1d410e5f08eba8a9dfc1275b9fe3755de081909b",
+  "paths": [
+    {
+      "path": "functions/greenapi-firebase-bridge.js",
+      "gitBlobSha": "b3b2c73ea80a9a181fd6aee8d80625c1fefc6ef3",
+      "replaces": {
+        "path": "functions/greenapi-firebase-bridge.js",
+        "priorGitBlobSha": "5ef0205765b77a5d16772dc17acf3f11c3cc6f28",
+        "priorChangeId": "I6_6_GREENAPI_DIRECT_WHATSAPP_GROUP_QA_DISABLED_P0"
+      }
+    }
+  ],
+  "tests": [
+    {
+      "path": "tools/gravicentra-i6-6-greenapi-firebase-emulated.test.cjs",
+      "gitBlobSha": "9fed4122ff79088e438ddaf0426e5d59f374445d",
+      "replaces": {
+        "path": "tools/gravicentra-i6-6-greenapi-firebase-emulated.test.cjs",
+        "priorGitBlobSha": "36006758d4de0265c11d863bf7ae030d8a613ad8",
+        "priorChangeId": "I6_6_GREENAPI_DIRECT_WHATSAPP_GROUP_QA_DISABLED_P0"
+      }
+    }
+  ],
+  "verification": {
+    "scope": "local synthetic only, scaffold VM, env empty, handler invoked concurrently with body access traps",
+    "returnedNull": 173,
+    "eventBodiesRead": 0,
+    "firestoreOrSecretCalls": 0,
+    "nativeCertification": false
+  },
+  "constraints": [
+    "Successful return with transport off may acknowledge push traffic. Require independent isolation before IAM.",
+    "No replay, external messaging, backlog release, deployment, grant, data mutation or QA authority transfer.",
+    "Renewals QA remains separate on effebcb02884db72b9074a133b80a512d1c34a6e"
+  ],
+  "rollbackSource": "2e9e19e2485c2b497d618eee697203801b914b6a"
+}

@@ -50,6 +50,7 @@ const context = {
 };
 context.window.window = context.window;
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('orbit360-platform/core/document-source-contract-p04.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('orbit360-platform/core/document-source-wire-p05.js', 'utf8'), context);
 const api = orbit.documentSourceWireP05;
 function assert(condition, message) { if (!condition) throw new Error(message); }
@@ -77,7 +78,7 @@ assert(providerRequest.executeMacros === false && providerRequest.includeCellVal
 assert(inspection.audit.length === 2 && auditRows.length === 2, 'Debe registrar solicitud y resultado');
 assert(inspection.audit.every(row => row.containsBytes === false && row.containsSecrets === false), 'Auditoría sin payload/secretos');
 
-const insurer = { id: 'asg-demo', docs: [{ id: 'src-old', tipoFuente: 'tarifario_excel', version: '2025', pais: 'GT', ramo: 'Automóviles', producto: 'Autos' }] };
+const insurer = { id: 'asg-demo', tenantId: 'tenant-demo', pais: 'GT', docs: [{ id: 'src-old', tipoFuente: 'tarifario_excel', version: '2025', pais: 'GT', ramo: 'Automóviles', producto: 'Autos' }] };
 const persist = api.buildPersistenceDryRun({ inspection, aseguradoraActual: insurer, documentosActuales: [] });
 assert(persist.ok && persist.operations.length === 2, 'Debe proponer documento + patch aseguradora');
 assert(persist.operations[0].collection === 'documentos' && persist.operations[1].collection === 'aseguradoras', 'Colecciones correctas');
@@ -97,7 +98,7 @@ assert(confirmed.writeAllowed === false && confirmed.applyFunctionProvided === f
 const sameHash = api.buildPersistenceDryRun({
   inspection,
   aseguradoraActual: insurer,
-  documentosActuales: [{ id: 'doc-old', aseguradoraId: 'asg-demo', sourceHash: 'hash-1' }]
+  documentosActuales: [{ id: 'doc-old', tenantId: 'tenant-demo', pais: 'GT', aseguradoraId: 'asg-demo', sourceHash: 'hash-1' }]
 });
 assert(sameHash.code === 'OMIT_SAME_HASH' && sameHash.operations.length === 0, 'Mismo hash debe omitirse');
 

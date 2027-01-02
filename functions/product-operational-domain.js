@@ -9,6 +9,8 @@ const { resolveProductActiveRole } = require('./product-active-role-contract');
 const { validarCambioParticipacion } = require('./goal-participation-contract');
 const { projectInsurerActivity } = require('./b4-003-scoped-bootstrap-reader');
 const advisorPayables = require('./advisor-commission-payable-contract');
+const commissionInvoices = require('./commission-invoice-contract');
+const createCommissionInvoiceCommand = require('./commission-invoice-command');
 const advisorAssignment = require('./advisor-assignment-correction-contract');
 
 const REGION = process.env.ORBIT360_FUNCTIONS_REGION || 'us-central1';
@@ -32,6 +34,7 @@ const COLLECTION_MODULE = Object.freeze({
   cobros: 'cobros',
   reclamos: 'siniestros',
   finmovs: 'conciliaciones',
+  facturas: 'conciliaciones',
   tareas: 'ops',
   cancelaciones: 'cancelaciones',
   comisiones: 'comisiones',
@@ -217,7 +220,7 @@ function legacyWriteAllowed(member,role,moduleKey,collection){
 function canWrite(member,accessConfig,role,moduleKey,collection){
   // Financial movements are never implicitly editable by the operational
   // roster, even when that role can edit unrelated Ops records.
-  if(collection==='finmovs'&&(!TEAM_ROLES.has(norm(role))&&!FINANCE_ROLES.has(norm(role))))return false;
+  if(['finmovs','facturas'].includes(collection)&&(!TEAM_ROLES.has(norm(role))&&!FINANCE_ROLES.has(norm(role))))return false;
   if(!moduleVisibleForWrite(member,accessConfig,role,moduleKey))return false;
   const permissions=permissionsOf(member),extraKeys=[`${moduleKey}_manage`,`${moduleKey}_edit`,`${moduleKey}_editar`,`${moduleKey}_create`,`${moduleKey}_crear`].map(norm); if(permissions.some(p=>extraKeys.includes(p)))return true;
   const configured=matrixPermission(accessConfig,role,moduleKey,'editar'); return configured==null?legacyWriteAllowed(member,role,moduleKey,collection):configured;
@@ -261,7 +264,7 @@ function withinScope(actor,collection,moduleKey,row){
   if(!(collection==='asesores'?advisorCountriesAllowed(actor.member,row):countryAllowed(actor.member,row)))return false;
   if(collection==='tareas'&&!rowAdvisorId(collection,row))return false;
   const scope=effectiveScope(actor.member,actor.accessConfig,actor.activeRole,moduleKey); if(scope==='none')return false; if(scope==='all')return true;
-  if(collection==='finmovs')return false; // Reader requires finance + country + all-scope.
+  if(['finmovs','facturas'].includes(collection))return false; // Reader requires finance + country + all-scope.
   const target=rowAdvisorId(collection,row); if(!target)return false; if(scope==='own')return target===text(actor.member.advisorId,180); if(scope==='team')return actor.teamAdvisorIds.has(target); return false;
 }
 async function authorizeRead(request, tenantId, collection) {
@@ -487,6 +490,8 @@ function normalizeMutation(raw, allowMetaFixtureRemove = false) {
   const id = cleanId(mutation.id || mutation.payload && mutation.payload.id, 'documentId');
   const payload = mutation.payload && typeof mutation.payload === 'object' ? stable(mutation.payload) : null;
   if (action !== 'remove' && !payload) throw new HttpsError('invalid-argument', 'Payload requerido.');
+  if(collection==='facturas'||(collection==='finmovs'&&payload?.schemaVersion===commissionInvoices.SCHEMA))
+    throw new HttpsError('failed-precondition','Las facturas de comisión requieren su comando propio, no una escritura genérica.');
   if(['comisiones','finmovs'].includes(collection)&&payload?.schemaVersion===advisorPayables.SCHEMA)
     throw new HttpsError('failed-precondition','La liquidación de asesor requiere su comando semántico, no una escritura genérica.');
   if(collection==='comisiones'&&(['liquidada','liquidado','pagada','pagado'].includes(norm(payload?.estado))||payload?.pagada===true))
@@ -683,6 +688,9 @@ async function execute(request, metaPreviewContext = null) {
   const input = request.data || {};
   if (input.advisorAssignmentCorrection) return executeAdvisorAssignmentCorrection(request, false);
   if (input.advisorPayable) return executeAdvisorPayable(request, false);
+  if (input.commissionInvoice) return executeCommissionInvoice(request, false);
+  // The marketing calendar has its own permissions and collections; it only shares this entry point.
+  if (input.marketingCalendar) return require('./marketing-calendar-domain').ejecutar({ auth: request.auth, data: input.marketingCalendar });
   const tenantId = cleanId(input.tenantId, 'tenantId');
   if(!metaPreviewContext&&(input.metaPreviewQa||[].concat(input.mutations||[]).some(m=>m?.payload?.__metasPreviewQa===true)))
     throw new HttpsError('permission-denied','El modo de prueba de metas está reservado al comando Preview.');
@@ -764,6 +772,8 @@ async function execute(request, metaPreviewContext = null) {
     for (const item of reads) {
       const { mutation, ref, snap, parents, linkedMemberRef, linkedMemberSnap } = item;
       const before = snap.exists ? snap.data() : null;
+      if(mutation.collection==='finmovs'&&before?.schemaVersion===commissionInvoices.SCHEMA)
+        throw new HttpsError('failed-precondition','El cobro de una factura no admite edición genérica.');
       if(['comisiones','finmovs'].includes(mutation.collection)&&before?.schemaVersion===advisorPayables.SCHEMA)
         throw new HttpsError('failed-precondition','La comisión/CxP protegida no admite edición genérica ni cambio manual a pagada.');
       if(mutation.collection==='finmovs'&&(before?.clase==='Comisiones asesores'||mutation.payload?.clase==='Comisiones asesores')&&
@@ -815,6 +825,8 @@ async function execute(request, metaPreviewContext = null) {
         row.createdByUid = metaProof?actor.uid:(row.createdByUid || actor.uid);
       }
       if(mutation.collection==='aseguradoras'){
+        if(!require('./gi-office-marker-boundary.js').preservesOfficeMarkers(before,mutation.payload,mutation.action))
+          throw new HttpsError('failed-precondition','El marcador documental de Oficina solo puede cambiar mediante su escritor autorizado.');
         const entry=insurerActivityEntry(mutation,before,insurerActor,eventId,insurerActivityDate);
         // No slice: existing canonical entries survive stale tabs and every
         // subsequent edit. The bounded directory projection is separate.
@@ -895,6 +907,11 @@ async function execute(request, metaPreviewContext = null) {
   if(metaPreviewContext)response.metaPreviewQa=Object.assign({},committed.metaPreviewQa,{fixtures:metaFixtures});
   return response;
 }
+
+const executeCommissionInvoice = createCommissionInvoiceCommand({ db, HttpsError, authorize, withinScope, canonicalRef, eventRef, now, cleanId,
+  isFinanceActor: role => TEAM_ROLES.has(norm(role)) || FINANCE_ROLES.has(norm(role)),
+  // Guatemala has no daylight saving: the business date is UTC-6.
+  today: () => new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10) });
 
 // Reuses the existing signed operational callable and Firestore authority.
 // Neither a premium collection nor a commission statement is a cash payment
@@ -1233,6 +1250,7 @@ async function executePreview(request) {
   const input=request.data||{},raw=[].concat(input.mutations||[]);
   if(input.advisorAssignmentCorrection)return executeAdvisorAssignmentCorrection(request,true);
   if(input.advisorPayable)return executeAdvisorPayable(request,true);
+  if(input.commissionInvoice)return executeCommissionInvoice(request,true);
   // Empty, read-only probe fails closed against an older deployed writer.
   // Inspection also survives reload without relying on projected row markers.
   if(['probe','inspect'].includes(input.metaPreviewQa?.operation))return inspectMetaPreview(request);

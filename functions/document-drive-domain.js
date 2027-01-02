@@ -441,6 +441,29 @@ async function moveDriveFile(fileId,fromParent,toParent,accessToken){
   return driveFetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+query,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'},accessToken);
 }
 async function finalizeDocument(request,previewOnly){
+  if(Object.prototype.hasOwnProperty.call(request.data||{},'officeSourceReview')){
+    const review=request.data.officeSourceReview;
+    if(!review?.reference?.fileRef||review.confirmation?.confirmed!==true)
+      throw new HttpsError('invalid-argument','Se requiere confirmación documental.');
+    const scoped={auth:request.auth,data:{...request.data,documentRef:review.reference.fileRef}};
+    const authorized=await authorizeDocument(scoped,previewOnly,'write');
+    const {target,fileId,tenantId}=authorized;
+    if(target.entityType!=='aseguradora'||!INSURER_DOSSIER_ROLES.has(norm(target.actor.activeRole)))
+      throw new HttpsError('permission-denied','Expediente no autorizado.');
+    const folder=clean(target.row.driveFolderId,180);
+    const {accessToken}=await tenantDriveToken(tenantId,previewOnly);
+    const meta=await getMeta(fileId,accessToken);
+    if(!folder||meta?.trashed||meta?.id!==fileId||!meta.parents?.includes(folder)||meta.capabilities?.canDownload===false)
+      throw new HttpsError('failed-precondition','Archivo no confirmado.');
+    const bytes=await driveBinary(fileId,accessToken);
+    const sourceHash=crypto.createHash('sha256').update(bytes).digest('hex');
+    const result=await require('./gi-office-bound-review.js').finalizeBound({
+      request,authorized,sourceHash,db,auth:require('firebase-admin/auth').getAuth(app),
+      domain:__productOperationalDomain,folder
+    }).catch(()=>{throw new HttpsError('aborted','Reconciliar el vínculo antes de reintentar.');});
+    if(!result.ok)throw new HttpsError('failed-precondition','La versión o autorización cambió.');
+    return result;
+  }
   const input=request.data||{},tenantId=__productOperationalDomain.cleanId(input.tenantId,'tenantId');
   const target=await authorizeTarget(request,tenantId,input,'write',previewOnly),clientId=target.clientId;
   if(previewOnly===true&&!previewSyntheticTarget(target))throw new HttpsError('permission-denied','Preview documental automatizado solo admite expedientes sintéticos autorizados.');
@@ -523,13 +546,66 @@ async function cleanupPreviewDocument(request){
 }
 
 async function readDocument(request,previewOnly,downloadMode){
-  const authz=await authorizeDocument(request,previewOnly,'read'),auth=await tenantDriveToken(authz.tenantId,previewOnly),accessToken=auth.accessToken;
+  const office=Object.prototype.hasOwnProperty.call(request.data||{},'officeSourceReview');
+  if(office&&(downloadMode||!request.data.officeSourceReview))throw new HttpsError('invalid-argument','Revisión documental inválida.');
+  const boundRequest=office?{auth:request.auth,data:{...request.data,documentRef:request.data.officeSourceReview.reference?.fileRef}}:request;
+  const authz=await authorizeDocument(boundRequest,previewOnly,office?'write':'read');
+  if(office&&authz.target.entityType!=='aseguradora')throw new HttpsError('permission-denied','Revisión limitada al directorio.');
+  const auth=await tenantDriveToken(authz.tenantId,previewOnly),accessToken=auth.accessToken;
   const meta=await getMeta(authz.fileId,accessToken);
   if(!meta||meta.trashed===true)throw new HttpsError('not-found','Documento no disponible en Drive.');
   const parents=Array.isArray(meta.parents)?meta.parents:[],clientFolderId=clean(authz.target.row&&authz.target.row.driveFolderId,180);
   if(clientFolderId&&parents.length&&!parents.includes(clientFolderId))throw new HttpsError('permission-denied','El documento no pertenece a la carpeta del cliente autorizado.');
   if(meta.capabilities&&meta.capabilities.canDownload===false)throw new HttpsError('permission-denied','Drive no permite descargar este documento.');
+  if(office&&(!clientFolderId||!parents.includes(clientFolderId)))throw new HttpsError('permission-denied','Carpeta no confirmada.');
   const bytes=await driveBinary(authz.fileId,accessToken),mime=clean(meta.mimeType,160)||'application/octet-stream';
+  if(office){
+    const result=await require('./gi-office-bound-review.js').check({
+      request,authorized:authz,sourceHash:crypto.createHash('sha256').update(bytes).digest('hex'),db,
+      auth:require('firebase-admin/auth').getAuth(app),domain:__productOperationalDomain,folder:clientFolderId
+    }).catch(()=>null);
+    if(!result||!result.ok)throw new HttpsError('failed-precondition','Revisión no confirmada. Actualiza la ficha y valida el acceso.');
+    // Optional, exact bound extraction in the existing read callable. Native
+    // runtime installation is separately authorized; no fallback bytes, new
+    // callable, document writes, external AI, or direct provider invocation.
+    const review=request.data.officeSourceReview, extraction=review.extraction;
+    const parserVersion='gi-office-p04-p07b-bound-20261225.1';
+    const extension=String(meta.name||'').toLowerCase().match(/\.(pdf|xlsx|xlsm)$/)?.[0]||'';
+    const task=extension==='.pdf'?'pdf_manifest':'excel_manifest';
+    const runtimeReady=process.env.GI_OFFICE_PARSER_RUNTIME_READY===parserVersion;
+    const parserBase={connected:false,status:'backend_required',version:parserVersion,tasks:[],deterministic:true,externalAi:false};
+    if(extraction&&(!runtimeReady||!extension||extraction.task!==task||
+      extraction.reviewFingerprint!==result.fingerprint||extraction.reviewRevision!==result.revision||review.expected?.prepare!==true))
+      throw new HttpsError('failed-precondition','Extracción documental no autorizada o revisión vencida.');
+    let parserStatus=parserBase;
+    if(extension&&runtimeReady&&review.expected?.prepare===true&&result.fingerprint&&result.revision){
+      const reference=review.reference,receiptId=crypto.createHash('sha256').update(JSON.stringify([reference,result.fingerprint,result.revision,authz.target.actor.uid,parserVersion])).digest('hex');
+      const provider=require('./gi-office-native-p09b-provider.js')({
+        runtimeAttest:async()=>({serverVerified:true,authorized:runtimeReady,receiptId,version:parserVersion}),
+        openBoundFile:async binding=>{
+          if(binding.task!==task||binding.reviewFingerprint!==result.fingerprint||binding.reviewRevision!==result.revision||
+            Object.keys(reference).some(k=>binding.reference[k]!==reference[k]))throw Error('BOUND_NATIVE_PROOF_REQUIRED');
+          return {bytes,extension,proof:{serverVerified:true,receiptId,actorUidHash:sha(authz.target.actor.uid),
+            reference,reviewFingerprint:result.fingerprint,reviewRevision:result.revision,writeAllowed:false}};
+        }
+      });
+      parserStatus=await provider.status();
+      if(extraction){
+        if(!parserStatus.connected)throw new HttpsError('failed-precondition','Parser documental pendiente de conexión.');
+        let manifest;
+        try{manifest=await provider.execute(task,{...reference,reviewFingerprint:result.fingerprint,reviewRevision:result.revision,includeSensitiveValues:false,executeEmbeddedContent:false});}
+        catch(_){throw new HttpsError('failed-precondition','No fue posible extraer el documento de forma segura.');}
+        // Revalidate original authenticated owner/record after the parser and
+        // before returning its bounded structural proposal.
+        const fresh=await require('./gi-office-bound-review.js').check({request,authorized:authz,sourceHash:crypto.createHash('sha256').update(bytes).digest('hex'),
+          db,auth:require('firebase-admin/auth').getAuth(app),domain:__productOperationalDomain,folder:clientFolderId}).catch(()=>null);
+        if(!fresh?.ok||fresh.revision!==result.revision||fresh.fingerprint!==result.fingerprint)
+          throw new HttpsError('failed-precondition','La revisión documental cambió durante la extracción.');
+        return {ok:true,code:'BOUND_DOCUMENT_MANIFEST_ONLY',writeAllowed:false,persistent:false,manifest};
+      }
+    }
+    return {ok:true,code:'BOUND_FILE_REVIEW_ONLY',writeAllowed:false,persistent:false,...(result.revision?{revision:result.revision,fingerprint:result.fingerprint,parserStatus}:{})};
+  }
   const previewAvailable=/^(application\/pdf|image\/|text\/)/i.test(mime);
   await audit(authz.tenantId,authz.target.actor,downloadMode?'drive.document_download':'drive.document_read',{clientId:authz.target.clientId,documentRef:authz.fileId,outcome:'ok'},previewOnly);
   return{ok:true,status:'disponible',documentRef:authz.fileId,fileId:authz.fileId,nombre:safeName(meta.name||'Documento'),mimeType:mime,size:bytes.length,base64:bytes.toString('base64'),previewAvailable:downloadMode?false:previewAvailable,downloadAvailable:true,externalUrl:meta.webViewLink||('https://drive.google.com/file/d/'+authz.fileId+'/view'),driveUrl:meta.webViewLink||('https://drive.google.com/file/d/'+authz.fileId+'/view'),backendPersistent:true,previewIsolated:previewOnly===true};

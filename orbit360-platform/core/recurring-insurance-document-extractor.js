@@ -201,5 +201,26 @@
     });
   }
 
-  Orbit.recurringDocumentExtractor = Object.freeze({ VERSION, SCHEMAS, SYNONYMS, headerMapping, rowsFromTable, extract, fileHash, writesStore: false });
+  // Oficina uses only a previously authorized metadata reference. No AI or remote loaders.
+  async function extractScopedTable(file, sourceType, reference) {
+    const deny = () => ({ok:false, code:'SCOPE_VALIDATION_REQUIRED', rows:[], writesStore:false});
+    if (!reference || !['tenantId','pais','aseguradoraId','sourceHash','documentId'].every(k =>
+        typeof reference[k] === 'string' && reference[k].trim() === reference[k] && reference[k])) return deny();
+    const {tenantId,pais,aseguradoraId,sourceHash,documentId} = reference;
+    if (!file || !/\.(csv|tsv|txt)$/i.test(file.name) || !Object.hasOwn(SCHEMAS,sourceType)) return deny();
+    const bytes = await file.arrayBuffer();
+    const digest = await fileHash({arrayBuffer: async () => bytes});
+    if (digest !== sourceHash) return deny();
+    const table = parseDelimited(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    // Never use fuzzy matching for scope or trust manual column remapping.
+    const indexes = keys => table.headers.map((v,i)=>keys.includes(norm(v)) ? i : -1).filter(i=>i>=0);
+    const countries = indexes(['country','pais']), insurers = indexes(['insurerid','aseguradoraid']),
+      tenants = indexes(['tenantid']);
+    if (countries.length !== 1 || insurers.length !== 1 || tenants.length > 1 || !table.rows.length ||
+        table.rows.some(row => clean(row[countries[0]]).toUpperCase() !== pais ||
+          clean(row[insurers[0]]) !== aseguradoraId || (tenants.length && clean(row[tenants[0]]) !== tenantId))) return deny();
+    const parsed = rowsFromTable(table,sourceType,{}, {country:countries[0],insurerId:insurers[0]});
+    return {ok:true,tenantId,pais,aseguradoraId,documentId,sourceHash,rows:parsed.rows,writesStore:false,writeAllowed:false};
+  }
+  Orbit.recurringDocumentExtractor = Object.freeze({ extractScopedTable, VERSION, SCHEMAS, SYNONYMS, headerMapping, rowsFromTable, extract, fileHash, writesStore: false });
 })();

@@ -1,0 +1,236 @@
+{
+  "schema": "GI_I66_SOURCE_RECEIPT_V1",
+  "activeGate": "I6.6",
+  "changeId": "I6_6_ACCUMULATED_RELEASE_20270103",
+  "cause": "Weeks of verified work were kept in separate branches and never reached the interface.",
+  "change": "Accumulated Ops, Leads, Quality, payment detail, renewals, endorsements and plans by insurer; marketing calendar; commission invoices.",
+  "pins": [
+    {
+      "path": "functions/commission-invoice-command.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "8a93d6844f5901b2a6605a3897ebc1fdec4c4d70"
+    },
+    {
+      "path": "functions/commission-invoice-contract.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "3c1dce4583617f1e7449f09ee93302f2d97b55f1"
+    },
+    {
+      "path": "functions/gi-office-marker-boundary.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "ce232e2a6d658bfa2f96bb6dd849a8660043ffdf"
+    },
+    {
+      "path": "functions/marketing-calendar-contract.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "a9c1b27e7fe5fe9bbaa4d698015d9499e56756f6"
+    },
+    {
+      "path": "functions/marketing-calendar-domain.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "e92ab78b07117947294ecafbb41a3cd2827ed701"
+    },
+    {
+      "path": "functions/product-operational-domain.js",
+      "beforeBlob": "513b89d8d58ef8ba780a614032591f4f0ad3e6f7",
+      "afterBlob": "6b50289f7a12f2364c0d1d6a223249ff4d595487"
+    },
+    {
+      "path": "functions/product-ops-leads-domain.js",
+      "beforeBlob": "affde2677b4c997b89abdabf3af2cb920128935d",
+      "afterBlob": "68ce837466beca8b201e5c387ec74f8f8b18b160"
+    },
+    {
+      "path": "functions/tenant-domain-config.js",
+      "beforeBlob": "4fdfea3c0b8e307fa4166f27f33234c35c561434",
+      "afterBlob": "517fcc95a886e512324c4cef507e99989a056a39"
+    },
+    {
+      "path": "orbit360-platform/core/backend-lab-receipts-portfolio-native-bridge-v20260801.js",
+      "beforeBlob": "10179a26616dc2ca6639db6e3a0dff9c858ac863",
+      "afterBlob": "ed2f6f8dc28e4247f898c1507acce71ab3d182ab"
+    },
+    {
+      "path": "orbit360-platform/core/ciclo.js",
+      "beforeBlob": "ab4b5c0c35abcc2d815d50296f741bf319b0e42d",
+      "afterBlob": "c7c5811ca147f243bf8f314285f3dbdec3b48ca0"
+    },
+    {
+      "path": "orbit360-platform/core/config.js",
+      "beforeBlob": "3d5d6458dc02a5cafb3f0a1cb307bd040755191b",
+      "afterBlob": "21b81ae9be85f83266efe81c03de2ebf107ccd06"
+    },
+    {
+      "path": "orbit360-platform/core/document-intelligence-router-p08.js",
+      "beforeBlob": "dfe01b5001e174299ad541263591b46a6de25667",
+      "afterBlob": "46aac720106c4d3cc1ca586f1891b1ee40de0309"
+    },
+    {
+      "path": "orbit360-platform/core/document-source-contract-p04.js",
+      "beforeBlob": "1e7e3cbdfaf5b80477a341f76a129544fcf9cf71",
+      "afterBlob": "02f6512993ccec6e91449de52b7e70f1bcb6274b"
+    },
+    {
+      "path": "orbit360-platform/core/document-source-wire-p05.js",
+      "beforeBlob": "19a2a93d01f81600c08489356d4e54acfab9d893",
+      "afterBlob": "2e031bc06c6d5ddf3a62da8690b698d98ff0fca8"
+    },
+    {
+      "path": "orbit360-platform/core/extraction-proposal-p05.js",
+      "beforeBlob": "ec500f1bfd3ba8a78d3b36cc11b77f147dbbd11b",
+      "afterBlob": "3ec92888166081b78e305475d23a41b529395ffa"
+    },
+    {
+      "path": "orbit360-platform/core/importa.js",
+      "beforeBlob": "77d3fbe54a324e7163298b549548b9a4e6f5d91f",
+      "afterBlob": "e6ac864ba768969b41ec3b8e0e73d2e55e8da1e2"
+    },
+    {
+      "path": "orbit360-platform/core/issuance-workflow-v1201.js",
+      "beforeBlob": "716c66579e077bced15d2150010eef792bf2d9c3",
+      "afterBlob": "918021ebc6e1ba55a0d14b0c187f31e8ad74bd40"
+    },
+    {
+      "path": "orbit360-platform/core/marketing-calendar-import.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "056527268f59a3e614495a822e4540d5e3a28c1b"
+    },
+    {
+      "path": "orbit360-platform/core/office-document-runtime-p0.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "1173e3dff4639c10478d314875af4bbcb5738fb2"
+    },
+    {
+      "path": "orbit360-platform/core/product-drive-document-provider-p0.js",
+      "beforeBlob": "c337fb0e7c930020286b5293bc848d4d70458b3a",
+      "afterBlob": "5dee5f0445f9e43ea894273c2487e8e3d398f162"
+    },
+    {
+      "path": "orbit360-platform/core/recurring-insurance-document-extractor.js",
+      "beforeBlob": "3a53f48bfab78c8cec9df1cbed728075c77a6e33",
+      "afterBlob": "a26336c34669daacff206e49299e6664219e6823"
+    },
+    {
+      "path": "orbit360-platform/core/tenant-domain-config-client.js",
+      "beforeBlob": "6215c26fe5751cced5c8a1f5920599e48cea45da",
+      "afterBlob": "e335a916e7dfef30d36e6be68b2f2c1eee8c6fb4"
+    },
+    {
+      "path": "orbit360-platform/data/store-firestore-product-operational-p0.js",
+      "beforeBlob": "44134028edf2a514d26bbf47e20fa8a0ef02fa28",
+      "afterBlob": "d39232563c2835283f22e1fbfb9be0dbf4c3ab71"
+    },
+    {
+      "path": "orbit360-platform/index.html",
+      "beforeBlob": "c66a10e5bc1d9fc3e560eaadb73ef36bdffe4b41",
+      "afterBlob": "c9745ae2bdc945cca9b94478e45f385567ac4ba4"
+    },
+    {
+      "path": "orbit360-platform/modules/aseguradoras.js",
+      "beforeBlob": "0ce40050387f68b2e3efaddc7717ace7cf3ae3ff",
+      "afterBlob": "0faf57398566d4c6461a1d8964dfb80fd2273d63"
+    },
+    {
+      "path": "orbit360-platform/modules/calidad.js",
+      "beforeBlob": "4043b4ce2d05397ff79615c51ccf8ffe7a939e15",
+      "afterBlob": "426f37f252395eba8474e99674bdb287a158606e"
+    },
+    {
+      "path": "orbit360-platform/modules/cobros.js",
+      "beforeBlob": "ee936feaa892a33134bb694578b973d4b2e48a48",
+      "afterBlob": "18d64be9b5dd5971110a713a8e1aefeba5160940"
+    },
+    {
+      "path": "orbit360-platform/modules/configuracion.js",
+      "beforeBlob": "acbdfd2177883911fcfd3e01663b28c256d63b7d",
+      "afterBlob": "58192baec0ba7193363b00e30c1bf83742f1cd1e"
+    },
+    {
+      "path": "orbit360-platform/modules/finanzas-facturas.js",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "28c07f22853fa99354c7e6c4ed5af59dca7a741e"
+    },
+    {
+      "path": "orbit360-platform/modules/finanzas.js",
+      "beforeBlob": "88136dc14b462eab3136b759a5abbf3ad2cded0b",
+      "afterBlob": "eefe057a88e4fc3c777de33cd7d0909dd2fd3528"
+    },
+    {
+      "path": "orbit360-platform/modules/issuance-endosos-v1201-bridge.js",
+      "beforeBlob": "fac52a14bfc34375c7e85f35eb05ff7ef77a6606",
+      "afterBlob": "bd2c115a385cce931bffb757570138435272ec22"
+    },
+    {
+      "path": "orbit360-platform/modules/issuance-endosos-v1201-refinements.js",
+      "beforeBlob": "e31c9ac4334cd61c95fa2edff17acbc1a6682515",
+      "afterBlob": "4e1f8e9079af9872737536b0c3e7bc1b5b7c3719"
+    },
+    {
+      "path": "orbit360-platform/modules/leads.js",
+      "beforeBlob": "95b66e0215f0cecbc40a903202ba08fa41358e8c",
+      "afterBlob": "6a69db2f27436410626e53770546c9ecba04d461"
+    },
+    {
+      "path": "orbit360-platform/modules/marketing.js",
+      "beforeBlob": "2b1d3dd29624b3388eac42c03dd80be9d879b3e9",
+      "afterBlob": "b764913f80d84dfdde27a7d1e7996af184305914"
+    },
+    {
+      "path": "orbit360-platform/modules/ops-workflows-v1201-bridge.js",
+      "beforeBlob": "de8af1c093edeea995b065b17295b811a9c609a0",
+      "afterBlob": "829f0e668f2fa5f95e02925eab15b4e98369b912"
+    },
+    {
+      "path": "orbit360-platform/modules/ops.js",
+      "beforeBlob": "f5c9d5b1029538999070a23c16fdc46000f64df9",
+      "afterBlob": "9e87b938c10efc714a5c36a91a793c91c3ecd723"
+    },
+    {
+      "path": "orbit360-platform/modules/policy-receipts-v1199-detail-guard.js",
+      "beforeBlob": "74298d8565902895e5b2d2a5de030ed08847243c",
+      "afterBlob": "fd9e80524b7b8f8b9ad4043ff1a61408ad97f5a2"
+    },
+    {
+      "path": "orbit360-platform/modules/renovaciones.js",
+      "beforeBlob": "863ed115292c4f81cc9e9668162675493e044676",
+      "afterBlob": "739ddb72831e36d7a9451b8525f38bfe4ef2e2db"
+    },
+    {
+      "path": "orbit360-platform/modules/siniestros.js",
+      "beforeBlob": "8c4298fabda0fcf370cf929c4982677d0f3d174a",
+      "afterBlob": "8b6630aa046df15a91f672e7dc0a10d46ca7ff91"
+    },
+    {
+      "path": "orbit360-platform/styles/infra.css",
+      "beforeBlob": "82dee9afe89fd9c12dfa32e13a2af2d922d37545",
+      "afterBlob": "2ec80ed1eef7b92af2829686bf36b9488e6b3618"
+    },
+    {
+      "path": "orbit360-platform/styles/marketing-calendar.css",
+      "beforeBlob": "0000000000000000000000000000000000000000",
+      "afterBlob": "ce633920dcbfe78ba3ac3770907d366e7e0a4d9c"
+    }
+  ],
+  "tests": {
+    "tools/gravicentra-i6-6-auth-session-write-coherence.test.cjs": "4aa0c35755204916be23cbf9f3c7bfca1f262027",
+    "tools/gravicentra-i6-6-cobro-receipt-breakdown-display.test.cjs": "392db51a94db51c1a80ce10c07fe15fe3dac6a26",
+    "tools/gravicentra-i6-6-commission-invoices.test.cjs": "6bb4f5ae4ca531f7252530b7aa34bf9562e09ca3",
+    "tools/gravicentra-i6-6-finance-currency-buckets.test.cjs": "425776fa1c7dd75fe6f20e146716c407592b0594",
+    "tools/gravicentra-i6-6-gi-commercial-plans-roundtrip-20261230.test.cjs": "e278ed78442b3d8e3a9d4322a3c3456211e96a89",
+    "tools/gravicentra-i6-6-gi-inbox-document-quality-20261230.test.cjs": "686ec02e609b7c62d7b7451eadff1fcc3851ae27",
+    "tools/gravicentra-i6-6-greenapi-firebase-emulated.test.cjs": "9fed4122ff79088e438ddaf0426e5d59f374445d",
+    "tools/gravicentra-i6-6-issued-endorsement-direct-entry.test.cjs": "bdaa166230e42111833cdcf16f0fc497987321e6",
+    "tools/gravicentra-i6-6-management-catalog-client-projection.test.cjs": "74d365fd694590b6f94e658aeeab6ecff6b52091",
+    "tools/gravicentra-i6-6-management-default-and-client-country.test.cjs": "ca89efbfdee4ca31a9f930aeda903b88586fe391",
+    "tools/gravicentra-i6-6-marketing-calendar.test.cjs": "0663cced73adde411e0caa35887ad154d9b4acd9",
+    "tools/gravicentra-i6-6-operativo-cross-advisor-scope.test.cjs": "78367ea18924aa9268841f94f12f186b6c808e70",
+    "tools/gravicentra-i6-6-ops-delete-diagnostic.test.cjs": "ac2a85fb250cc340966202cd226ae33d41f122ca",
+    "tools/gravicentra-i6-6-ops-leads-inbox-projection.test.cjs": "596e964d5bcc65db8e2b8b0cbb7caff340e76a50",
+    "tools/gravicentra-i6-6-ops-resolution-ui.test.cjs": "f0cfeb98030e0916890f31326fdc9d9a3762174a",
+    "tools/gravicentra-i6-6-ops-resolution.test.cjs": "5bf19249c0827ba236f6c6b34ac7a79bcf5bb338",
+    "tools/gravicentra-i6-6-privileged-role-writer-transaction.test.cjs": "4ad3dc49d20053c47fb87316d63e81806a61bc3b",
+    "tools/gravicentra-i6-6-renewal-direct-form-entry.test.cjs": "833402544565d4ceb40879fa7f898ceb2dd4a65d"
+  },
+  "functionsAcceptedHere": false,
+  "productionAccepted": false
+}

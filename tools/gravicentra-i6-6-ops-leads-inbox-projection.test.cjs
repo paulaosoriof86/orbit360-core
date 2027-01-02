@@ -15,7 +15,7 @@ function harness(records){
     {def:{id:'cotizando',kind:'negocio',emoji:'🧮',nombre:'Cotizaciones',color:'#aaa'},items:[{kind:'negocio',rec:records.find(r=>r.id==='alreadyOnBoard')}]},
     {def:{id:'gestion',kind:'gestion',emoji:'🗂',nombre:'Gestiones Admin',color:'#aaa'},items:[]}
   ];
-  const ciclo={opsBoard:()=>opsColumns,negocios:()=>records,
+  const ciclo={boardReadState:()=>'ready',opsBoard:()=>opsColumns,negocios:()=>records,
     actionQueueRanks:()=>({actionable:1,alreadyOnBoard:2}),
     collaborationOwner:n=>n.owner||'',
     collaborationState:n=>({needsAction:!!n.pending,noticeKnown:!!n.confirmed}),

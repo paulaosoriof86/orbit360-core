@@ -50,13 +50,18 @@ def sha_text(*parts)->str:
  return h.hexdigest()
 def local(tag):return tag.rsplit('}',1)[-1]
 def resolve(base,target):
+ # OPC package-root targets are internal, not filesystem absolute paths.
+ if not target or target.startswith('//') or any(ch in target for ch in ('\\',':','?','#','%','\0')):return ''
+ path=PurePosixPath(target.lstrip('/')) if target.startswith('/') else PurePosixPath(base).parent.joinpath(target)
  parts=[]
- for p in PurePosixPath(base).parent.joinpath(target).parts:
+ for p in path.parts:
   if p in ('','.'):continue
   if p=='..':
-   if parts:parts.pop()
+   if not parts:return ''
+   parts.pop()
   else:parts.append(p)
  return '/'.join(parts)
+
 def validate_zip(z):
  info=z.infolist()
  if len(info)>LIMIT_ENTRIES:raise ValueError('ARCHIVE_ENTRY_LIMIT_EXCEEDED')
@@ -76,7 +81,7 @@ def rels(z,path,base):
  root=xml(z,path); out={}
  if root is None:return out
  for n in root:
-  if local(n.tag)=='Relationship':out[n.attrib.get('Id','')]={'type':n.attrib.get('Type',''),'target':resolve(base,n.attrib.get('Target','')),'mode':n.attrib.get('TargetMode','')}
+  if local(n.tag)=='Relationship':out[n.attrib.get('Id','')]={'type':n.attrib.get('Type',''),'target':'' if n.attrib.get('TargetMode','').lower()=='external' else resolve(base,n.attrib.get('Target','')),'mode':n.attrib.get('TargetMode','')}
  return out
 def col_num(reference):
  m=re.match(r'\$?([A-Z]+)',reference.upper()); n=0

@@ -140,6 +140,8 @@
       // Comparing client-side display-role spelling against signed canonical
       // role leaves a stale optimistic overlay even after a successful commit.
       if(collection==='gestiones'&&['opsBoardHiddenAt','opsBoardHiddenByRole','opsBoardHiddenByUid','opsBoardHiddenByName'].includes(k))return;
+      // The resolution owner appends the signed actor/result audit entry.
+      if(collection==='gestiones'&&text(src.estado)==='Resuelta'&&k==='bitacora')return;
       if(k==='updatedAt'||k==='updatedByUid'||k==='updatedByEmail'||k==='createdAt'||k==='ownerUid'||k==='ownerEmail'||k==='tenantId'||k==='canonicalDocumentId'||k==='legacyDataId')return;
       out[k]=clone(src[k]);
     });
@@ -149,21 +151,33 @@
     if(a===b)return true;
     try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return false;}
   }
+  // Command maps and the signed resolution are JSON objects, not ordered text.
+  // Keep array order, types, keys and values exact; only map-key order may differ.
+  function sameResolutionValue(a,b){
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+    if(Array.isArray(a))return a.length===b.length&&a.every(function(value,index){return sameResolutionValue(value,b[index]);});
+    var ak=Object.keys(a).sort(),bk=Object.keys(b).sort();
+    return ak.length===bk.length&&ak.every(function(key,index){return key===bk[index]&&sameResolutionValue(a[key],b[key]);});
+  }
   function baseMatchesExpectation(row,expectation){
     if(!expectation)return false;
+    if(expectation.awaitingResolutionReadback===true)return false;
     if(expectation.kind==='insert')return !!row;
     if(expectation.kind==='update'){
       if(!row)return false;
       var patch=expectation.patch||{};
-      return Object.keys(patch).every(function(k){return sameValue(row[k],patch[k]);})&&
+      return Object.keys(patch).every(function(k){return k==='resolutionRequest'||k==='resolution'||expectation.resolutionReadbackVerified===true&&k==='bitacora'?sameResolutionValue(row[k],patch[k]):sameValue(row[k],patch[k]);})&&
         (!expectation.insurerActivityEventId||[].concat(row.actividad||[]).some(function(entry){return entry&&entry.eventId===expectation.insurerActivityEventId&&entry.serverOwned===true;}));
     }
     if(expectation.kind==='soft-remove')return !!row&&row.archivado===true;
     return false;
   }
-  function setPending(collection,id,row,expectation){
+  function setPending(collection,id,row,expectation,prior){
     pendingBucket(collection)[id]=clone(row);
     expectationBucket(collection)[id]=clone(expectation)||null;
+    if(collection==='gestiones'&&prior&&text(prior.estado)!=='Resuelta'&&text(row&&row.estado)==='Resuelta'&&expectationBucket(collection)[id])
+      expectationBucket(collection)[id].awaitingResolutionReadback=true;
     delete deletedBucket(collection)[id];
   }
   function clearPending(collection,id){
@@ -315,6 +329,9 @@
   }
   function callDurable(action,collection,id,payload,prior){
     var m=member(), p=provider, workflow=collection==='negocios'||collection==='gestiones';
+    var closingManagement=collection==='gestiones'&&payload&&text(payload.estado)==='Resuelta'&&(!prior||text(prior.estado)!=='Resuelta');
+    var closureExpectation=closingManagement&&(pendingExpected[collection]||{})[id];
+    if(closureExpectation)closureExpectation.awaitingResolutionReadback=true;
     state.pending+=1;state.tenantId=text(m.tenantId);state.lastError='';
     return signedContext(p,m).then(function(ctx){
       if(p.browserFirestoreWriteAuthorized!==false||p.serverWriteTransport!=='firebase-functions'||p.noFallback!==true||typeof p.callFunction!=='function')throw new Error('PRODUCT_WRITE_SERVER_TRANSPORT_REQUIRED');
@@ -333,11 +350,34 @@
       return p.callFunction(previewGeneral?previewGeneralCommand():GENERAL_COMMAND,{tenantId:m.tenantId,activeRole:m.activeRole,mutations:[mutation]},previewGeneral?'us-east1':'us-central1');
     }).then(function(result){
       if(!workflow||action==='insert')requireServerReadback(result,[{collection:collection,id:id,action:action}]);
+      var resolutionProjection=null;
+      if(closingManagement){
+        requireServerReadback(result,[{collection:collection,id:id,action:action}]);
+        var resolution=result&&result.resolutionReadback;
+        if(!resolution||resolution.verified!==true||resolution.activityExists!==true||
+           text(resolution.managementId)!==id||text(resolution.estado)!=='Resuelta'||
+           text(resolution.clienteId)!==text(payload.clienteId)||!text(resolution.resultado)||
+           !text(resolution.actorUid)||!text(resolution.requestId)||!text(resolution.activityId)||text(resolution.proximaAccion)!=='Cerrada'||
+           payload.resolutionRequest&&text(resolution.kind)!==text(payload.resolutionRequest.kind)||
+           payload.resolutionRequest&&text(payload.resolutionRequest.policyId)&&text(resolution.policyId)!==text(payload.resolutionRequest.policyId)||
+           payload.resolutionRequest&&text(payload.resolutionRequest.operationManagementId)&&text(resolution.operationManagementId)!==text(payload.resolutionRequest.operationManagementId))
+          throw new Error('OPS_RESOLUTION_DURABLE_READBACK_REQUIRED');
+        if(pending[collection]&&pending[collection][id]){
+          var proof={};
+          ['version','kind','policyId','sourcePolicyId','operationManagementId','documentRef','claimId','claimState','policyMutationClaimed',
+           'verified','requestId','actorUid','actorName','actorRole','verifiedAt','activityId'].forEach(function(key){proof[key]=clone(resolution[key]);});
+          resolutionProjection={resolution:clone(proof),estado:'Resuelta',resultado:text(resolution.resultado),
+            proximaAccion:text(resolution.proximaAccion),bitacora:clone(resolution.bitacora)||[]};
+          ['policyCreatedId','policyUpdatedId','nuevaPolizaId','directRenewalPolicyId','emissionStage','endorsementStage'].forEach(function(key){
+            if(text(resolution[key]))resolutionProjection[key]=text(resolution[key]);
+          });
+        }
+      }
       if(workflow&&collection==='gestiones'&&payload&&payload.workflowType==='endorsement_request'){
         var ep=result&&result.endorsementReadback;
         if(!ep||ep.workflowType!=='endorsement_request'||text(ep.policyId)!==text(payload.polizaId)||
            text(ep.endorsementKey)!==text(payload.endorsementKey)||
-           text(ep.endorsementStage)!==text(payload.endorsementStage)||
+           text(ep.endorsementStage)!==(resolution&&resolution.kind==='endorsement'?'APLICADO':text(payload.endorsementStage))||
            text(ep.documentRef)!==text(payload.documentRef)||
            text(ep.referenciaAseguradora)!==text(payload.referenciaAseguradora))
           throw new Error('ENDOSO_CANONICAL_SERVER_READBACK_REQUIRED');
@@ -381,6 +421,19 @@
             pending[collection][id].comentarios=pendingComments;
           }
         }
+      }
+      // Accept server-owned closure fields only after every durable readback
+      // validator above has passed. A matching snapshot before this ack must
+      // not discard the pending command; a later one must match the proof too.
+      if(resolutionProjection&&pending[collection]&&pending[collection][id]){
+        Object.assign(pending[collection][id],clone(resolutionProjection));
+        var confirmedExpectation=(pendingExpected[collection]||{})[id];
+        if(confirmedExpectation&&confirmedExpectation.kind==='update'){
+          confirmedExpectation.patch=Object.assign({},confirmedExpectation.patch||{},clone(resolutionProjection));
+          confirmedExpectation.awaitingResolutionReadback=false;
+          confirmedExpectation.resolutionReadbackVerified=true;
+        }
+        reconcile(collection);
       }
       state.pending=Math.max(0,state.pending-1);state.committed+=1;state.lastCommittedAt=new Date().toISOString();state.lastError='';
       if(collection==='negocios'&&result&&result.projection&&text(result.projection.clientId)&&pending[collection]&&pending[collection][id]&&pending[collection][id].clienteIdCreado===SERVER_EMISSION_GUARD){pending[collection][id].clienteIdCreado=text(result.projection.clientId);pending[collection][id].clienteId=pending[collection][id].clienteId||text(result.projection.clientId);}
@@ -586,7 +639,7 @@
     scopedMutationRow(collection,row,m);authorize(collection,'update',row,collection==='aseguradoras'?insurerWritePayload('update',row,prior):undefined);
     var optimistic=clone(row);
     if(collection==='negocios'&&text(prior.etapa)!=='emitido'&&text(row.etapa)==='emitido'&&!text(row.clienteIdCreado))optimistic.clienteIdCreado=text(row.clienteId)||SERVER_EMISSION_GUARD;
-    setPending(collection,id,optimistic,{kind:'update',patch:expectedPatch(patch||{},collection)});emit(collection);
+    setPending(collection,id,optimistic,{kind:'update',patch:expectedPatch(patch||{},collection)},prior);emit(collection);
     callDurable('update',collection,id,row,prior).catch(function(){});
     return clone(row);
   }
@@ -616,7 +669,7 @@
     id=text(id);if(!id)error('PRODUCT_WRITE_ID_REQUIRED');
     var prior=get(collection,id);if(!prior)error('PRODUCT_WRITE_RECORD_NOT_FOUND');
     var m=member(),row=Object.assign({},prior,clone(patch)||{},{id:id,tenantId:text(m.tenantId),updatedAt:new Date().toISOString(),updatedByUid:text(m.uid),updatedByEmail:text(m.email)});
-    scopedMutationRow(collection,row,m);authorize(collection,'update',row,collection==='aseguradoras'?insurerWritePayload('update',row,prior):undefined);setPending(collection,id,row,{kind:'update',patch:expectedPatch(patch||{},collection)});emit(collection);
+    scopedMutationRow(collection,row,m);authorize(collection,'update',row,collection==='aseguradoras'?insurerWritePayload('update',row,prior):undefined);setPending(collection,id,row,{kind:'update',patch:expectedPatch(patch||{},collection)},prior);emit(collection);
     return callDurable('update',collection,id,row,prior).then(function(){return clone(row);});
   }
   // Explicit administrative classification is the only real-data write available
@@ -765,6 +818,25 @@
       return result;
     });
   }
+  // Commission invoices have one server owner: no optimistic row, no generic
+  // write. Each answer is the record the server committed.
+  function commissionInvoice(spec){
+    var m=member(),input=Object.assign({},spec||{},{version:1});
+    if(!Orbit.access||Orbit.access.can('conciliaciones',input.operation==='list'||input.operation==='xml'?'view':'create')!==true)
+      return Promise.reject(new Error('Tu rol no tiene acceso a las facturas de comisión.'));
+    return signedContext(provider,m).then(function(){
+      var preview=isB2PreviewHost();
+      return provider.callFunction(preview?previewGeneralCommand():GENERAL_COMMAND,
+        {tenantId:m.tenantId,activeRole:m.activeRole,commissionInvoice:input},preview?'us-east1':'us-central1');
+    }).then(function(result){
+      var list=input.operation==='list',rows=result&&(list?result.invoices:[result.invoice]);
+      if(!result||result.ok!==true||result.serverOwned!==true||result.schemaVersion!=='gravicentra-commission-invoice-v1'||
+         result.operation!==input.operation||!Array.isArray(rows)||rows.some(function(row){return !row||!row.id||row.tenantId!==m.tenantId;}))
+        throw new Error('El servidor no confirmó la factura. Recarga antes de reintentar.');
+      if(result.movement){setPending('finmovs',result.movement.id,clone(result.movement),{kind:'insert'});emit('finmovs');}
+      return result;
+    });
+  }
   function prepareAdvisorPayables(spec){
     var m=member(),input=clone(spec)||{};
     function sameComponents(left,right){
@@ -820,6 +892,42 @@
     var bs=base&&typeof base._productStatus==='function'?base._productStatus():{};
     return Object.assign({},state,{ready:installed===true&&bs.ready===true&&bs.status==='ready-read-only',readAuthority:'store-firestore-product-readonly-p0',writeAuthority:'product-operational-write-p0',writeTransport:'firebase-functions',generalCommand:GENERAL_COMMAND,generalPreviewCommand:previewGeneralCommand(),workflowCommand:WORKFLOW_COMMAND,browserFirestoreWriteAuthorized:false,workflowSemanticOwner:true,urlTenantAllowed:false,labModeAllowed:false,seedFallback:false,localStorageBusinessPersistence:false,pendingReconcile:'expected-field-match',noFallback:true});
   }
+  // Read-only drawer: use the authenticated principal and durable reader, never pending rows.
+  async function confirmedCobroDetail(id){
+    try{
+      const m=member(), ctx=await signedContext(provider,m), fresh=member();
+      const A=Orbit.access, session=Orbit.session, st=base._productStatus();
+      if(!id||!installed||!ctx.auth.currentUser||text(ctx.auth.currentUser.uid)!==m.uid||
+         fresh.uid!==m.uid||fresh.tenantId!==m.tenantId||fresh.activeRole!==m.activeRole||
+         !A||!session||!session.canSee('cobros')||!A.can('cobros','view')||
+         !st.ready||st.tenantId!==m.tenantId||st.status!=='ready-read-only'||!st.noFallback)return null;
+      const countries=fresh.countries, selected=text(Orbit.pais).toUpperCase();
+      const read=(collection,key)=>{
+        if(!key||!st.serverConfirmedCollections.includes(collection)||st.snapshotSources[collection]!=='server'||
+           st.deniedCollections.includes(collection)||st.snapshotErrors[collection]||
+           (pending[collection]||{})[key]||(deleted[collection]||{})[key])return null;
+        const row=base.get(collection,key);
+        // Older imported rows can lack tenantId or pais. The server already scoped them:
+        // a stored value must agree, a missing one is taken from the linked policy below.
+        if(!row||text(row.id)!==key||isSoftDeleted(row)||(row.tenantId&&row.tenantId!==m.tenantId)||
+           !Array.isArray(countries)||(row.pais&&(!countries.includes(row.pais)||
+           (selected&&selected!=='TODOS'&&row.pais!==selected)))||
+           !A.canView(collection,row,'cobros'))return null;
+        return row;
+      };
+      const c=read('cobros',text(id));
+      if(!c)return null;
+      const policy=read('polizas',text(c.polizaId)),client=read('clientes',text(c.clienteId));
+      if(!policy||!client||policy.clienteId!==client.id)return null;
+      const country=text(c.pais||policy.pais||client.pais),agrees=function(row){return !row.pais||row.pais===country;};
+      if(!country||!countries.includes(country)||(selected&&selected!=='TODOS'&&country!==selected)||!agrees(policy)||!agrees(client))return null;
+      const ids=[...new Set([c.reciboId,c.receiptId].map(text).filter(Boolean))];
+      let receipt=ids.length===1?read('recibosEsperados',ids[0]):null;
+      if(receipt&&(receipt.polizaId!==policy.id||receipt.clienteId!==client.id||!agrees(receipt)||
+         !text(c.moneda)||receipt.moneda!==c.moneda||policy.moneda!==c.moneda))receipt=null;
+      return {c,policy,client,receipt,uid:m.uid,role:m.activeRole,tenant:m.tenantId,country:selected};
+    }catch(_){return null;}
+  }
   function install(readStore){
     if(installed)return status();
     if(!readStore||readStore.__productReadOnlyP0!==true||typeof readStore._productStatus!=='function')error('PRODUCT_WRITE_READ_AUTHORITY_INVALID');
@@ -831,11 +939,12 @@
     base=readStore;
     if(typeof base.on==='function')base.on('*',function(changed){reconcile(changed);emit(changed);});
     facade={
-      all:mergedAll,get:get,where:where,find:find,insert:insert,update:update,remove:remove,
+      confirmedCobroDetail:confirmedCobroDetail,all:mergedAll,get:get,where:where,find:find,insert:insert,update:update,remove:remove,
       insertDurable:insertDurable,updateDurable:updateDurable,removeDurable:removeDurable,batchDurable:batchDurable,
       classifyAdvisorDurable:classifyAdvisorDurable,
       correctAdvisorAssignment:correctAdvisorAssignment,
       prepareAdvisorPayables:prepareAdvisorPayables,
+      commissionInvoice:commissionInvoice,
       metaPreviewEnabled:isB2PreviewHost,metaPreviewFixtures:metaPreviewFixtures,
       metaPreviewQaProbe:function(input){return metaPreviewQaRead(input,'probe');},metaPreviewQaInspect:function(input){return metaPreviewQaRead(input,'inspect');},
       on:function(collection,callback){if(typeof collection==='function'){callback=collection;}if(typeof callback!=='function')return function(){};listeners.push(callback);return function(){listeners=listeners.filter(function(x){return x!==callback;});};},

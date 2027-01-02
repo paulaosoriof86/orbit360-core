@@ -599,6 +599,7 @@ Orbit.modules.aseguradoras = (function () {
     body.innerHTML = tabBody(data, t, st.editing);
     hydrateLogoAssets(body);
     wireBody(back, data, t);
+    if(t==='documentos'&&!st.editing)Orbit.officeDocumentRuntimeP0?.mount(body,'aseguradoras',id,true);
   }
 
   function ficha(id, startEdit, preserveState) {

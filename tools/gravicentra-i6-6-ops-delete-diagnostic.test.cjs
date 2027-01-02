@@ -15,7 +15,7 @@ const backend=read('functions/product-ops-leads-domain.js');
 test('Ops passes canonical card ID unchanged into the delete flow',()=>{
  assert.match(ops,/C\(\)\.cardNegocio\(it\.rec/);
  assert.match(ops,/C\(\)\.wireCards\(host\)/);
- assert.match(ciclo,/data-neg="\$\{n\.id\}"/);
+ assert.match(ciclo,/data-neg="\$\{U\.esc\(n\.id\)\}"/);
  assert.match(ciclo,/openNegocio\(el\.dataset\.neg\)/);
  assert.match(ciclo,/Orbit\.recordDelete\.remove\('negocios', id/);
  assert.match(deleting,/updateDurable\(collection, id, patch\)/);

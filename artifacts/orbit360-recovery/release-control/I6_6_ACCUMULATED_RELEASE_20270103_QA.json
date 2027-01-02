@@ -1,0 +1,19 @@
+{
+ "schema": "GI_I66_QA_REVISION_RECEIPT_V1",
+ "revisionId": "I6_6_ACCUMULATED_RELEASE_20270103_QA",
+ "scope": "EXISTING_DECLARED_TESTS_ONLY",
+ "productSourceChanges": 0,
+ "productionAcceptanceClaimed": false,
+ "reason": "Declared tests follow the behaviour of this release.",
+ "tests": [
+  {
+   "path": "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs",
+   "gitBlobSha": "cb9609247b0b5c59ee6d1eba3be7fa035dae897c",
+   "replaces": {
+    "path": "tools/gravicentra-i6-6-carlos-ops-tasks-transversal.test.cjs",
+    "priorGitBlobSha": "060127851c722b9c787f9b79ffc7cedc286ba605",
+    "priorChangeId": "I6_6_MACHINE_INGRESS_SCOPE_VM_QA_DEPENDENCY_CORRECTION_20261124"
+   }
+  }
+ ]
+}

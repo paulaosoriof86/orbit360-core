@@ -12,7 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/tokens.css?v1331"><link rel="stylesheet" href="styles/base.css?v=20261001-b3004r12p11"><link rel="stylesheet" href="styles/infra.css?v=20261108-b4006-visual-grid"><link rel="stylesheet" href="styles/v1197-empalme.css?v=20260711">
+  <link rel="stylesheet" href="styles/tokens.css?v1331"><link rel="stylesheet" href="styles/base.css?v=20261001-b3004r12p11"><link rel="stylesheet" href="styles/infra.css?v=20270103-1"><link rel="stylesheet" href="styles/v1197-empalme.css?v=20260711">
+  <link rel="stylesheet" href="styles/marketing-calendar.css?v=20270102-mk2">
   <link rel="stylesheet" href="styles/premium.css?v=20270103-1">
 </head>
 <body class="pre-auth">
@@ -26,7 +27,7 @@
 
   <!-- Product runtime: no LAB, seed, demo-auth or localStorage business store. -->
   <script src="product-runtime-config.js?v=20260923-b2a1"></script><script src="core/public-tenant-branding.js?v=20260921-b1r14"></script>
-  <script src="core/theme.js?v1304"></script><script src="core/ui.js?v1291"></script><script src="data/geo-gt-co-authoritative-v20261004.js?v=20261004-r16"></script><script src="core/config.js?v=20261007-r20f2"></script><script src="core/primas.js?v1291"></script><script src="core/comisiones-eng.js?v1317"></script>
+  <script src="core/theme.js?v1304"></script><script src="core/ui.js?v1291"></script><script src="data/geo-gt-co-authoritative-v20261004.js?v=20261004-r16"></script><script src="core/config.js?v=20270103-1"></script><script src="core/primas.js?v1291"></script><script src="core/comisiones-eng.js?v1317"></script>
   <script src="core/product-prebootstrap-store-p0.js?v=20260901-i2"></script>
 
   <!-- Product auth/membership/read authority. LAB-only Academia static writers are excluded from the Phase A product entrypoint. -->
@@ -34,14 +35,15 @@
   <script src="core/tenant-access-policy-contract-p0.js?v=20260923-b2a1"></script><script src="core/tenant-access-policy-effective-p0.js?v=20261014-b4003-historial-scoped"></script><script src="core/tenant-access-policy-product-p0.js?v=20260920-b1r7"></script>
   <script src="core/tenant-canonical-paths-contract-p0.js?v=20260901-i2"></script><script src="core/product-query-planner-contract-p0.js?v=20260901-i2"></script><script src="core/backend-product-readiness-contract-p0.js?v=20260901-i2"></script>
   <script src="data/store-firestore-product-readonly-p0.js?v=20261024-b4003-active-insurer-readiness"></script><script src="core/product-hydration-required-optional-p0.js?v=20261001-b3004r12p12"></script>
-  <script src="core/product-runtime-browser-providers-p0.js?v=20261119-i66-auth-first"></script><script src="core/tenant-domain-config-client.js?v=20261004-r16"></script><script src="core/assignable-advisor-roster-client.js?v=20261031-b4003-goal-participation"></script><script src="core/backend-product-readonly-bootstrap-p0.js?v=20270102"></script><script src="core/product-tenant-runtime-context-bridge-p0.js?v=20260901-i2"></script>
+  <script src="core/product-runtime-browser-providers-p0.js?v=20261119-i66-auth-first"></script><script src="core/tenant-domain-config-client.js?v=20270103-1"></script><script src="core/assignable-advisor-roster-client.js?v=20261031-b4003-goal-participation"></script><script src="core/backend-product-readonly-bootstrap-p0.js?v=20270102"></script><script src="core/product-tenant-runtime-context-bridge-p0.js?v=20260901-i2"></script>
 
   <!-- Business/domain contracts; operational writes remain separate from read authority. -->
-  <script src="core/queries.js?v=20261002-b3008r5p7-r26-personal-recaudo"></script><script src="core/crmkit.js?v1326"></script><script src="core/correo.js?v1304"></script><script src="core/notify.js?v1291"></script><script src="core/ia.js?v1355"></script><script src="core/integraciones.js?v1296"></script><script src="core/ciclo.js?v=20261028-b4003-creation-actor-canonical"></script>
-  <script src="core/importa.js?v=20270102"></script><script src="core/claims-import.js?v=20270102"></script><script src="core/importa-dryrun-p0.js?v=20260711"></script><script src="core/insurer-directory-import-v1202.js?v=20260711"></script><script src="core/insurer-directory-import-v1202-security.js?v=20260711"></script><script src="core/backend-resource-contracts.js?v=20260927-b2r15"></script><script src="core/product-drive-document-provider-p0.js?v=20261007-r20f2"></script><script src="core/secure-resource-fields-v1202.js?v=20260711"></script><script src="core/document-viewer.js?v=20260711"></script><script src="core/credential-vault.js?v=20260711"></script><script src="core/novedades.js?v1291"></script><script src="core/legal.js?v1291"></script>
+  <script src="core/queries.js?v=20261002-b3008r5p7-r26-personal-recaudo"></script><script src="core/crmkit.js?v1326"></script><script src="core/correo.js?v1304"></script><script src="core/notify.js?v1291"></script><script src="core/ia.js?v1355"></script><script src="core/integraciones.js?v1296"></script><script src="core/ciclo.js?v=20270103-1"></script>
+  <script src="core/importa.js?v=20270103-1"></script><script src="core/claims-import.js?v=20270102"></script><script src="core/importa-dryrun-p0.js?v=20260711"></script><script src="core/insurer-directory-import-v1202.js?v=20260711"></script><script src="core/insurer-directory-import-v1202-security.js?v=20260711"></script><script src="core/backend-resource-contracts.js?v=20260927-b2r15"></script><script src="core/product-drive-document-provider-p0.js?v=20270103-1"></script><script src="core/secure-resource-fields-v1202.js?v=20260711"></script><script src="core/document-viewer.js?v=20260711"></script><script src="core/credential-vault.js?v=20260711"></script><script src="core/novedades.js?v1291"></script><script src="core/legal.js?v1291"></script>
   <script src="core/user-onboarding.js?v=20260920-b1r7"></script><script src="core/user-credential-selfservice-v20260805.js?v=20260805-1"></script><script src="core/auth-password-change-v20260805.js?v=20260919-b1"></script>
 <script src="core/access-scope.js?v=20261003-b4003r5"></script><script src="core/product-role-taxonomy-p0.js?v=20260901-i2"></script><script src="core/access-role-session-owner-v20260728.js?v=20260920-b1r8"></script><script src="core/access-ceilings-v1199.js?v=20260901-i2"></script><script src="core/product-membership-access-bridge-p0.js?v=20260901-i2"></script>
-  <script src="core/policy-receipts-engine.js?v=20261005-r18"></script><script src="core/policy-receipts-v1199-refinements.js?v=20260923-b2a3"></script><script src="core/issuance-workflow-v1201.js?v=20260926-b2r9"></script><script src="core/issuance-workflow-v1201-refinements.js?v=20260924-b2a6"></script><script src="core/endorsement-workflow-v1201.js?v=20260711"></script>
+  <script src="core/policy-receipts-engine.js?v=20261005-r18"></script><script src="core/policy-receipts-v1199-refinements.js?v=20260923-b2a3"></script><script src="core/issuance-workflow-v1201.js?v=20270103-1"></script><script src="core/issuance-workflow-v1201-refinements.js?v=20260924-b2a6"></script><script src="core/endorsement-workflow-v1201.js?v=20260711"></script>
+  <script src="core/office-document-runtime-p0.js?v=20261225-office-integral"></script>
   <script src="core/quote-authority-contract-v1.js?v=20261003-r10"></script><script src="core/quote-comparison-contracts-v1203.js?v=20260711"></script><script src="core/quote-comparison-contracts-v1203-refinements.js?v=20260711"></script>
   <script src="core/operational-directory-field-policy-v20260722.js?v=20260901-i2"></script><script src="core/aseguradoras-op2-operational-access-policy.js?v=20260901-i2"></script><script src="core/product-insurer-credential-provider-p0.js?v=20260924-b2r2"></script><script src="core/aseguradoras-op2-secure-provider-policy-guard.js?v=20260902-i4a3"></script><script src="core/insurer-secure-target-bridge-v20260720.js?v=20260901-i2"></script>
   <script src="core/client-insurer-visual-contract-v20260720.js?v=20261004-r16p4"></script><script src="core/client-insurer-visual-stability-barrier-v20260721.js?v=20260901-i2"></script>
@@ -54,12 +56,12 @@
   <script src="data/academia-product-catalog-v1.js?v=20260923-b2a1"></script>
   <script src="core/academia-product-catalog-p0.js?v=20260923-b2a1"></script>
   <!-- Phase A modules plus existing product surfaces. -->
-  <script src="modules/inicio.js?v=20261031-b4003-goal-participation"></script><script src="modules/ops.js?v=20261007-r20f2-b4003r21-20261009"></script><script src="modules/leads.js?v=20261007-r20f2-b4003r21-20261009"></script><script src="modules/cliente360.js?v=20261018-b4003-uat2-clienttype-canonical-20261019-b4003-uat5-causal"></script><script src="modules/polizas.js?v=20261004-b4003r14-i65-20261008-lineage-r20-perf-role-scope-20261008"></script><script src="modules/cobros.js?v=20261002-b3008r5p5"></script><script src="modules/conciliaciones.js?v=20260930-b3004r9"></script><script src="modules/renovaciones.js?v=20261008-r20-uat-recovery-i65-20261008-lineage-p1-r20-perf-role-scope-20261008-lookup-prune-20261009-b4003r21-20261019-b4003-uat5-causal"></script><script src="modules/cancelaciones.js?v=20261103-b4003-e4-owner-bridge"></script><script src="modules/comisiones.js?v=20270103-1"></script><script src="modules/insights.js?v=20261031-b4003-goal-participation"></script><script src="modules/historial.js?v=20261014-b4003-historial-readiness"></script><script src="modules/importar.js?v1301-20261019-b4003-uat5-causal"></script><script src="modules/configuracion.js?v=20261007-r20f3"></script><script src="modules/equipo.js?v=20261018-b4003-uat2-admin-roster-20261031-b4003-goal-participation"></script><script src="modules/equipo-onboarding-v20260804-bridge.js?v=20260920-b1r8"></script><script src="modules/equipo-credential-admin-v20260805-bridge.js?v=20260920-b1r7"></script><script src="modules/correo.js?v1305"></script>
+  <script src="modules/inicio.js?v=20261031-b4003-goal-participation"></script><script src="modules/ops.js?v=20270103-1"></script><script src="modules/leads.js?v=20270103-1"></script><script src="modules/cliente360.js?v=20261018-b4003-uat2-clienttype-canonical-20261019-b4003-uat5-causal"></script><script src="modules/polizas.js?v=20261004-b4003r14-i65-20261008-lineage-r20-perf-role-scope-20261008"></script><script src="modules/cobros.js?v=20270103-1"></script><script src="modules/conciliaciones.js?v=20260930-b3004r9"></script><script src="modules/renovaciones.js?v=20270103-1"></script><script src="modules/cancelaciones.js?v=20261103-b4003-e4-owner-bridge"></script><script src="modules/comisiones.js?v=20270103-1"></script><script src="modules/insights.js?v=20261031-b4003-goal-participation"></script><script src="modules/historial.js?v=20261014-b4003-historial-readiness"></script><script src="modules/importar.js?v1301-20261019-b4003-uat5-causal"></script><script src="modules/configuracion.js?v=20270103-1"></script><script src="modules/equipo.js?v=20261018-b4003-uat2-admin-roster-20261031-b4003-goal-participation"></script><script src="modules/equipo-onboarding-v20260804-bridge.js?v=20260920-b1r8"></script><script src="modules/equipo-credential-admin-v20260805-bridge.js?v=20260920-b1r7"></script><script src="modules/correo.js?v1305"></script>
   <!-- Canonical insurer directory owner 20260829.1 remains effective; superseded OP-2 resource/closure render overlays are intentionally excluded. -->
-  <script src="modules/aseguradoras.js?v=20261108-b4006-visual-readonly"></script><script src="modules/aseguradoras-v1197-ux-bridge.js?v=20260711"></script><script src="modules/aseguradoras-v1202-import-bridge.js?v=20261004-b4003r13d"></script><script src="modules/aseguradoras-v1202-resources-bridge.js?v=20260711"></script><script src="modules/aseguradoras-op2-permission-guard.js?v=20260901-i2"></script>
-  <script src="modules/marketing.js?v1305"></script><script src="modules/siniestros.js?v=20270102"></script><script src="modules/notificaciones.js?v1360"></script><script src="modules/ia.js?v1291"></script><script src="modules/academia.js?v=20261010-b4-manual-secure"></script><script src="modules/reportes.js?v=20261103-b4003-e4-owner-bridge"></script><script src="modules/portal.js?v=20261002-b4001"></script><script src="modules/portal-v1142-copyfix.js?v=20260930-b3004r5"></script><script src="modules/cronograma.js?v=20261028-b4003-durable-synthetic-task"></script><script src="modules/automatizaciones.js?v1366"></script><script src="modules/cotizador.js?v1355"></script><script src="modules/cotizador-v1203-source-gate.js?v=20260711"></script><script src="modules/comparativo.js?v1355-b4003-visible-offers-20261013"></script><script src="modules/comparativo-v1203-operational-bridge.js?v=20260711"></script><script src="modules/finanzas.js?v=20261031-b4003-goal-participation"></script><script src="modules/calidad.js?v=20261007-r20f2"></script><script src="modules/plantillas.js?v1291"></script><script src="modules/crm-v1198-operational-bridge.js?v=20261002-b3008r4"></script><script src="modules/policy-receipts-v1199-bridge.js?v=20261005-r19"></script><script src="modules/policy-receipts-v1199-detail-guard.js?v=20261005-r19"></script><script src="core/backend-lab-receipts-portfolio-native-bridge-v20260801.js?v=20261008-a10r1"></script><script src="modules/cobros-cartera-i65-closure-bridge.js?v=20261002-b3008r5p4"></script><script src="modules/renewals-v1200-operational-bridge.js?v=20261005-r17-i65-20261008-lineage"></script><script src="modules/renewals-v1200-permission-guard.js?v=20261003-b4003r2"></script><script src="modules/issuance-endosos-v1201-bridge.js?v=20260926-b2r9-b4003-modal-docs-20261013-visible-offers-country"></script><script src="modules/issuance-endosos-v1201-refinements.js?v=20260711"></script><script src="modules/ops-workflows-v1201-bridge.js?v=20260711"></script><script src="modules/renewals-v1201-issued-filter.js?v=20261003-b4003r2"></script><script src="modules/portal-v1198-scope-viewer-bridge.js?v=20260711"></script>
+  <script src="modules/aseguradoras.js?v=20270103-1"></script><script src="modules/aseguradoras-v1197-ux-bridge.js?v=20260711"></script><script src="modules/aseguradoras-v1202-import-bridge.js?v=20261004-b4003r13d"></script><script src="modules/aseguradoras-v1202-resources-bridge.js?v=20260711"></script><script src="modules/aseguradoras-op2-permission-guard.js?v=20260901-i2"></script>
+  <script src="core/marketing-calendar-import.js?v=20270102-mk2"></script><script src="modules/marketing.js?v=20270102-mk2"></script><script src="modules/siniestros.js?v=20270103-1"></script><script src="modules/notificaciones.js?v1360"></script><script src="modules/ia.js?v1291"></script><script src="modules/academia.js?v=20261010-b4-manual-secure"></script><script src="modules/reportes.js?v=20261103-b4003-e4-owner-bridge"></script><script src="modules/portal.js?v=20261002-b4001"></script><script src="modules/portal-v1142-copyfix.js?v=20260930-b3004r5"></script><script src="modules/cronograma.js?v=20261028-b4003-durable-synthetic-task"></script><script src="modules/automatizaciones.js?v1366"></script><script src="modules/cotizador.js?v1355"></script><script src="modules/cotizador-v1203-source-gate.js?v=20260711"></script><script src="modules/comparativo.js?v1355-b4003-visible-offers-20261013"></script><script src="modules/comparativo-v1203-operational-bridge.js?v=20260711"></script><script src="modules/finanzas-facturas.js?v=20270102-fel1"></script><script src="modules/finanzas.js?v=20270102-fel1"></script><script src="modules/calidad.js?v=20270103-1"></script><script src="modules/plantillas.js?v1291"></script><script src="modules/crm-v1198-operational-bridge.js?v=20261002-b3008r4"></script><script src="modules/policy-receipts-v1199-bridge.js?v=20261005-r19"></script><script src="modules/policy-receipts-v1199-detail-guard.js?v=20270103-1"></script><script src="core/backend-lab-receipts-portfolio-native-bridge-v20260801.js?v=20270103-1"></script><script src="modules/cobros-cartera-i65-closure-bridge.js?v=20261002-b3008r5p4"></script><script src="modules/renewals-v1200-operational-bridge.js?v=20261005-r17-i65-20261008-lineage"></script><script src="modules/renewals-v1200-permission-guard.js?v=20261003-b4003r2"></script><script src="modules/issuance-endosos-v1201-bridge.js?v=20270103-1"></script><script src="modules/issuance-endosos-v1201-refinements.js?v=20270103-1"></script><script src="modules/ops-workflows-v1201-bridge.js?v=20270103-1"></script><script src="modules/renewals-v1201-issued-filter.js?v=20261003-b4003r2"></script><script src="modules/portal-v1198-scope-viewer-bridge.js?v=20260711"></script>
 
-  <script src="data/store-firestore-product-operational-p0.js?v=20261031-b4003-goals-isolated-preview"></script><script src="core/record-delete.js?v=20260930-b3004r8"></script>
+  <script src="data/store-firestore-product-operational-p0.js?v=20270102-fel1"></script><script src="core/record-delete.js?v=20260930-b3004r8"></script>
   <script src="core/product-app-p0.js?v=20261013-b4003-protected-stage"></script><script src="core/auth-product-runtime-p0.js?v=20261119-i66-auth-first"></script>
   <script src="core/premium-base.js?v=20270103-1"></script><script src="core/premium.js?v=20270103-1"></script>
   <!-- PWA is last and asynchronous; product startup never waits for worker activation/control. -->
@@ -176,32 +178,45 @@
          Previously ACKNOWLEDGED tasks must never force Ops/Leads on the next login. */
       // R23: inbox is a notification surface, never an automatic navigation owner.
       function inboxScope(){var auth=Orbit.auth&&Orbit.auth.productUser||{};return [tenant(),String(auth.uid||''),activeRole()].join('|');}
+      var inboxEpoch=0,inboxBlocked=false;
+      function hasInboxSession(){return !inboxBlocked && !!(tenant() && Orbit.auth?.productUser?.uid && activeRole());}
+      function clearInbox(){
+        ++refreshSequence; ++inboxEpoch;
+        rows=[];refreshFlight=null;refreshKey='';lastRenderedScope='';refreshState='idle';
+        var drawer=document.getElementById('ops-inbox-drawer');
+        if(drawer){drawer.classList.remove('open');drawer.replaceChildren();}
+        document.getElementById('ops-inbox-back')?.classList.remove('open');
+        paint();
+      }
       function refresh(force){
-        if(!tenant())return Promise.resolve(rows);
+        if(!hasInboxSession()){clearInbox();return Promise.resolve(rows);}
         /* Session activation is the read authority. Never launch an unauthenticated
            inbox call during fast first paint; orbit:auth retries after bootstrap. */
-        if(!Orbit.auth?.productUser?.uid||!activeRole())return Promise.resolve(rows);
+
         var key=inboxScope();
         if(!force&&refreshFlight&&refreshKey===key)return refreshFlight;
-        if(key!==lastRenderedScope){rows=[];lastRenderedScope=key;refreshState='loading';paint();var d=document.getElementById('ops-inbox-drawer');if(d?.classList.contains('open'))open();}
+        if(key!==lastRenderedScope){++inboxEpoch;rows=[];lastRenderedScope=key;refreshState='loading';paint();var d=document.getElementById('ops-inbox-drawer');if(d?.classList.contains('open'))open();}
         var seq=++refreshSequence,role=activeRole();refreshKey=key;refreshState='loading';publishInboxProjection();
         var flight=call(preview()?'orbit360GetAdvisorOpsInboxPreview':'orbit360GetAdvisorOpsInbox',{tenantId:tenant(),activeRole:role,limit:100,includeArchived:true})
           .then(function(out){
             if(seq!==refreshSequence||key!==inboxScope())return rows;
-            rows=[].concat(out&&out.notices||[]);refreshState='ready';
+            if(!Array.isArray(out?.notices)||out.ok===false)throw Error('INBOX_RESPONSE_UNAVAILABLE');
+            rows=out.notices;refreshState='ready';
             {const key=inboxSoundScope();if(inboxChimeDecision(inboxSound,key,rows))playInboxChime();}paint();
             var dr=document.getElementById('ops-inbox-drawer');if(dr?.classList.contains('open'))open();
             return rows;
           }).catch(function(e){
-            if(seq===refreshSequence){refreshState='error';publishInboxProjection();var dr=document.getElementById('ops-inbox-drawer');if(dr?.classList.contains('open'))open();}
+            if(seq===refreshSequence&&key===inboxScope()){rows=[];refreshState='error';paint();var dr=document.getElementById('ops-inbox-drawer');if(dr?.classList.contains('open'))open();}
             try{console.warn('[Gravicentra Inbox]',e&&e.message||e);}catch(x){}return rows;
           }).finally(function(){if(seq===refreshSequence){refreshFlight=null;refreshKey='';}});
         refreshFlight=flight;return flight;
       }
       function updateState(row,action){
-        if(!row||!row.eventId)return Promise.reject(new Error('INBOX_NOTICE_NOT_SELECTED'));
+        const epoch=inboxEpoch;
+        if(!hasInboxSession()||lastRenderedScope!==inboxScope()||!rows.includes(row)||!row?.eventId)return Promise.reject(new Error('INBOX_NOTICE_NOT_SELECTED'));
         return call(preview()?'orbit360UpdateAdvisorOpsInboxStatePreview':'orbit360UpdateAdvisorOpsInboxState',
           {tenantId:tenant(),activeRole:activeRole(),noticeId:row.eventId,action:action}).then(function(out){
+            if(epoch!==inboxEpoch || !hasInboxSession() || lastRenderedScope!==inboxScope())throw Error('INBOX_SCOPE_CHANGED');
             var correct=out&&out.ok===true&&String(out.noticeId||'')===String(row.eventId);
             if(action==='read')correct=correct&&out.read===true;
             if(action==='acknowledge')correct=correct&&out.acknowledged===true;
@@ -213,7 +228,21 @@
             paint();return out;
           });
       }
-      function routeRow(row){if(!row)return;var id=row.entityId||'',type=row.entityType||'',surface=row.targetSurface||(row.direction==='operations'?'ops':'leads');if(type==='negocios'){location.hash=surface==='ops'?'#/ops':'#/leads';setTimeout(function(){Orbit.ciclo&&Orbit.ciclo.openNegocio&&Orbit.ciclo.openNegocio(id);},160);}else{location.hash='#/ops';setTimeout(function(){Orbit.ciclo&&Orbit.ciclo.openGestion&&Orbit.ciclo.openGestion(id);},160);}}
+      function routeRow(row,epoch){
+        if(!row || epoch!==inboxEpoch || !hasInboxSession() || lastRenderedScope!==inboxScope())return;
+        var id=row.entityId,type=row.entityType;
+        if(!id||!['negocios','gestiones'].includes(type))return;
+        var dest=type==='negocios' && (row.targetSurface|| (row.direction==='operations'?'ops':'leads'))==='leads'?'leads':'ops';
+        location.hash='#/'+dest;
+        setTimeout(function(){
+          if(epoch!==inboxEpoch || !hasInboxSession() || lastRenderedScope!==inboxScope() ||
+            location.hash!=='#/'+dest || Orbit.route?.key!==dest)return;
+          var record=Orbit.store?.get(type,id);
+          if(!record||!Orbit.access?.canView?.(type,record,dest))return;
+          if(type==='negocios')Orbit.ciclo?.openNegocio?.(id);
+          else Orbit.ciclo?.openGestion?.(id);
+        },160);
+      }
       /* B4-003: one shared human-identity formatter for Ops/Leads task authors and resolvers.
          Use only already-authorized session/store data; historical technical or
          unidentified actors remain neutral, never attributed to an invented person. */
@@ -240,11 +269,12 @@
         return valid(label)?label:'Usuario del equipo';
       }
       function open(){
+        if(!hasInboxSession()||lastRenderedScope!==inboxScope())return;
         var back=document.getElementById('ops-inbox-back'),dr=document.getElementById('ops-inbox-drawer');
         if(!back){back=document.createElement('div');back.id='ops-inbox-back';back.className='drawer-back';dr=document.createElement('div');dr.id='ops-inbox-drawer';dr.className='drawer';document.body.appendChild(back);document.body.appendChild(dr);back.addEventListener('click',function(){back.classList.remove('open');dr.classList.remove('open');});}
         var esc=Orbit.ui.esc,active=rows.filter(function(r){return !r.archived&&!r.globalResolved;}),resolved=rows.filter(function(r){return !r.archived&&r.globalResolved;}),visible=active.concat(resolved);
-        dr.innerHTML='<div class="imp-head"><div><div class="imp-eyebrow">Colaboración interna</div><div class="imp-title">📥 Tareas compartidas</div></div><button class="imp-x" id="ops-inbox-x">✕</button></div>'+
-          '<div class="inbox-toolbar" style="flex-wrap:wrap;gap:8px"><span class="inbox-active-count"><b>'+active.length+'</b><span>activas</span></span><span class="muted">'+resolved.length+' resueltas sin archivar</span><button class="btn ghost sm" id="ops-inbox-home" type="button">Ir a Inicio</button><button class="btn ghost sm" id="ops-inbox-sound" type="button" aria-pressed="'+(soundEnabled()?'true':'false')+'">'+(soundEnabled()?'🔔 Silenciar avisos':'🔕 Activar sonido')+'</button><button class="btn ghost sm" id="ops-inbox-archive-resolved">Archivar resueltas</button></div>'+ 
+        dr.innerHTML='<div class="imp-head"><div><div class="imp-eyebrow">Colaboración interna</div><div class="imp-title">📥 Tareas compartidas <span role="status" class="inbox-active-count">'+(refreshState==='ready'?'<b>'+active.length+'</b> '+(active.length===1?'activa':'activas'):refreshState==='error'?'Sin confirmar':'Actualizando…')+'</span></div></div><button class="imp-x" id="ops-inbox-x">✕</button></div>'+
+          '<div class="inbox-toolbar" style="flex-wrap:wrap;gap:8px"><span class="muted">'+(refreshState==='ready'?resolved.length+' resueltas sin archivar':'')+'</span><button class="btn ghost sm" id="ops-inbox-home" type="button">Ir a Inicio</button><button class="btn ghost sm" id="ops-inbox-sound" type="button" aria-pressed="'+(soundEnabled()?'true':'false')+'">'+(soundEnabled()?'🔔 Silenciar avisos':'🔕 Activar sonido')+'</button><button class="btn ghost sm" id="ops-inbox-archive-resolved">Archivar resueltas</button></div>'+ 
           '<div class="imp-body"><div class="cfg-note" style="margin-bottom:10px"><b>Estados separados:</b> “Reconocida por ti” es personal. “Resuelta para todos” cierra la tarea compartida para sus destinatarios.</div><div class="inbox-list" data-inbox-render-count="'+visible.length+'">'+(visible.length?visible.map(function(n){
             var resolved=!!n.globalResolved,cls=resolved?'inbox-attended':n.acknowledged?'inbox-read':n.read?'inbox-read':'inbox-new',status=n.statusLabel||resolved&&'Resuelta para todos'||n.acknowledged&&'Reconocida por ti'||n.read&&'Vista por ti'||'Nueva';
             var actor=inboxHumanIdentity(n.actorName,n.actorUid),recipient=n.targetType==='advisor'?'Asesor asignado':n.targetType==='role'?'Equipo operativo':'Destinatario autorizado',owner=n.targetType==='advisor'?'Asesor responsable':'Equipo autorizado';
@@ -257,11 +287,11 @@
         dr.querySelector('#ops-inbox-sound').onclick=function(){try{localStorage.setItem(soundPreferenceKey(),soundEnabled()?'off':'on');}catch(_e){}armInboxSound();open();};
         function byEvent(id){return rows.find(function(r){return String(r.eventId||'')===String(id||'');});}
         dr.querySelectorAll('[data-inbox-event]').forEach(function(b){b.onclick=function(){
-          var row=byEvent(b.dataset.inboxEvent);
+          var row=byEvent(b.dataset.inboxEvent),epoch=inboxEpoch;
           back.classList.remove('open');dr.classList.remove('open');
           updateState(row,'read').then(function(){return refresh(true);}).catch(function(){
             if(Orbit.ui&&Orbit.ui.toast)Orbit.ui.toast('No se confirmó como vista; la gestión se abrirá sin registrar lectura.');
-          }).finally(function(){routeRow(row);});
+          }).finally(function(){routeRow(row,epoch);});
         };});
         function runStateButton(b,row,action,pendingText,successText){
           if(!b||b.disabled)return;
@@ -282,10 +312,18 @@
         back.classList.add('open');dr.classList.add('open');
       }
       if(bell)bell.addEventListener('click',function(){refresh().then(open);});
-      document.addEventListener('orbit:session',function(){setTimeout(refresh,80);});
+      document.addEventListener('orbit:session:blocked',function(){inboxBlocked=true;clearInbox();});
+      document.addEventListener('orbit:session',function(){
+        if(!hasInboxSession()||lastRenderedScope!==inboxScope())clearInbox();
+        setTimeout(refresh,80);
+      });
       /* Fired AFTER productApp activates router, membership and user auth.
          This closes the cold-login race without waiting for inbox before first render. */
-      document.addEventListener('orbit:auth',function(){setTimeout(function(){refresh(true);},80);});
+      document.addEventListener('orbit:auth',function(){
+        inboxBlocked=!Orbit.auth?.productUser?.uid;
+        if(!hasInboxSession()||lastRenderedScope!==inboxScope())clearInbox();
+        setTimeout(function(){refresh(true);},80);
+      });
       document.addEventListener('orbit:ciclo',function(){setTimeout(refresh,80);});
       window.addEventListener('orbit:product-readonly-bootstrap',function(e){if(e&&e.detail&&e.detail.ready===true)setTimeout(refresh,100);});
       setTimeout(refresh,1200);

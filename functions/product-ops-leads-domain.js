@@ -42,7 +42,7 @@ const BUSINESS_MUTABLE_FIELDS = Object.freeze([
 const MANAGEMENT_MUTABLE_FIELDS = Object.freeze([
   'lista','tipo','titulo','clienteId','polizaId','negocioId','cancelacionId','asesorId','aseguradoraId','ramo','pais','moneda','producto','estado','prioridad','vence',
   'proximaAccion','checklist','nota','notas','origen','bitacora','comentarios','creado','actualizado','resultado',
-  'adjuntos','documentoCargaPendiente','documentoCargaFallida'
+  'adjuntos','documentoCargaPendiente','documentoCargaFallida','resolutionRequest'
 ]);
 const BUSINESS_CREATE_EXTRA_FIELDS = Object.freeze(['plan','segmento','aseguradoraIds','puntoIngreso','commercialIdentityId','sourceOpportunityId','polizaId','cancelacionId','prob','proximoToque','descripcion','cadenciaActiva','cadencia','cadenciaRetrasoDias','nroCotizacion','decision','bitacora','motivoPerdido','checklist','colLeads','notas','comentarios','vence','creado','actualizado','ultimoContacto']);
 const MANAGEMENT_CREATE_EXTRA_FIELDS = Object.freeze(['cancelacionId','ramo','pais','moneda','producto','vence','proximaAccion','checklist','notas','bitacora','comentarios','creado','actualizado','resultado','adjuntos','documentoCargaPendiente','documentoCargaFallida','reclamoId']);
@@ -246,7 +246,8 @@ function protectedEndorsementLink(before,policy,entityId){
 
 async function validateEndorsementMutation(tx,{tenantId,authz,operation,entityId,payload,before,after,previewOnly}){
   if(after.workflowType!=='endorsement_request')return;
-  if(!['create_management','update_management','assign_management','archive_management'].includes(operation))
+  const verifiedClose=operation==='resolve_management'&&after.resolution&&after.resolution.kind==='endorsement';
+  if(!verifiedClose&&!['create_management','update_management','assign_management','archive_management'].includes(operation))
     throw new HttpsError('failed-precondition','ENDOSO_WORKFLOW_OWNER_REQUIRED: usa el ciclo de aprobación del endoso.');
   if(!text(after.polizaId,180)||!text(after.clienteId,180)||!text(after.endorsementType,100)||!text(after.endorsementKey,400))
     throw new HttpsError('failed-precondition','ENDOSO_POLICY_LINK_REQUIRED');
@@ -303,6 +304,133 @@ async function validateEndorsementMutation(tx,{tenantId,authz,operation,entityId
   }
   if(after.endorsementStage!=='APLICADO'&&norm(after.estado)==='resuelta')
     throw new HttpsError('failed-precondition','ENDOSO_CANNOT_RESOLVE_BEFORE_APPLICATION');
+}
+
+// Ops closes the existing management only after its outcome is proven. The
+// policy writer remains the sole owner of policy/receipt/vehicle mutations.
+// In particular a policy commit followed by a failed Ops close is resumed by
+// verifying its durable links here, never by replaying the policy operation.
+function managementResolutionKind(row){
+  return ({issuance_request:'issuance',renewal_proposals:'renewal',renewal_accepted:'renewal',
+    endorsement_request:'endorsement',cancellation_request:'cancellation'})[text(row&&row.workflowType,80)]||'';
+}
+async function verifyManagementResolution(tx,{authz,entityId,before,after,payload,rid,previewOnly}){
+  if(norm(after.estado)!=='resuelta'||before&&norm(before.estado)==='resuelta')return null;
+  assertRecordCountryScope(authz.member,before,after);
+  const request=payload.resolutionRequest&&typeof payload.resolutionRequest==='object'?payload.resolutionRequest:{};
+  const ownedKind=managementResolutionKind(before)||managementResolutionKind(after);
+  const terminalIssuance=ownedKind==='issuance'&&['CANCELADA','RECHAZADA'].includes(text(after.emissionStage,80));
+  const kind=text(request.kind,40)||(terminalIssuance?'issuance_terminal':ownedKind)||'administrative';
+  if(!['administrative','claim_followup','issuance_terminal','issuance','renewal','endorsement','cancellation'].includes(kind)||
+     ownedKind&&kind!==ownedKind&&!(terminalIssuance&&kind==='issuance_terminal'))
+    throw new HttpsError('failed-precondition','OPS_RESOLUTION_WORKFLOW_RESULT_MISMATCH');
+  if(before&&ownedKind&&managementResolutionKind(after)!==ownedKind)
+    throw new HttpsError('failed-precondition','OPS_RESOLUTION_WORKFLOW_OWNER_IMMUTABLE');
+  const clientId=text((before&&before.clienteId)||after.clienteId,180);
+  const sourcePolicyId=text((before&&(before.sourcePolicyId||before.polizaId))||after.sourcePolicyId||after.polizaId,180);
+  if(before&&(text(after.clienteId,180)!==text(before.clienteId,180)||
+      text(after.polizaId,180)!==text(before.polizaId,180)))
+    throw new HttpsError('failed-precondition','OPS_RESOLUTION_CONTEXT_IMMUTABLE');
+  const read=async(collection,recordId)=>{
+    if(!recordId)return null;
+    const s=await tx.get(dataRef(authz.tenantId,collection,id(recordId,collection+'Id')));
+    const row=s.exists?s.data()||{}:null;
+    if(!row||row.tenantId&&row.tenantId!==authz.tenantId||row.deleted===true||row.eliminado===true)
+      throw new HttpsError('failed-precondition','OPS_RESOLUTION_CANONICAL_RECORD_REQUIRED');
+    return row;
+  };
+  const client=await read('clientes',clientId);
+  if(client&&text(client.pais,8).toUpperCase()!==text(after.pais,8).toUpperCase())
+    throw new HttpsError('permission-denied','OPS_RESOLUTION_CLIENT_COUNTRY_MISMATCH');
+  let policyId='',operationManagementId='',policy=null,documentRef='',claimId='',claimState='';
+  const policyMutationClaimed=!['administrative','claim_followup','issuance_terminal'].includes(kind);
+  if(kind==='issuance_terminal'){
+    if(!terminalIssuance||!before||!['PROPUESTA_ACEPTADA','PENDIENTE_DOCUMENTOS','PENDIENTE_INSPECCION','PENDIENTE_EMISION'].includes(before.emissionStage)||
+       !ADMIN_ROLES.has(authz.actor.activeRole)||text(before.policyCreatedId)||text(after.policyCreatedId))
+      throw new HttpsError('failed-precondition','OPS_RESOLUTION_ISSUANCE_TERMINAL_OWNER_REQUIRED');
+    const linked=await tx.get(dataRef(authz.tenantId,'polizas','_').parent.where('solicitudEmisionId','==',entityId).limit(1));
+    if(linked.docs.length)throw new HttpsError('failed-precondition','OPS_RESOLUTION_ISSUANCE_ALREADY_APPLIED');
+    operationManagementId=entityId;
+  }
+  if(kind==='claim_followup'){
+    claimId=text(before&&before.reclamoId,180);const claim=await read('reclamos',claimId);
+    if(!claim||text(claim.clienteId,180)!==clientId||text(claim.pais,8).toUpperCase()!==text(after.pais,8).toUpperCase()||
+       text(claim.polizaId,180)!==text(after.polizaId,180)||!['pagado','rechazado'].includes(norm(claim.estado))||
+       !text(claim.motivoEstadoFinal,1000))
+      throw new HttpsError('failed-precondition','OPS_RESOLUTION_FINAL_CLAIM_READBACK_REQUIRED');
+    claimState=text(claim.estado,80);
+  }
+  if(policyMutationClaimed){
+    if(!ADMIN_ROLES.has(authz.actor.activeRole))throw new HttpsError('permission-denied','OPS_RESOLUTION_POLICY_ROLE_REQUIRED');
+    if(!clientId)throw new HttpsError('failed-precondition','OPS_RESOLUTION_CLIENT_REQUIRED');
+    policyId=text(request.policyId||(kind==='issuance'?after.policyCreatedId:kind==='renewal'?
+      after.directRenewalPolicyId||after.nuevaPolizaId:after.polizaId),180);
+    if(!policyId)throw new HttpsError('failed-precondition','OPS_RESOLUTION_POLICY_REQUIRED');
+    policy=await read('polizas',policyId);
+    if(text(policy.clienteId,180)!==clientId||text(policy.pais,8).toUpperCase()!==text(after.pais,8).toUpperCase()||
+       !advisorAllowed(authz.member,policy.asesorId,'ops',authz.actor.activeRole,authz.accessConfig))
+      throw new HttpsError('permission-denied','OPS_RESOLUTION_POLICY_SCOPE_MISMATCH');
+    if(previewOnly&&(policy.__syntheticQa!==true||!/^b4003qa_[A-Za-z0-9._:-]+$/.test(policyId)))
+      throw new HttpsError('permission-denied','OPS_RESOLUTION_PREVIEW_SYNTHETIC_POLICY_ONLY');
+    operationManagementId=text(request.operationManagementId||(ownedKind?entityId:''),180);
+    if(ownedKind&&operationManagementId&&operationManagementId!==entityId)
+      throw new HttpsError('failed-precondition','OPS_RESOLUTION_SAME_MANAGEMENT_REQUIRED');
+    let owner=operationManagementId===entityId?after:await read('gestiones',operationManagementId);
+    if(kind!=='cancellation'&&(!owner||managementResolutionKind(owner)!==kind||
+       text(owner.clienteId,180)!==clientId||text(owner.pais,8).toUpperCase()!==text(after.pais,8).toUpperCase()||
+       operationManagementId!==entityId&&norm(owner.estado)!=='resuelta'))
+      throw new HttpsError('failed-precondition','OPS_RESOLUTION_OPERATION_MANAGEMENT_REQUIRED');
+    if(owner&&sourcePolicyId&&kind!=='issuance'&&text(owner.sourcePolicyId||owner.polizaId,180)!==sourcePolicyId)
+      throw new HttpsError('failed-precondition','OPS_RESOLUTION_SOURCE_POLICY_MISMATCH');
+    documentRef=text(policy.documentRef,1000);
+    if(kind==='issuance'){
+      if(text(policy.solicitudEmisionId,180)!==operationManagementId||!text(policy.numero,180)||!documentRef)
+        throw new HttpsError('failed-precondition','OPS_RESOLUTION_ISSUANCE_LINK_REQUIRED');
+      if(text(owner.sourcePolicyId,180)){
+        const origin=await read('polizas',text(owner.sourcePolicyId,180));
+        if(text(origin.clienteId,180)!==clientId||text(origin.pais,8).toUpperCase()!==text(after.pais,8).toUpperCase()||
+           text(origin.renovadaPor,180)!==policyId||text(policy.renuevaDe,180)!==text(owner.sourcePolicyId,180))
+          throw new HttpsError('failed-precondition','OPS_RESOLUTION_RENEWAL_LINK_REQUIRED');
+      }
+      if(ownedKind){after.policyCreatedId=policyId;after.policyNumber=text(policy.numero,180);after.emissionStage='EMITIDA';after.documentRef=documentRef;}
+    }else if(kind==='renewal'){
+      const originId=text(owner.sourcePolicyId||owner.polizaId,180),origin=await read('polizas',originId);
+      let linked=text(policy.gestionRenovacionId,180)===operationManagementId;
+      if(!linked&&text(policy.solicitudEmisionId,180)){
+        const issuance=await read('gestiones',text(policy.solicitudEmisionId,180));
+        linked=issuance.workflowType==='issuance_request'&&text(issuance.renewalManagementId,180)===operationManagementId&&
+          text(issuance.clienteId,180)===clientId&&text(issuance.sourcePolicyId,180)===originId;
+      }
+      if(!origin||text(origin.clienteId,180)!==clientId||text(origin.pais,8).toUpperCase()!==text(after.pais,8).toUpperCase()||text(origin.renovadaPor,180)!==policyId||
+         text(policy.renuevaDe,180)!==originId||!linked||!text(policy.numero,180)||!documentRef)
+        throw new HttpsError('failed-precondition','OPS_RESOLUTION_RENEWAL_LINK_REQUIRED');
+      if(ownedKind){after.nuevaPolizaId=policyId;if(text(policy.gestionRenovacionId,180)===entityId)after.directRenewalPolicyId=policyId;}
+    }else if(kind==='endorsement'){
+      if(policyId!==text(owner.polizaId,180)||text(policy.ultimoEndosoId,180)!==operationManagementId||
+         ![].concat(policy.historial||[]).some(x=>x&&text(x.gestionId,180)===operationManagementId)||
+         !text(owner.documentRef)||!text(owner.referenciaAseguradora)||!validDate(owner.fechaEfectiva))
+        throw new HttpsError('failed-precondition','OPS_RESOLUTION_ENDORSEMENT_PROOF_REQUIRED');
+      documentRef=text(owner.documentRef,1000);
+      if(ownedKind){after.endorsementStage='APLICADO';after.policyUpdatedId=policyId;}
+    }else if(kind==='cancellation'){
+      if(policyId!==sourcePolicyId||norm(policy.estado)!=='cancelada'||!validDate(policy.fechaCancelacion)||
+         !text(policy.motivoCancelacion)||!text(policy.cancelacionDocumentoRef)||!text(policy.referenciaCancelacion))
+        throw new HttpsError('failed-precondition','OPS_RESOLUTION_CANCELLATION_PROOF_REQUIRED');
+      documentRef=text(policy.cancelacionDocumentoRef,1000);
+    }
+  }
+  const outcome=text(payload.resultado||after.resultado,3000)||
+    (policyMutationClaimed?'Operación confirmada: '+({issuance:'emisión',renewal:'renovación',endorsement:'endoso',cancellation:'cancelación'})[kind]+' · póliza '+text(policy.numero,180):'');
+  if(outcome.length<5)throw new HttpsError('failed-precondition','OPS_RESOLUTION_RESULT_REQUIRED');
+  const resolution={version:1,kind,policyId,sourcePolicyId,operationManagementId,documentRef,claimId,claimState,
+    policyMutationClaimed,verified:true,requestId:rid,
+    actorUid:authz.actor.uid,actorName:authz.actor.name,actorRole:authz.actor.activeRole,
+    verifiedAt:new Date().toISOString(),activityId:(previewOnly?'b4003qa_act_res_':'act_res_')+sha(authz.tenantId+'|'+rid).slice(0,24)};
+  after.resultado=outcome;after.resolution=resolution;after.resolvedAt=now();after.proximaAccion='Cerrada';
+  after.bitacora=[].concat(after.bitacora||[],[{ts:resolution.verifiedAt,user:authz.actor.name,actorUid:authz.actor.uid,
+    actorName:authz.actor.name,campo:'Resolución',de:text(before&&before.estado),a:outcome,origen:'canonical_ops',requestId:rid,
+    resolutionKind:kind,policyId,operationManagementId}]);
+  return resolution;
 }
 
 async function execute(request,previewOnly=false,ingressContext=null){const d=request.data||{},operation=norm(d.operation);if(!OPERATIONS.has(operation))throw new HttpsError('invalid-argument','Operación no soportada.');const authz=ingressContext?ingressContext.authz:await authorize(request,operation),cfg=await config(authz.tenantId),motivo=reason(d);let payload=d.payload&&typeof d.payload==='object'?d.payload:{};const isBusiness=operation.includes('business'),entityType=isBusiness?'negocios':'gestiones';let entityId=text(d.entityId||payload.id,180),prepared=null;
@@ -457,11 +585,22 @@ else if(operation==='hide_management_card'){
 else if(operation==='resolve_management'){copyAllowed(after,payload,MANAGEMENT_MUTABLE_FIELDS.filter(k=>k!=='estado'));copyWorkflowManagementFields(after,payload,before);after.estado='Resuelta';after.resultado=text(payload.resultado||payload.result||after.resultado,3000);after.resolvedAt=now();}
 else if(operation==='reopen_management'){copyAllowed(after,payload,MANAGEMENT_MUTABLE_FIELDS.filter(k=>k!=='estado'));copyWorkflowManagementFields(after,payload,before);after.estado='Pendiente';after.reopenedAt=now();}
 else if(operation==='archive_management'){after.archivado=true;copyAllowed(after,payload,DELETE_AUDIT_FIELDS);}
+const resolution=entityType==='gestiones'?await verifyManagementResolution(tx,{authz,entityId,before,after,payload,rid,previewOnly}):null;
 if(!prepared&&entityType==='gestiones'&&after.workflowType==='endorsement_request'&&operation!=='hide_management_card')
   await validateEndorsementMutation(tx,{tenantId:authz.tenantId,authz,operation,entityId,payload,before,after,previewOnly});
 if(!advisorAllowed(authz.member,after.asesorId||payload.asesorId||payload.advisorId,authorizationDomain,authz.actor.activeRole,authz.accessConfig))throw new HttpsError('permission-denied','El asesor está fuera de su alcance activo.');
 if(previewOnly===true){after.previewWrite=true;after.previewSource='hosting-preview-uat';after.previewWriteAt=now();}
 after.tenantId=authz.tenantId;after.schemaVersion=VERSION;after.updatedAt=now();after.updatedByUid=authz.actor.uid;if(!before){after.createdAt=now();after.createdByUid=authz.actor.uid;}
+if(resolution)tx.set(dataRef(authz.tenantId,'actividades',resolution.activityId),{
+  id:resolution.activityId,tenantId:authz.tenantId,clienteId:text(after.clienteId,180),
+  polizaId:resolution.policyId||text(after.polizaId,180),gestionId:entityId,negocioId:text(after.negocioId,180),
+  asesorId:text(after.asesorId,180),pais:text(after.pais,8),tipo:'sistema',icon:'✅',fecha:localDate(),
+  titulo:resolution.policyMutationClaimed?'Operación de póliza vinculada a Ops':'Resultado de gestión registrado',
+  detalle:after.resultado,resolutionKind:resolution.kind,policyMutationClaimed:resolution.policyMutationClaimed,
+  operationManagementId:resolution.operationManagementId,operationId:rid,previewWrite:previewOnly===true,
+  ...(previewOnly?{previewSource:'hosting-preview-uat',__syntheticQa:true}:after.__syntheticQa===true?{__syntheticQa:true}:{}),
+  createdAt:now(),createdByUid:authz.actor.uid
+},{merge:false});
 // The Ops write owner publishes the Client 360 event inside the SAME
 // Firestore transaction as the canonical management record. The browser
 // must never optimistically report a second, non-durable activity write.
@@ -486,6 +625,17 @@ tx.set(entity,after,{merge:true});tx.set(eventRef(authz.tenantId,eventId,preview
 tx.set(req,{status:'committed',operation,entityType,entityId,eventId,result,committedAt:now()},{merge:true});return result;});
 if(ingressContext)ingressContext.commitOutcome=committed;
 const confirmed=await entity.get();if(!confirmed.exists)throw new HttpsError('internal','Canonical workflow readback missing.');const confirmedRow=confirmed.data()||{};const readAction=(operation==='create_management'||operation==='create_business'||operation==='portal_request')?'insert':'update';const response={canonicalReadback:true,canonicalReadbackCount:1,readback:[{collection:entityType,id:entityId,action:readAction,exists:true}],collaborationReadback:[].concat(confirmedRow.comentarios||[]).slice(-1)[0]||null};
+if(entityType==='gestiones'&&norm(confirmedRow.estado)==='resuelta'&&confirmedRow.resolution){
+  const proof=confirmedRow.resolution,activity=await dataRef(authz.tenantId,'actividades',id(proof.activityId,'resolutionActivityId')).get();
+  if(proof.verified!==true||!activity.exists||text(activity.data().gestionId,180)!==entityId||
+     text(activity.data().operationId,180)!==text(proof.requestId,180))
+    throw new HttpsError('internal','OPS_RESOLUTION_DURABLE_READBACK_REQUIRED');
+  response.resolutionReadback={...proof,managementId:entityId,clienteId:text(confirmedRow.clienteId,180),
+    estado:confirmedRow.estado,resultado:confirmedRow.resultado,proximaAccion:text(confirmedRow.proximaAccion,300),bitacora:confirmedRow.bitacora,
+    policyCreatedId:text(confirmedRow.policyCreatedId,180),policyUpdatedId:text(confirmedRow.policyUpdatedId,180),
+    nuevaPolizaId:text(confirmedRow.nuevaPolizaId,180),directRenewalPolicyId:text(confirmedRow.directRenewalPolicyId,180),
+    emissionStage:text(confirmedRow.emissionStage,80),endorsementStage:text(confirmedRow.endorsementStage,80),activityExists:true};
+}
 if(['create_management','portal_request'].includes(operation)&&confirmedRow.clienteId&&confirmedRow.workflowType!=='endorsement_request'){
   const activityId=text(confirmedRow.actividadCliente360Id,180);
   const activitySnap=activityId?await dataRef(authz.tenantId,'actividades',activityId).get():null;

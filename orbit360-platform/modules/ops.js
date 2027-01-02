@@ -9,7 +9,7 @@ window.Orbit = window.Orbit || {};
 Orbit.modules = Orbit.modules || {};
 Orbit.modules.ops = (function () {
   const U = Orbit.ui, K = Orbit.kit, C = () => Orbit.ciclo;
-  let host, unsub;
+  let host, unsub, observedStore;
   const st = { q: '', fAseg: '', fAse: '', showAllTasks: false };
 
   function isAdvisor() {
@@ -17,16 +17,22 @@ Orbit.modules.ops = (function () {
   }
 
   function render(h) {
+    if(unsub && observedStore!==Orbit.store){unsub();unsub=null;}
     host = h;
     draw();
     if (!unsub) {
-      const re = () => { if (Orbit.route && Orbit.route.key === 'ops' && document.body.contains(host)) draw(); };
-      const u1 = Orbit.store.on(re);
+      const source=observedStore=Orbit.store;
+      const re = () => {
+        if(source!==observedStore || Orbit.route?.key!=='ops' || !document.body.contains(host))return;
+        if(source!==Orbit.store){render(host);return;}
+        draw();
+      };
+      const u1 = source.on(re);
       const f = () => re();
       document.addEventListener('orbit:ciclo', f);
       document.addEventListener('orbit:pais', f);
       document.addEventListener('orbit:session', f);
-       document.addEventListener('orbit:inbox-state', f);
+      document.addEventListener('orbit:inbox-state', f);
       unsub = () => { u1(); document.removeEventListener('orbit:ciclo', f); document.removeEventListener('orbit:pais', f); document.removeEventListener('orbit:session', f); document.removeEventListener('orbit:inbox-state', f); };
       // Reconcile a server snapshot that could have arrived between first draw and subscription.
       Promise.resolve().then(re);
@@ -35,8 +41,10 @@ Orbit.modules.ops = (function () {
 
   function draw() {
     const advisor = isAdvisor();
+    const status = {negocio:C().boardReadState('negocios'), gestion:C().boardReadState('gestiones')};
+    const count = (kind, total) => status[kind] === 'ready' ? total : status[kind] === 'blocked' ? 'Sin acceso o error de lectura' : 'Cargando';
     let board = C().opsBoard();
-    const actionRanks=C().actionQueueRanks?C().actionQueueRanks('ops'):{};
+
     // A Leads handoff is an authorized collaboration event on the SAME negocio.
     // If the opportunity remains in a commercial stage, the regular Ops columns
     // do not include it. Project the pending handoff here without creating a
@@ -66,6 +74,8 @@ Orbit.modules.ops = (function () {
       board = board.map(col=>Object.assign({},col,{items:col.items.filter(matchesFilters)}));
       incoming=incoming.filter(matchesFilters);
     }
+    const queue=board.flatMap(col=>col.items.filter(it=>it.kind==='negocio').map(it=>it.rec));
+    const actionRanks=C().actionQueueRanks('ops',queue.concat(incoming.map(it=>it.rec)));
     // Cronograma's protected 'tareas' records are NOT gestiones. Project
     // their signed, country-scoped snapshot here without copying or converting
     // the underlying record; creation/completion retains one durable owner.
@@ -102,7 +112,7 @@ Orbit.modules.ops = (function () {
         ${(st.q || st.fAseg || (!advisor && st.fAse)) ? '<button class="btn ghost sm" id="op-clear">✕ Limpiar</button>' : ''}
       </div>
       <div class="ops-legend">
-        <span class="muted">${advisor ? 'Tu operación' : 'Tablero operativo en vivo'} · <b>${totNeg}</b> negocios en flujo · <b>${totGes}</b> gestiones</span>
+        <span class="muted" role="status">${advisor ? 'Tu operación' : 'Tablero operativo en vivo'} · <b>${count('negocio',totNeg)}</b> negocios en flujo · <b>${count('gestion',totGes)}</b> gestiones</span>
         <span class="ops-sync">🔁 Sincronizado con Orbit Leads</span>
         <button class="btn ghost sm" id="op-shared-inbox" type="button">📥 Tareas compartidas</button>
       </div>
@@ -116,7 +126,7 @@ Orbit.modules.ops = (function () {
           </div>`).join('')}</div>`:'<div class="muted" style="margin-top:10px;font-size:12px">No hay tareas de agenda en el alcance y filtros actuales.</div>'}
         ${tasks.length>8?`<button type="button" class="btn ghost sm" id="op-show-tasks" style="margin-top:8px">${st.showAllTasks?'Mostrar menos':'Mostrar las '+tasks.length+' tareas'}</button>`:''}
       </section>
-      <div class="kanban">${board.map(col => kcol(col, advisor, actionRanks)).join('')}</div>
+      <div class="kanban">${board.map(col => kcol(col, advisor, actionRanks, status[col.def.kind])).join('')}</div>
     </div>`;
     C().wireCards(host);
     const lists = host.querySelector('#op-lists'); if (lists) lists.addEventListener('click', () => C().gestionarListas('opsListas'));
@@ -137,12 +147,13 @@ Orbit.modules.ops = (function () {
     if (!advisor) host.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { b.dataset.add === 'gestion' ? C().nuevaGestion() : C().nuevoNegocio(); }));
   }
 
-  function kcol(col, advisor, actionRanks) {
+  function kcol(col, advisor, actionRanks, state) {
+    const waiting = state === 'loading' ? 'Cargando tarjetas…' : state === 'blocked' ? 'No se pudo confirmar la lectura' : '';
     const L = col.def;
     const cards = col.items.map(it => it.kind === 'negocio' ? C().cardNegocio(it.rec, { board: 'ops', actionRank:(actionRanks||{})[it.rec.id]||0 }) : C().cardGestion(it.rec)).join('');
     return `<div class="kcol">
-      <div class="kcol-h2" style="--lc:${L.color}"><span class="kcol-emoji">${L.emoji}</span><b>${L.nombre}</b><span class="kcount">${col.items.length}</span></div>
-      <div class="kcol-body">${cards || '<div class="kempty">Sin tarjetas</div>'}${advisor ? '' : `<button class="kadd" data-add="${L.kind}">+ ${L.kind === 'gestion' ? 'Gestión' : 'Ingreso'}</button>`}</div>
+      <div class="kcol-h2" style="--lc:${L.color}"><span class="kcol-emoji">${L.emoji}</span><b>${L.nombre}</b><span class="kcount">${waiting ? '—' : col.items.length}</span></div>
+      <div class="kcol-body">${cards || '<div class="kempty">'+(waiting || 'Sin tarjetas')+'</div>'}${advisor ? '' : `<button class="kadd" data-add="${L.kind}">+ ${L.kind === 'gestion' ? 'Gestión' : 'Ingreso'}</button>`}</div>
     </div>`;
   }
 
