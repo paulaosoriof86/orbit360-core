@@ -197,6 +197,12 @@ test('a release adds files and rebuilds the served entry page from its source',t
   const page=read('index.html');assert.ok(page.includes('core/new.js?orbitBuild='+out.buildId)&&page.includes('s.css?v1&orbitBuild='+out.buildId)&&page.includes(icon)&&!page.includes(old.buildId));
   assert.ok(read('sw.js').includes("'orbit360-"+out.buildId+"'"));assert.equal(read('core/new.js'),'1\n');
   assert.throws(()=>run({...plan,pins:plan.pins.map(p=>p.path.endsWith('new.js')?{...p,before:p.after}:p)}));
+  // A source file the package never carried is added only when the release names it.
+  const late={path:P+'core/new.js',after:plan.pins[0].after,sha256:plan.pins[0].sha256},inTree={...plan,pins:plan.pins.map(p=>p.path.endsWith('new.js')?{...p,before:'d'.repeat(40)}:p)};
+  assert.throws(()=>run(inTree),/FOCAL_OUTPUT_FILES|FOCAL_OUTPUT_DIFF/);
+  const [named,readNamed]=run({...inTree,unpackaged:[late]});assert.equal(named.files,6);assert.equal(readNamed('core/new.js'),'1\n');assert.deepEqual(named.changed,out.changed);
+  const [same]=run({...plan,pins:plan.pins.slice(1),unpackaged:[late]});assert.equal(same.files,6);assert.deepEqual(same.changed,out.changed);
+  assert.throws(()=>run({...plan,unpackaged:[{...late,path:P+'sw.js'}]}));
   put(site,'index.html',served['index.html']+'<!-- other -->');assert.throws(()=>run(),/FOCAL_SERVED_PREIMAGE_index/);put(site,'index.html',served['index.html']);
   put(site,'core/new.js','already');const b=baseline();b.manifest.push({relative:'core/new.js',hash:pkg.sha(Buffer.from('already'))});
   const w=path.join(dir,'dup');fs.mkdirSync(w);assert.throws(()=>focal.compose(repo,{...plan,baseline:{...old,files:6}},b,w),/DECLARED_NEW/);

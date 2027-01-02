@@ -11567,7 +11567,14 @@
       "generation": "1798864484612982",
       "sha256": "dd9ccb7edeb8157ae11fd562ff29a30840e731742392608861eec487fdc9b35e",
       "bytes": 3504745
-    }
+    },
+    "unpackagedOwners": [
+      "orbit360-platform/core/document-intelligence-router-p08.js",
+      "orbit360-platform/core/document-source-wire-p05.js",
+      "orbit360-platform/core/excel-workbook-adapter-p04.js",
+      "orbit360-platform/core/extraction-proposal-p05.js",
+      "orbit360-platform/core/recurring-insurance-document-extractor.js"
+    ]
   },
   "lastConsumedFocalHostingRelease": {
     "generation": 8,
