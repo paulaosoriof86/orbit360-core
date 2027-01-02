@@ -13,7 +13,8 @@ const { text, norm } = C;
 
 const DIRECCION = ['direccion', 'superadmin', 'super_admin', 'admintenant', 'admin_tenant', 'admin'];
 const GRADO = Object.fromEntries(Object.entries(C.GRADOS).map(([k, l]) => [k, l.includes('direccion') ? [...DIRECCION, ...l, ...(k === 'finanzas' ? ['finance'] : [])].map(C.norm) : l]));
-const MAX_CASOS = 60, MAX_FILAS = 2000, MEMORIA_DIAS = 90, TOPE_USD = 30;
+const MAX_CASOS = 60, MAX_FILAS = 2000, MEMORIA_DIAS = 90, TOPE_USD = 30, MAX_FOTO = 150000;
+const borrarCampo = () => require('firebase-admin/firestore').FieldValue.delete();
 const idValido = v => { const s = text(v, 200); return s && !/[\/]/.test(s) && !/^\.{1,2}$/.test(s) && !/^__.*__$/.test(s) ? s : ''; };
 const MENSAJES = {
   AGENTS_OFF: ['failed-precondition', 'La Oficina está apagada.'], AGENT_ROLE_DENIED: ['permission-denied', 'Tu rol no puede hacer esto.'],
@@ -68,7 +69,7 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
   };
   const limiteDe = ia => Math.min(Number(ia.limitUsd) || 0, TOPE_USD);
   const iaLista = ia => ia.enabled === true && /^projects\/[^/]+\/secrets\/[^/]+\/versions\/[^/]+$/.test(text(ia.secretName, 300)) && !!text(ia.model) && limiteDe(ia) > 0 && Number(ia.inputMicros) > 0 && Number(ia.outputMicros) > 0;
-  async function config(t) { const d = await cfgRef(t).get(), c = d.exists ? d.data() || {} : {}; return { encendida: c.enabled === true, ia: c.ai && typeof c.ai === 'object' ? c.ai : {} }; }
+  async function config(t) { const d = await cfgRef(t).get(), c = d.exists ? d.data() || {} : {}; return { encendida: c.enabled === true, retratos: c.portraits && typeof c.portraits === 'object' ? c.portraits : {}, ia: c.ai && typeof c.ai === 'object' ? c.ai : {} }; }
   const motor = (s, cfg, writer) => createAgentEngine({
     agents: Object.keys(C.ACTIVOS).map(id => ({ id, roles: { decide: DIRECCION.map(norm) }, prepare: ({ input }) => input })), store: almacen(s), enabled: cfg.encendida, clock: ahora, writer: writer || null
   });
@@ -181,7 +182,7 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
     const m = ahora().toISOString().slice(0, 7), lista = iaLista(cfg.ia);
     const [borradores, gastado] = await Promise.all([cfg.encendida ? motor(s, cfg).list({ scope: { t }, actor: quien(s) }) : [], lista && s.dirige ? libro(t).usado(m) : 0]);
     return {
-      encendida: cfg.encendida, puede: { decidir: s.dirige, encender: s.dirige }, areas: C.AREAS,
+      encendida: cfg.encendida, puede: { decidir: s.dirige, encender: s.dirige }, areas: C.AREAS, retratos: cfg.retratos,
       agentes: C.CATALOGO.map(a => Object.assign({}, a, { disponible: a.vivo === true ? true : s.agentes.has(a.id) })), borradores: borradores.map(salida),
       ia: Object.assign({ activa: lista && cfg.encendida }, lista && s.dirige ? { gastadoUsd: gastado / 1e6, limiteUsd: limiteDe(cfg.ia) } : {})
     };
@@ -223,6 +224,25 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
     await lote.commit(); return ver(t, s, await config(t));
   }
 
+  // Retrato de un agente con la foto real de alguien del equipo. Exige que la persona haya aceptado;
+  // al quitarla se borra la foto y solo queda el registro de quién la puso y quién la quitó.
+  async function retrato(t, s, d) {
+    if (!s.dirige) throw new HttpsError('permission-denied', 'Solo Dirección puede cambiar los retratos.');
+    const id = text(d.agente, 40); if (!C.CATALOGO.some(a => a.id === id)) throw new HttpsError('invalid-argument', 'Ese agente no existe.');
+    const quitar = d.quitar === true, persona = text(d.persona, 120), imagen = typeof d.imagen === 'string' ? d.imagen : '';
+    if (!quitar) {
+      if (d.acepta !== true || !persona) throw new HttpsError('failed-precondition', 'Escribe el nombre de la persona y confirma que aceptó usar su foto.');
+      const b64 = (/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(imagen.length <= MAX_FOTO * 1.4 ? imagen : '') || [])[1], bytes = Buffer.from(b64 || '', 'base64');
+      if (!bytes.length || bytes.length > MAX_FOTO || bytes.readUIntBE(0, 3) !== 0xffd8ff) throw new HttpsError('invalid-argument', 'Esa foto no se puede usar. Prueba con otra imagen.');
+    }
+    const ref = raiz(t).collection('agentPortraits').doc(id), en = ahora().toISOString(), lote = db.batch();
+    if (quitar) lote.delete(ref); else lote.set(ref, { schemaVersion: 'gravicentra-agent-portrait-v1', tenantId: t, image: imagen, person: persona, consent: true, by: s.uid, at: en });
+    lote.set(cfgRef(t), { portraits: { [id]: quitar ? borrarCampo() : en } }, { merge: true });
+    lote.create(raiz(t).collection('agentEvents').doc(), { schemaVersion: 'gravicentra-agent-event-v1', tenantId: t, action: quitar ? 'portrait_removed' : 'portrait_set', agent: id, by: s.uid, rol: s.rol, at: en });
+    await lote.commit(); return { retratos: (await config(t)).retratos };
+  }
+  const retratos = async t => ({ retratos: Object.fromEntries((await raiz(t).collection('agentPortraits').limit(60).get()).docs.map(x => [x.id, text(x.data().image, MAX_FOTO * 2)])) });
+
   return async function ejecutar(request) {
     const d = request.data || {}, t = text(d.tenantId, 120);
     if (!request.auth || !request.auth.uid) throw new HttpsError('unauthenticated', 'Inicia sesión.');
@@ -236,6 +256,8 @@ function crearServicio({ db, permiso, alcanza, leerSecreto, pedir, ahora = () =>
       else if (d.accion === 'rastro') r = await rastro(t, s, cfg, d);
       else if (d.accion === 'redactar') r = await redactar(t, s, cfg, d);
       else if (d.accion === 'encender') r = await encender(t, s, d);
+      else if (d.accion === 'retratos') r = await retratos(t);
+      else if (d.accion === 'retrato') r = await retrato(t, s, d);
       else throw new HttpsError('invalid-argument', 'Acción inválida.');
       return Object.assign({ ok: true, tenantId: t }, r);
     } catch (e) { throw aHttps(e); }

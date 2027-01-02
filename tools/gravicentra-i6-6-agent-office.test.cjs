@@ -19,8 +19,11 @@ test('catálogo: 36 especialidades, 27 trabajan y las demás dicen qué esperan'
 test('la pantalla dibuja y busca para cada agente, sin repetir la lista de otro modo', () => {
   const fs = require('node:fs'), path = require('node:path'), w = { Orbit: {} }, lee = f => fs.readFileSync(path.join(__dirname, '../orbit360-platform', f), 'utf8');
   new Function('window', 'Orbit', lee('core/oficina-arte.js'))(w, w.Orbit); const A = w.Orbit.oficinaArte, ui = lee('modules/oficina.js'), vistos = new Set();
-  for (const a of C.CATALOGO) { const svg = A.busto(a.id); assert.match(svg, /^<svg/); vistos.add(svg.replace(/of[a-z]*\d+|id="[^"]*"|url\([^)]*\)/g, '')); assert.ok(fs.existsSync(path.join(__dirname, '../orbit360-platform/assets/premium/v1', A.icono(a.id) + '.webp')), a.id); }
-  assert.ok(vistos.size >= 24, 'figuras distintas: ' + vistos.size);
+  for (const a of C.CATALOGO) { const f = A.figura(a.id); assert.match(f, /assets\/oficina\/figuras\.webp/); vistos.add(A.busto(a.id) + f); assert.ok(fs.existsSync(path.join(__dirname, '../orbit360-platform/assets/premium/v1', A.icono(a.id) + '.webp')), a.id); }
+  assert.equal(vistos.size, 36, 'cada agente tiene su figura');
+  // Las láminas están escritas con su ruta completa: el empaquetador solo lleva lo que ve así.
+  for (const f of ['figuras', 'parpadeo', 'retratos', 'sala']) { const r = 'assets/oficina/' + f + '.webp'; assert.ok(lee('core/oficina-arte.js').includes("'" + r + "'")); assert.equal(fs.readFileSync(path.join(__dirname, '../orbit360-platform', r)).toString('latin1', 8, 12), 'WEBP'); }
+  A.ponerFotos({ alys: 'data:image/jpeg;base64,/9j/AAAA', renata: 'javascript:alert(1)', otro: 'data:image/jpeg;base64,/9j/' }); assert.match(A.busto('alys'), /^<img/); assert.equal(A.foto('renata'), ''); assert.equal(A.foto('otro'), ''); A.ponerFotos({});
   for (const a of C.CATALOGO.filter(x => x.estado === 'activo' && !x.vivo && !x.servidor)) assert.match(ui, new RegExp('\\n    ' + a.id + ': (\\(|gestiones)|, ' + a.id + ': gestiones'), a.id);
   const idx = lee('index.html'); for (const f of ['styles/oficina.css?v=', 'core/oficina-arte.js?v=', 'modules/oficina.js?v=']) assert.ok(idx.includes(f), f);
   assert.doesNotMatch(ui + lee('core/oficina-arte.js'), /https?:\/\/(?!wa\.me|www\.w3\.org)/);
@@ -157,6 +160,14 @@ test('función contra Firestore', { skip: !process.env.FIRESTORE_EMULATOR_HOST }
     ia = responde(b.texto.replace('Hola', 'Buen día')); assert.match((await go('dir', 'redactar', { id: b.id })).texto, /^Buen día/); assert.equal((await ver('p2')).texto, b.texto, 'proponer no guarda');
     ia = responde(b.texto.replace(/2027/, '2028')); await falla(go('dir', 'redactar', { id: b.id }), 'failed-precondition'); assert.ok((await go('dir', 'ver')).ia.gastadoUsd > 0);
     await cfg({ limitUsd: 0.000001 }); const n = pedidos; await falla(go('dir', 'redactar', { id: b.id }), 'resource-exhausted'); assert.equal(pedidos, n, 'sin saldo no llama');
+  });
+  await t.test('retratos: solo Dirección, con aceptación, y quitarla borra la foto', async () => {
+    const jpg = n => 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(n)]).toString('base64'), pone = (u, x) => go(u, 'retrato', Object.assign({ agente: 'renata', imagen: jpg(3000), persona: 'Persona De Ejemplo', acepta: true }, x));
+    assert.deepEqual((await go('dir', 'ver')).retratos, {}); await falla(pone('ase'), 'permission-denied'); await falla(pone('dir', { acepta: false }), 'failed-precondition'); await falla(pone('dir', { persona: ' ' }), 'failed-precondition'); await falla(pone('dir', { agente: 'nadie' }), 'invalid-argument');
+    for (const imagen of ['', 'https://ejemplo.test/a.jpg', 'data:image/svg+xml;base64,AAAA', 'data:image/jpeg;base64,AAAAAAAA', jpg(150001), jpg(400000)]) await falla(pone('dir', { imagen }), 'invalid-argument');
+    const p = await pone('dir'); assert.deepEqual(Object.keys(p.retratos), ['renata']); assert.equal((await go('ase', 'retratos')).retratos.renata, jpg(3000)); assert.equal((await go('dir', 'ver')).encendida, true, 'no toca el encendido');
+    assert.equal((await r.collection('agentPortraits').doc('renata').get()).data().consent, true); await falla(go('ase', 'retrato', { agente: 'renata', quitar: true }), 'permission-denied');
+    assert.deepEqual((await go('dir', 'retrato', { agente: 'renata', quitar: true })).retratos, {}); assert.equal((await r.collection('agentPortraits').doc('renata').get()).exists, false); assert.deepEqual((await go('ase', 'retratos')).retratos, {});
   });
   await t.test('un borrador vencido no se aprueba y apagar cierra todo', async () => {
     const b = await ver('p2'); reloj = '2027-02-20T15:00:00.000Z'; assert.equal((await ver('p2')).estado, 'expired'); await falla(go('dir', 'decidir', { id: b.id, decision: 'approve', version: b.version }), 'failed-precondition'); reloj = AHORA;

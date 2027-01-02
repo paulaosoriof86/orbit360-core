@@ -18,7 +18,7 @@ Orbit.modules.oficina = (function () {
   // Un mensaje para un cliente se envía; una tarea para el equipo se hace.
   const interno = b => b.para.type === 'equipo';
   const EST = { draft: ['Por decidir', 'a'], approved: ['Listo para enviar', 'b'], used: ['Enviado', 'i'], rejected: ['Descartado', 'g'], expired: ['Venció', 'g'] }, EQ = { approved: ['Para hacer', 'b'], used: ['Hecho', 'i'] };
-  const SALA = ['alys', 'renata', 'carmina', 'ampara'];
+  const SALA = ['alys', 'tesora', 'renata', 'ampara'];
   const CAMINO = [['calia', 'Prospecto'], ['certia', 'Propuesta'], ['emilia', 'Emisión'], ['fidela', 'Bienvenida'], ['carmina', 'Cobro'], ['ampara', 'Siniestro'], ['renata', 'Renovación']];
   let host, datos = null, error = '', cargando = null, turno = 0, vista = 'agentes', area = '', para = '', filtro = '', tope = 60, corrida = null;
   const ultima = {}, paso = {};
@@ -40,8 +40,16 @@ Orbit.modules.oficina = (function () {
     const k = clave(); if (datos && datos.k === k && !forzar) return Promise.resolve();
     if (datos && datos.k !== k) { datos = null; corrida = null; [ultima, paso].forEach(o => Object.keys(o).forEach(x => delete o[x])); }
     if (cargando && cargando.k === k && !forzar) return cargando.p;
-    const t = ++turno, p = pedir('ver').then(r => { if (t === turno && clave() === k) { datos = Object.assign({ k }, r); error = ''; } }, e => { if (t === turno) error = mensaje(e); }).finally(() => { if (cargando && cargando.t === t) cargando = null; if (t === turno) { pintar(); solos(); } });
+    const t = ++turno, p = pedir('ver').then(r => { if (t === turno && clave() === k) { datos = Object.assign({ k }, r); error = ''; retratos(); } }, e => { if (t === turno) error = mensaje(e); }).finally(() => { if (cargando && cargando.t === t) cargando = null; if (t === turno) { pintar(); solos(); } });
     cargando = { k, p, t }; return p;
+  }
+
+  // Las fotos del equipo solo se piden cuando hay alguna nueva.
+  let sello = '';
+  function retratos() {
+    const k = datos.k, x = k + JSON.stringify(datos.retratos || {}); if (x === sello) return; sello = x;
+    if (!Object.keys(datos.retratos || {}).length) { A().ponerFotos({}); return; }
+    pedir('retratos').then(r => { if (sello === x && clave() === k) { A().ponerFotos(r.retratos); pintar(); } }, () => { if (sello === x) sello = ''; });
   }
 
   /* ---- buscar casos: las mismas reglas de cada módulo, solo lectura ---- */
@@ -207,13 +215,13 @@ Orbit.modules.oficina = (function () {
 
   function sala(d, l) {
     const del = area ? datos.agentes.filter(a => a.area === area) : SALA.map(agente).filter(Boolean), ar = datos.areas.find(x => x.id === area), n = del.length;
-    const xs = ({ 1: [570], 2: [370, 760], 3: [250, 560, 870], 4: [160, 440, 720, 1000], 5: [115, 340, 565, 790, 1015] })[n] || del.map((_, i) => 110 + i * 900 / (n - 1));
+    const xs = ({ 1: [600], 2: [400, 800], 3: [250, 580, 910], 4: [165, 455, 745, 1035], 5: [120, 360, 600, 840, 1080] })[n] || del.map((_, i) => 115 + i * 970 / (n - 1));
     const urge = d.filter(b => b.prioridad === 1), semana = delPais().filter(b => b.estado === 'used' && Date.now() - Date.parse(b.actualizado) < 7 * 864e5).length;
-    const figura = (a, i) => { const e = etiqueta(a), pose = a.id === 'alys' ? 'habla' : urge.some(b => b.agente === a.id) ? 'alerta' : 'trabaja'; return `<button class="ofi-fig${e[0] === 'g' ? ' off' : ''}" style="left:${(xs[i] / 12).toFixed(2)}%" data-agente="${a.id}" data-f="s-${a.id}">${A().figura(a.id, pose)}<span><b>${esc(a.nombre)}</b><small>${esc(a.especialidad)}</small>${marca(a)}</span></button>`; };
+    const figura = (a, i) => { const e = etiqueta(a), pose = a.id === 'alys' ? 'habla' : urge.some(b => b.agente === a.id) ? 'alerta' : 'trabaja'; return `<button class="ofi-fig${e[0] === 'g' ? ' off' : ''}" style="left:${(xs[i] / 12).toFixed(2)}%" data-agente="${a.id}" data-f="s-${a.id}">${A().figura(a.id, pose)}<span>${A().foto(a.id) ? A().busto(a.id) : ''}<b>${esc(a.nombre)}</b><small>${esc(a.especialidad)}</small>${marca(a)}</span></button>`; };
     const kpi = (c, v, t, ir) => `<button class="ofi-kpi ${c}" data-v="${ir}"><b>${v}</b><span>${t}</span></button>`;
     return `<div class="ofi-kpis">${kpi('a', d.length, 'por decidir', 'decidir')}${kpi('r', urge.length, 'urgentes', 'decidir')}${kpi('b', l.length, 'aprobados por completar', 'listos')}${kpi('i', semana, 'completados en 7 días', 'historial')}</div>
       <div class="ofi-chips" role="group" aria-label="Áreas de la Oficina">${[{ id: '', nombre: 'Sala principal' }, ...datos.areas].map(x => `<button data-area="${x.id}" data-f="ar-${x.id}" aria-pressed="${area === x.id}">${esc(x.nombre)}</button>`).join('')}</div>
-      <div class="ofi-esc"><div class="ofi-marco"><div class="ofi-sala">${A().sala(del.map(a => a.id), xs, '')}${del.map(figura).join('')}</div></div>
+      <div class="ofi-esc"><div class="ofi-marco"><div class="ofi-sala">${A().sala()}${del.map(figura).join('')}</div></div>
       <aside><h2>${esc(ar ? ar.nombre : 'Sala principal')}</h2><p>${ar ? plural(del.filter(a => a.estado === 'activo').length, 'agente trabaja', 'agentes trabajan') + ' en esta área' : 'Lo que más mueve tu día'}</p>${del.map(a => `<button class="card ofi-esp" data-agente="${a.id}" data-f="e-${a.id}">${busto(a.id)}<span><b>${esc(a.nombre)}</b><small>${esc(a.especialidad)}</small>${marca(a)}</span></button>`).join('')}</aside></div>
       ${area ? '' : jornada(d) + camino(d)}${equipo()}`;
   }
@@ -256,7 +264,7 @@ Orbit.modules.oficina = (function () {
   }
   async function interruptor(encendida, b) {
     b.disabled = true;
-    try { datos = Object.assign({ k: clave() }, await pedir('encender', { encendida })); error = ''; Object.keys(ultima).forEach(x => delete ultima[x]); pintar(); aviso(encendida ? 'La Oficina quedó encendida.' : 'La Oficina quedó apagada.'); solos(); }
+    try { datos = Object.assign({ k: clave() }, await pedir('encender', { encendida })); error = ''; retratos(); Object.keys(ultima).forEach(x => delete ultima[x]); pintar(); aviso(encendida ? 'La Oficina quedó encendida.' : 'La Oficina quedó apagada.'); solos(); }
     catch (e) { aviso(mensaje(e)); b.disabled = false; }
   }
 
@@ -283,12 +291,30 @@ Orbit.modules.oficina = (function () {
     const mios = delPais().filter(b => b.agente === id), p = paso[id], om = p && p.omitidos ? Object.entries(p.omitidos) : [];
     const n = e => mios.filter(b => b.estado === e).length, d = mios.filter(b => b.estado === 'draft').sort(orden);
     const activo = a.estado === 'activo', lista = id === 'alys' ? en('draft') : d, pasos = id === 'trazia' ? delPais().slice().sort((x, y) => y.actualizado.localeCompare(x.actualizado)).slice(0, 12) : [], ruta = a.modulo && Orbit.modules[a.modulo] && Orbit.access && Orbit.access.can && Orbit.access.can(a.modulo, 'view') ? a.modulo : '';
-    const v = ventana(a.nombre + ' · ' + a.especialidad, `<div class="ofi-ficha"><aside class="card"><div class="ofi-retrato${activo ? '' : ' off'}">${A().figura(id, d.some(b => b.prioridad === 1) ? 'alerta' : 'trabaja')}</div><h2>${esc(a.nombre)}</h2><p>${esc(a.hace || a.especialidad)}</p>${marca(a)}${a.limite ? `<h3>Lo que no hace</h3><p>${esc(a.limite)}</p>` : ''}
+    const v = ventana(a.nombre + ' · ' + a.especialidad, `<div class="ofi-ficha"><aside class="card"><div class="ofi-retrato${activo ? '' : ' off'}">${A().foto(id) ? A().busto(id) : A().figura(id, d.some(b => b.prioridad === 1) ? 'alerta' : 'trabaja')}</div>${datos.puede.decidir ? '<button class="btn ghost" data-retrato>Cambiar retrato</button>' : ''}<h2>${esc(a.nombre)}</h2><p>${esc(a.hace || a.especialidad)}</p>${marca(a)}${a.limite ? `<h3>Lo que no hace</h3><p>${esc(a.limite)}</p>` : ''}
       ${activo && !a.vivo ? `<dl><div><dt>Por decidir</dt><dd>${n('draft')}</dd></div><div><dt>Aprobados</dt><dd>${n('approved')}</dd></div><div><dt>${a.interno ? 'Hechos' : 'Enviados'}</dt><dd>${n('used')}</dd></div><div><dt>Descartados</dt><dd>${n('rejected')}</dd></div></dl>` : ''}<p class="ofi-nota">${esc(trabajo(a)[1])}</p>${ruta ? `<button class="btn ghost" data-ir="${ruta}">Abrir ${esc(((Orbit.MODULE_META || {})[ruta] || {}).title || 'el módulo')}</button>` : ''}</aside>
       <section>${!activo ? `<div class="card ofi-vacio">${img('reloj')}<h2>Todavía no trabaja</h2><p>${esc(a.espera)}.</p></div>` : pasos.length ? `<h2>Últimos movimientos</h2><div class="ofi-cola">${pasos.map(tarjeta).join('')}</div>` : `${p && p.quedan ? `<p class="ofi-aviso">Quedan ${plural(p.quedan, 'caso', 'casos')} para después. Se preparan cuando decidas estos.</p>` : ''}${lista.length ? `<h2>Por decidir</h2><div class="ofi-cola">${lista.slice(0, 60).map(tarjeta).join('')}</div>` : `<div class="card ofi-vacio">${img('proteccion')}<h2>Nada espera una decisión</h2><p>${datos.encendida ? 'Cuando encuentre un caso, el borrador aparecerá aquí.' : 'La Oficina está apagada.'}</p></div>`}`}
       ${om.length ? `<div class="card ofi-om"><h2>Casos que revisó y dejó fuera</h2><ul>${om.sort((x, y) => y[1] - x[1]).map(([t, c]) => `<li><b>${c}</b>${esc(t)}</li>`).join('')}</ul></div>` : ''}</section></div>`);
     const ir = v.querySelector('[data-ir]'); if (ir) ir.onclick = () => { v.cerrarYa(); Orbit.router.go(ir.dataset.ir); };
+    const re = v.querySelector('[data-retrato]'); if (re) re.onclick = () => { v.cerrarYa(); cambiarRetrato(id); };
     v.querySelectorAll('[data-b]').forEach(b => b.addEventListener('click', () => { v.cerrarYa(); abrir(b.dataset.b); }));
+  }
+
+  // La foto se recorta y se achica para la tarjeta; la cara y los colores no se tocan.
+  function cambiarRetrato(id) {
+    const a = agente(id), hay = A().foto(id); let bmp = null, ocupado = false;
+    const d = ventana('Retrato de ' + a.nombre, `<div class="ofi-cr"><canvas width="360" height="420" role="img" aria-label="Así se verá el retrato"></canvas><form><div><h2>Pon la foto de una persona del equipo</h2><p>Se usa tal como es: solo se recorta al tamaño de la tarjeta. La ven las personas de tu empresa que entran a la Oficina.</p></div>
+      <label>Foto<input class="o-sel" type="file" accept="image/jpeg,image/png,image/webp" required></label><div data-ajuste hidden><label>Acercar<input type="range" data-z min="1" max="3" step=".01" value="1"></label><label>Mover de lado<input type="range" data-x min="0" max="1" step=".01" value=".5"></label><label>Mover hacia arriba o abajo<input type="range" data-y min="0" max="1" step=".01" value=".2"></label></div>
+      <label>Nombre de la persona<input class="o-sel" data-n maxlength="120" required autocomplete="off"></label><label class="si"><input type="checkbox" required><span>Esta persona aceptó que su foto represente a este agente. Si cambia de opinión, la quito aquí mismo.</span></label><p class="ofi-msj" role="alert"></p></form></div>
+      <footer><button class="btn primary" data-guardar>Guardar retrato</button>${hay ? '<button class="btn ghost" data-quitar>Quitar la foto actual</button>' : ''}</footer>`, async () => !ocupado);
+    const q = s => d.querySelector(s), lienzo = q('canvas'), x = lienzo.getContext('2d'), msj = q('.ofi-msj'), archivo = q('input[type=file]');
+    const dibujar = () => { if (!bmp) return; const e = Math.max(360 / bmp.width, 420 / bmp.height) * q('[data-z]').value, w = bmp.width * e, h = bmp.height * e; x.fillStyle = '#fff'; x.fillRect(0, 0, 360, 420); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, (360 - w) * q('[data-x]').value, (420 - h) * q('[data-y]').value, w, h); };
+    archivo.addEventListener('change', async () => { msj.textContent = ''; bmp = null; x.clearRect(0, 0, 360, 420); try { if (archivo.files[0]) bmp = await createImageBitmap(archivo.files[0], { imageOrientation: 'from-image' }); } catch (_) { msj.textContent = 'No se pudo abrir esa foto. Usa una imagen JPG, PNG o WebP.'; } q('[data-ajuste]').hidden = !bmp; dibujar(); });
+    d.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', dibujar));
+    const hacer = async (extra, listo) => { if (ocupado) return; ocupado = true; msj.textContent = ''; d.querySelectorAll('footer .btn').forEach(b => { b.disabled = true; }); try { const r = await pedir('retrato', Object.assign({ agente: id }, extra)); datos.retratos = r.retratos; retratos(); d.cerrarYa(); pintar(); aviso(listo); } catch (e) { msj.textContent = mensaje(e); } finally { ocupado = false; d.querySelectorAll('footer .btn').forEach(b => { b.disabled = false; }); } };
+    const guardar = () => { if (!q('form').reportValidity()) return; if (!bmp) { msj.textContent = 'Elige una foto que se pueda abrir.'; return; } hacer({ imagen: lienzo.toDataURL('image/jpeg', .88), persona: q('[data-n]').value.trim(), acepta: true }, 'El retrato quedó guardado.'); };
+    q('[data-guardar]').onclick = guardar; q('form').addEventListener('submit', e => { e.preventDefault(); guardar(); });
+    const qu = q('[data-quitar]'); if (qu) qu.onclick = async () => { if (await preguntar(d, 'La foto se borra y vuelve la figura de la Oficina.', 'Quitar la foto')) hacer({ quitar: true }, 'La foto se quitó.'); };
   }
 
   // Devuelve el número listo para WhatsApp: solo agrega el código del país cuando falta.
