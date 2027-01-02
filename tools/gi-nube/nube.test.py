@@ -27,6 +27,11 @@ class Nube(unittest.TestCase):
             elif 'publish' in a:
                 o = Path(a[-1]); o.mkdir(); (o / 'hechos-publicar.json').write_text(json.dumps({**n.R.SAMPLE, 'release': 9, 'requestDigest': D, 'authorization': a[4], 'previewVersion': '0123456789abcdef'})); (o / 'publication-request.json').write_text('{"x":1}')
             return 'v22'
+        def correr(a, limite=300):
+            # La punta H desciende de la vista previa; cualquier otra no.
+            if a[:3] == ['git', 'merge-base', '--is-ancestor']: n.need(a[3] in (H, 'c' * 40) and a[4] == H, 'NO_DESCIENDE'); return ''
+            raise AssertionError(a)
+        n.correr_real = n.correr; n.correr = correr
         n.nodo = nodo; n.B.google = lambda *a: {}; n.B.launcher = lambda t: self.lanz; n.B.live = lambda: self.live or n.R.b.LIVE
         def hace(x, falla=None):
             def f(*a, **k):
@@ -65,6 +70,21 @@ class Nube(unittest.TestCase):
     def test_publica(self):
         self.n.publicar(SOL, VB); self.assertEqual(self.hecho[0], 'usuarios'); self.assertEqual(self.hecho[-3:], ['ventana', 'admitir', 'cierre']); self.assertEqual(self.avisos[-1][0], 'LISTA')
         self.assertTrue(any(k.endswith('servidor/lectura.json') for k in self.dep)); self.assertRaises(self.n.Alto, self.n.publicar, SOL, VB)
+
+    def test_rama_avanzo_solo_en_herramientas(self):
+        n = self.n; self.dep[n.uri(f'{n.ESTADO}{D}/previa.json')] = json.dumps({'head': 'c' * 40, 'hechos': HECHOS}).encode()
+        n.publicar(SOL, VB); self.assertEqual(self.avisos[-1][0], 'LISTA')
+        self.tearDown(); self.setUp(); n = self.n; nodo = n.nodo
+        def otro(*a):
+            out = nodo(*a)
+            if 'prepare-focal' in a: (Path(a[2]) / 'plan.json').write_text(json.dumps({'requestDigest': 'e' * 64}))
+            return out
+        n.nodo = otro; self.assertRaises(n.Alto, n.publicar, SOL, VB); self.assertEqual(self.hecho, [])
+
+    def test_error_completo(self):
+        n = self.n; guion = "console.log('OK PLANES\\nOK PREVIEW');console.error('HOLD Error: FOCAL_CLAIM_READBACK\\n'+'    at x\\n'.repeat(80));process.exit(1)"
+        with self.assertRaises(n.Alto) as c: n.correr_real(['node', '-e', guion])
+        self.assertEqual(n.publico(c.exception), 'DESPUES_DE_PREVIEW FOCAL_CLAIM_READBACK')
 
     def test_deshace(self):
         for falla, vuelven, ventana in (('usuarios', 0, 0), ('funciones', 4, 0), ('ventana', 4, 1), ('admitir', 4, 1)):
@@ -118,7 +138,7 @@ class Nube(unittest.TestCase):
         m.aprobada = lambda i: (print('dato privado'), print('dato privado', file=sys.stderr), (_ for _ in ()).throw(m.B.Hold(sucio)))
         f = n.TMP / 's.json'; f.write_text(json.dumps(SOL)); salida = io.StringIO()
         with mock.patch.object(sys, '__stdout__', salida), contextlib.redirect_stderr(salida): self.assertEqual(m.main([str(f)]), 1)
-        self.assertEqual(salida.getvalue(), 'GI_NUBE_ALTO {"motivo": "GCLOUD_FAILED PERMISSION_DENIED"}\n'); self.assertIn('dato privado', guardado[0]); self.assertIn('Traceback', guardado[0])
+        self.assertEqual(salida.getvalue(), 'GI_NUBE_ALTO {"lineas": [' + salida.getvalue().split('[')[1].split(']')[0] + '], "motivo": "GCLOUD_FAILED PERMISSION_DENIED", "tipo": "Hold"}\n'); self.assertIn('dato privado', guardado[0]); self.assertIn('Traceback', guardado[0])
 
     def test_motivo(self):
         n = self.n; n.leer = lambda x: b'Step #0: not ok 3 - Juan Perez\nStep #0: Error: I66_CLOUD_BUILD_CHECK_FAILED {"a":1}\ndato de cliente\n'; self.assertEqual(n.motivo('i'), ['I66_CLOUD_BUILD_CHECK_FAILED'])
