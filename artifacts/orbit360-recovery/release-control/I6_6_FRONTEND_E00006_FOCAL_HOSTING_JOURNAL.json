@@ -1,0 +1,82 @@
+{
+  "phase": "PREPARED",
+  "key": "f600a773051e912163b27614cdb87cd108733db8fc998138f32e9c3b86302d9c",
+  "generation": 6,
+  "request": {
+    "schema": "GI_I66_FRONTEND_PROMOTION_V1",
+    "gate": "I6.6",
+    "scope": "FRONTEND_ONLY",
+    "scopeId": "APPLIED_PAYMENT_AND_PLAN_CORRECTION",
+    "generation": 6,
+    "guardBlob": "844e94f6ab0a2c8378d88d401798f955139eeec7",
+    "previousReceiptBlob": "08d3aa44b4c2da269d4c0cd351dcd63611028792",
+    "target": {
+      "executionProvider": "CLOUD_BUILD",
+      "sourceSha": "187b4bdce7963af52042e2f149b96a14dcf6b881",
+      "sourceTree": "48d737aa2d220de68f3f3aeeeec44c0f0c848181",
+      "manifestBlob": "737974546faac921d8f7840413db45054476bf3d",
+      "compositionBlob": "33bf80768cb6cb311f2975d282a5f50935f680aa",
+      "compositionTree": "5a96b177142ed7c33881687eb60e867e9f439d26",
+      "focalHosting": {
+        "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
+        "generation": 6,
+        "requestDigest": "000f7b72155a07ba00ca8dccce6b3925c2005c66232b27f124dc7d7e13516ec4",
+        "compositionTree": "5a96b177142ed7c33881687eb60e867e9f439d26"
+      },
+      "buildId": "gi-i66-187b4bdce796-5a96b177142e",
+      "buildRunId": "4d311e85-ff92-40d9-8cc5-e5d8dbe14649",
+      "artifactId": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/000f7b72155a07ba00ca8dccce6b3925c2005c66232b27f124dc7d7e13516ec4/187b4bdce7963af52042e2f149b96a14dcf6b881/4d311e85-ff92-40d9-8cc5-e5d8dbe14649/gi-i66-exact-package.tar.gz#1798849283356484",
+      "artifactDigest": "sha256:609dd50af8e4489cd25b04aef2881f424f5b424a4582c40395dbf5ba1f2b4973",
+      "previewChannel": "gi-i66-rc-e6-000f7b72155a",
+      "previewUrl": "https://ays-orbit-360-lab--gi-i66-rc-e6-000f7b72155a-da44jdmd.web.app",
+      "hostingVersion": "sites/ays-orbit-360-lab/versions/2553fe2b86c16b34",
+      "files": 224
+    },
+    "previous": {
+      "executionProvider": "CLOUD_BUILD",
+      "sourceSha": "360f9def33cbf6436cf2af29fcf641c6419f20bb",
+      "sourceTree": "f003ff35e3c030ba1dd64d08492a2fd365b050c7",
+      "manifestBlob": "0de3a9d8ab2ec0fa827ea82b978fb6d0de498c3f",
+      "compositionBlob": "33bf80768cb6cb311f2975d282a5f50935f680aa",
+      "compositionTree": "af90450612d72a14eb7927d7ce6930c5b0ebc771",
+      "focalHosting": {
+        "schema": "GI_I66_FOCAL_HOSTING_REQUEST_V1",
+        "generation": 5,
+        "requestDigest": "cbde3b0e923786618a9628e72fbcb2027a10d7dd782a2b1c4e75be0889bb6470",
+        "compositionTree": "af90450612d72a14eb7927d7ce6930c5b0ebc771"
+      },
+      "buildId": "gi-i66-360f9def33cb-af90450612d7",
+      "buildRunId": "3127328b-bbc6-472e-8acc-123f2f5ee67f",
+      "artifactId": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/packages/focal-hosting/cbde3b0e923786618a9628e72fbcb2027a10d7dd782a2b1c4e75be0889bb6470/360f9def33cbf6436cf2af29fcf641c6419f20bb/3127328b-bbc6-472e-8acc-123f2f5ee67f/gi-i66-exact-package.tar.gz#1798843028994359",
+      "artifactDigest": "sha256:5c016c273e90aeb3266d160cc016de1c22ae89bfdd1d95f344678fb4c6fd4021",
+      "previewChannel": "gi-i66-rc-e5-cbde3b0e9237",
+      "previewUrl": "https://ays-orbit-360-lab--gi-i66-rc-e5-cbde3b0e9237-y3qtwdwo.web.app",
+      "hostingVersion": "sites/ays-orbit-360-lab/versions/7821984fe7fb08cb",
+      "files": 224
+    },
+    "approvalBlob": "c78ecb1117e070d5a51499079787d2efda0d95db"
+  },
+  "backup": {
+    "firebase": 224,
+    "custom": 224,
+    "sourceSha": "360f9def33cbf6436cf2af29fcf641c6419f20bb",
+    "buildId": "gi-i66-360f9def33cb-af90450612d7",
+    "artifactDigest": "sha256:5c016c273e90aeb3266d160cc016de1c22ae89bfdd1d95f344678fb4c6fd4021",
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/7821984fe7fb08cb",
+    "manifestDigest": "sha256:5582d6fe83882b75ebaca1621e91a04edb4792f60dc8a89210e4ec5162c308e4"
+  },
+  "preview": {
+    "files": 224,
+    "hostingVersion": "sites/ays-orbit-360-lab/versions/2553fe2b86c16b34",
+    "artifactDigest": "sha256:609dd50af8e4489cd25b04aef2881f424f5b424a4582c40395dbf5ba1f2b4973"
+  },
+  "nativePreview": {
+    "buildId": "3b0258fe-829d-49ae-9a43-428e34c87f02",
+    "receipt": {
+      "uri": "gs://ays-orbit360-firestore-private-backup-646761409743/i66/source-checkpoints/focal-hosting-package/000f7b72155a07ba00ca8dccce6b3925c2005c66232b27f124dc7d7e13516ec4/runtime/3b0258fe-829d-49ae-9a43-428e34c87f02/certified-preview.json",
+      "generation": "1798851485536919",
+      "sha256": "8e07c36dd0021aaaea0faa4fccc02156df85fd949fd64bbd08d719aa7d83258d",
+      "bytes": 2368
+    }
+  }
+}
