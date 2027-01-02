@@ -73,7 +73,8 @@ Orbit.modules.marketing = (function () {
     return out.join(' · ');
   }
   function navMes() { return `<div class="mkc-nav"><button class="btn ghost" data-mes="-1" aria-label="Mes anterior">‹</button><h2>${nombreMes(mes)}</h2><button class="btn ghost" data-mes="1" aria-label="Mes siguiente">›</button></div>`; }
-  const ficha = p => `<button class="mkc-p ${EST[p.estado][1]}" data-p="${p.id}"><span>${esc(p.hora || '')} ${esc(CORTO[p.canal] || p.canal)} ${p.pais}</span>${esc(p.titulo)}<i>${EST[p.estado][0]}</i></button>`;
+  const mini = p => { const u = (p.medios || [])[0] || ''; return esImagen(u) ? `<img src="${esc(u)}" alt="" loading="lazy">` : esVideo(u) ? `<video src="${esc(u)}#t=0.8" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>` : ''; };
+  const ficha = p => `<button class="mkc-p ${EST[p.estado][1]}" data-p="${p.id}">${mini(p)}<span>${esc(p.hora || '')} ${esc(CORTO[p.canal] || p.canal)} ${p.pais}</span>${esc(p.titulo)}<i>${EST[p.estado][0]}</i></button>`;
   function vistaMes(l) {
     const salen = l.filter(p => !['reserva', 'diferida'].includes(p.estado)), reservas = l.length - salen.length;
     const [y, m] = mes.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), inicio = diaSem(mes + '-01'), h = hoy();
@@ -81,9 +82,18 @@ Orbit.modules.marketing = (function () {
     for (let d = 1; d <= n; d++) { const f = mes + '-' + String(d).padStart(2, '0'), e = salen.filter(p => p.fecha === f); c += `<div class="mkc-d${f === h ? ' hoy' : ''}${e.length ? '' : ' libre'}"><time datetime="${f}"><em>${DIAS[diaSem(f)]}</em> ${d}</time>${e.map(ficha).join('')}</div>`; }
     return `<section class="card mkc-mes">${navMes()}<div class="mkc-sem" aria-hidden="true">${DIAS.map(d => `<span>${d.slice(0, 3)}</span>`).join('')}</div><div class="mkc-g">${c}</div>${!salen.length ? '<p class="mkc-nota">No hay salidas este mes.</p>' : ''}${reservas ? `<p class="mkc-nota">${plural(reservas, 'reserva de este mes está', 'reservas de este mes están')} en <button data-ver="reserva">Todas</button>; no ${reservas === 1 ? 'cuenta como salida' : 'cuentan como salidas'}.</p>` : ''}</section>`;
   }
+  const esImagen = u => /\.(png|jpe?g|webp)(\?|$)/i.test(u), esVideo = u => /\.(mp4|webm|mov)(\?|$)/i.test(u);
+  // Una lámina por archivo: imagen, video o enlace. En la ventana grande los botones sobran.
+  function laminas(p, grande) {
+    const m = p.medios || [], n = m.length;
+    if (!n) return `<div class="mkc-arte"><b>${esc(p.titulo)}</b><small>Sin imagen todavía</small></div>`;
+    return `<div class="mkc-gal${n > 1 ? ' varias' : ''}" role="group" aria-label="${n > 1 ? n + ' láminas' : 'Pieza'}"${n > 1 ? ' tabindex="0"' : ''}>${m.map((u, i) => { const alt = esc(p.textoAlternativo || p.titulo) + (n > 1 ? ` (${i + 1} de ${n})` : ''), cuenta = n > 1 ? `<i>${i + 1} / ${n}</i>` : ''; return `<figure>${esVideo(u) ? `<video src="${esc(u)}#t=0.8" controls playsinline preload="metadata" aria-label="${alt}"></video>` : !esImagen(u) ? `<div class="mkc-arte"><b>${esc(p.titulo)}</b><small>Archivo adjunto</small></div>` : grande ? `<img src="${esc(u)}" alt="${alt}">` : `<button type="button" data-amplia="${p.id}" data-n="${i}" aria-label="Ver en grande: ${alt}"><img src="${esc(u)}" alt="" loading="lazy"></button>`}${cuenta}</figure>`; }).join('')}</div>${n > 1 && !grande ? `<small>${n} láminas. Desliza para verlas.</small>` : ''}`;
+  }
+  function ampliar(raiz) {
+    raiz.querySelectorAll('[data-amplia]').forEach(b => b.addEventListener('click', () => { const p = buscar(b.dataset.amplia); if (!p) return; const v = ventana(p.titulo, `<div class="mkc-ver">${laminas(p, true)}</div>`), f = v.querySelectorAll('figure')[+b.dataset.n]; if (f) f.scrollIntoView({ inline: 'center', block: 'nearest' }); }));
+  }
   function muestra(p) {
-    const medio = (p.medios || [])[0], img = medio && /\.(png|jpe?g|webp)(\?|$)/i.test(medio) ? `<img src="${esc(medio)}" alt="${esc(p.textoAlternativo)}" loading="lazy">` : `<div class="mkc-arte"><b>${esc(p.titulo)}</b><small>${medio ? 'Archivo adjunto' : 'Sin imagen todavía'}</small></div>`;
-    return `<div class="mkc-pub"><div class="mkc-quien"><span aria-hidden="true">${esc((CORTO[p.canal] || p.canal).slice(0, 2).toUpperCase())}</span><div><b>${esc(p.canal)}</b><small>${PAIS[p.pais]}</small></div></div>${img}<div class="mkc-copy">${p.copy ? esc(p.copy) : '<em>El texto de esta pieza no está en Gravicentra.</em>'}</div>${p.hashtags ? `<div class="mkc-hash">${esc(p.hashtags)}</div>` : ''}${p.cta ? `<div class="mkc-cta">${esc(p.cta)}</div>` : ''}</div>`;
+    return `<div class="mkc-pub"><div class="mkc-quien"><span aria-hidden="true">${esc((CORTO[p.canal] || p.canal).slice(0, 2).toUpperCase())}</span><div><b>${esc(p.canal)}</b><small>${PAIS[p.pais]}</small></div></div>${laminas(p)}<div class="mkc-copy">${p.copy ? esc(p.copy) : '<em>El texto de esta pieza no está en Gravicentra.</em>'}</div>${p.hashtags ? `<div class="mkc-hash">${esc(p.hashtags)}</div>` : ''}${p.cta ? `<div class="mkc-cta">${esc(p.cta)}</div>` : ''}</div>`;
   }
   function vistaAprobar(l, puede) {
     if (!l.length) return '<section class="card mkc-vacio"><h2>No queda nada por aprobar</h2><p>Cuando haya una pieza lista, aparecerá aquí con la razón para publicarla.</p></section>';
@@ -102,6 +112,7 @@ Orbit.modules.marketing = (function () {
     on('[data-recargar]', () => { error = ''; cargar(true); pintar(); });
     on('[data-importar]', () => importar());
     on('[data-nueva]', () => abrir(null));
+    ampliar(host);
     on('[data-p]', b => abrir(b.dataset.p));
     on('[data-decidir]', b => decidir(b.dataset.id, b.dataset.decidir, b));
     const f = host.querySelector('[data-filtro]'); if (f) f.addEventListener('change', () => { filtro = f.value; pintar(); host.querySelector('[data-filtro]').focus(); });
@@ -150,7 +161,7 @@ Orbit.modules.marketing = (function () {
       <div class="mkc-f">${nueva ? c('codigo', 'Código', 'placeholder="MES-PAIS-01" required') : ''}${s('pais', 'País', datos.paises.map(x => [x, PAIS[x]]))}${c('fecha', 'Fecha', 'type="date"')}${c('hora', 'Hora local', 'type="time"')}${s('canal', 'Canal', CANALES.map(x => [x, x]))}${c('formato', 'Formato')}
       <label class="ancho">Título<input class="o-sel" name="titulo" value="${esc(p.titulo)}"${dis}></label>${a('copy', 'Texto', 13)}<label class="ancho">Llamado a la acción<input class="o-sel" name="cta" value="${esc(p.cta)}"${dis}></label><label class="ancho">Hashtags<input class="o-sel" name="hashtags" value="${esc(p.hashtags)}"${dis}></label><label class="ancho">Enlaces de la imagen o el video<input class="o-sel" name="medios" value="${esc((p.medios || []).join(' '))}"${dis}></label>${a('textoAlternativo', 'Descripción de la imagen para quien no la ve', 2)}${a('porQueAhora', 'Por qué ahora', 2)}${a('nota', 'Nota interna', 4)}</div>
       <p class="mkc-msj" role="alert"></p></form></div><footer>${acc.join('')}</footer>`, async () => !sucia() || confirmar(d, 'Hay cambios sin guardar.', 'Cerrar sin guardar'));
-    inicial = JSON.stringify(leer());
+    inicial = JSON.stringify(leer()); ampliar(d);
     const msj = t => { d.querySelector('.mkc-msj').textContent = t; }, reabrir = (q, t) => { poner(q); d.cerrarYa(); abrir(q.id, t); };
     if (dicho) { const q = document.createElement('p'); q.className = 'mkc-dicho'; q.setAttribute('role', 'status'); q.textContent = dicho; d.querySelector('.mkc-linea').before(q); }
     const ocupado = v => d.querySelectorAll('footer button').forEach(b => { b.disabled = v; });
