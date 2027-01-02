@@ -18,5 +18,6 @@ module.exports = Object.assign(
   require('./bank-accounts'),
   require('./document-drive-domain'),
   require('./greenapi-firebase-bridge'),
-  require('./make-lead-ingress-bridge')
+  require('./make-lead-ingress-bridge'),
+  require('./contigo-portal-domain')
 );

@@ -160,7 +160,7 @@ expect(commercialTypeContext.commercialQA.natural,1,'CLIENT_TYPE_KPI_NATURAL_COM
 expect(commercialTypeContext.rows.length,4,'CLIENT_TYPE_KPI_PRESERVES_QA_RECORDS');
 assert.doesNotMatch(c360Src,/\$\{c\.tipo\}<\/span>/,'CLIENT_TYPE_RAW_HTML_LEAK');checks++;
 const entry=read('orbit360-platform/index.html');
-assert.match(entry,/modules\/cliente360\.js\?v=20261018-b4003-uat2-clienttype-canonical/,'CLIENT_TYPE_CURRENT_CACHE_KEY');checks++;
+assert.match(entry,/modules\/cliente360\.js\?v=20270106-1/,'CLIENT_TYPE_CURRENT_CACHE_KEY');checks++;
 assert.match(entry,/modules\/equipo\.js\?v=20261018-b4003-uat2-admin-roster/,'EQUIPO_CURRENT_CACHE_KEY');checks++;
 
 // Real-browser UAT found that reloading Asesor/CO kept the role but reset the

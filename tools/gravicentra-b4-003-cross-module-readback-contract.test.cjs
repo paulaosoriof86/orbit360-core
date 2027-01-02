@@ -61,14 +61,14 @@ test('every previously exposed reactive route can hydrate its declared collectio
   }
 });
 
-test('the approved 31-route navigation and 15 frozen core lineages remain intact', () => {
+test('the approved 32-route navigation and 15 frozen core lineages remain intact', () => {
   const navigation = read('orbit360-platform/core/config.js')
     .split('Orbit.NAV = [')[1].split('];')[0];
   const observed = [...navigation.matchAll(/route:\s*'([^']+)'/g)].map(match => match[1]);
   const approved = [
     'inicio', 'cronograma', 'ops', 'leads', 'aseguradoras', 'cotizador', 'comparativo',
     'cliente360', 'polizas', 'cobros', 'conciliaciones', 'renovaciones',
-    'cancelaciones', 'siniestros', 'historial', 'comisiones', 'importar',
+    'cancelaciones', 'siniestros', 'riesgos', 'historial', 'comisiones', 'importar',
     'calidad', 'plantillas', 'reportes', 'ia', 'academia', 'insights', 'correo',
     'automatizaciones', 'notificaciones', 'marketing', 'portal', 'finanzas',
     'equipo', 'configuracion'
@@ -80,7 +80,7 @@ test('the approved 31-route navigation and 15 frozen core lineages remain intact
   assert.equal(lock.capabilities.length, 15);
 });
 
-test('each of the 31 approved menu routes still has a physically reachable module implementation', () => {
+test('each of the 32 approved menu routes still has a physically reachable module implementation', () => {
   const navigation = read('orbit360-platform/core/config.js')
     .split('Orbit.NAV = [')[1].split('];')[0];
   const routes = [...navigation.matchAll(/route:\s*'([^']+)'/g)].map(match => match[1]);
