@@ -5165,38 +5165,8 @@
           "gitBlobSha": "3c1dce4583617f1e7449f09ee93302f2d97b55f1"
         },
         {
-          "path": "functions/document-drive-domain.js",
-          "gitBlobSha": "c77ea0941142998754df002b99f485339e707031",
-          "replaces": {
-            "path": "functions/document-drive-domain.js",
-            "priorGitBlobSha": "1b737ea0c55be3fca0ca0b23103843f5d093bb30",
-            "priorChangeId": "I6_6_DRIVE_CONNECTION_STAFF_ADDRESS_20270101"
-          }
-        },
-        {
-          "path": "functions/gi-document-source-preconditions.js",
-          "gitBlobSha": "5aa17fe343096ffbb05e4b495da485cb27d2e04d"
-        },
-        {
-          "path": "functions/gi-office-bound-review.js",
-          "gitBlobSha": "a9016155b59faddad349eabf76cdaea367fb201d"
-        },
-        {
           "path": "functions/gi-office-marker-boundary.js",
           "gitBlobSha": "ce232e2a6d658bfa2f96bb6dd849a8660043ffdf"
-        },
-        {
-          "path": "functions/gi-office-native-p09b-provider.js",
-          "gitBlobSha": "7e3d285ad228925dd2c099fb0db6270aec1a7906"
-        },
-        {
-          "path": "functions/greenapi-firebase-bridge.js",
-          "gitBlobSha": "b3b2c73ea80a9a181fd6aee8d80625c1fefc6ef3",
-          "replaces": {
-            "path": "functions/greenapi-firebase-bridge.js",
-            "priorGitBlobSha": "5ef0205765b77a5d16772dc17acf3f11c3cc6f28",
-            "priorChangeId": "I6_6_GREENAPI_DIRECT_WHATSAPP_GROUP_QA_DISABLED_P0"
-          }
         },
         {
           "path": "functions/marketing-calendar-contract.js",
@@ -5595,6 +5565,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "I6_6_ACCUMULATED_SERVER_SOURCES_20270103",
+      "approvedByDirection": true,
+      "receipt": "artifacts/orbit360-recovery/release-control/I6_6_ACCUMULATED_SERVER_SOURCES_20270103_SOURCE.json",
+      "sourceStatus": "SOURCE_VERIFIED_DEPLOYMENT_SEPARATELY_GATED",
+      "scope": "Source kept with the accumulated work; not deployed with these screens.",
+      "paths": [
+        {
+          "path": "functions/document-drive-domain.js",
+          "gitBlobSha": "c77ea0941142998754df002b99f485339e707031",
+          "replaces": {
+            "path": "functions/document-drive-domain.js",
+            "priorGitBlobSha": "1b737ea0c55be3fca0ca0b23103843f5d093bb30",
+            "priorChangeId": "I6_6_DRIVE_CONNECTION_STAFF_ADDRESS_20270101"
+          }
+        },
+        {
+          "path": "functions/gi-document-source-preconditions.js",
+          "gitBlobSha": "5aa17fe343096ffbb05e4b495da485cb27d2e04d"
+        },
+        {
+          "path": "functions/gi-office-bound-review.js",
+          "gitBlobSha": "a9016155b59faddad349eabf76cdaea367fb201d"
+        },
+        {
+          "path": "functions/gi-office-native-p09b-provider.js",
+          "gitBlobSha": "7e3d285ad228925dd2c099fb0db6270aec1a7906"
+        },
+        {
+          "path": "functions/greenapi-firebase-bridge.js",
+          "gitBlobSha": "b3b2c73ea80a9a181fd6aee8d80625c1fefc6ef3",
+          "replaces": {
+            "path": "functions/greenapi-firebase-bridge.js",
+            "priorGitBlobSha": "5ef0205765b77a5d16772dc17acf3f11c3cc6f28",
+            "priorChangeId": "I6_6_GREENAPI_DIRECT_WHATSAPP_GROUP_QA_DISABLED_P0"
+          }
+        }
+      ],
+      "tests": []
     }
   ],
   "i66R11PreviewBuildRequest20261113": {

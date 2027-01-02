@@ -1,0 +1,106 @@
+{
+  "schema": "GI_I66_FUNCTION_OWNER_UPDATE_V1",
+  "changeId": "I6_6_ACCUMULATED_RELEASE_20270103",
+  "project": "ays-orbit-360-lab",
+  "sourceSha": "cdf4e976e9f2f660a0ba76a71eb98cf057aea291",
+  "order": "PREVIEW_ROLE_QA_THEN_FUNCTIONS_THEN_LIVE_SCREENS",
+  "executor": "tools/gravicentra-i66-server-update-20270103.py",
+  "functions": [
+    {
+      "name": "orbit360OpsLeadsCommand",
+      "region": "us-central1",
+      "path": "functions/product-ops-leads-domain.js",
+      "gitBlobSha": "68ce837466beca8b201e5c387ec74f8f8b18b160",
+      "servedBeforeSha256": "6135bf23f0e18eecd0a2252d275ba2c36fae1f876daea47386498d030314fc03",
+      "sha256": "d2d496583f0f2d4e126bf9d227915fc00c7b9ecfd31ce15508961fc324c1d839"
+    },
+    {
+      "name": "orbit360OpsLeadsCommand",
+      "region": "us-central1",
+      "path": "functions/product-lead-ingress-contract.js",
+      "gitBlobSha": "ee29ee1fb12b1a30bf24b7c2c2a8180a2f2ef937",
+      "servedBeforeSha256": null,
+      "sha256": "3f99d83c56c8188bf795c37c8b53959ccdc269664c3ad2d2e9010349065cf205"
+    },
+    {
+      "name": "orbit360OpsLeadsCommand",
+      "region": "us-central1",
+      "path": "functions/product-lead-ingress-owner-support.js",
+      "gitBlobSha": "0f07f1620e3968cacf684a88c895faa64eb8a1a1",
+      "servedBeforeSha256": null,
+      "sha256": "089de8a1b1317113c7fc016c20993836a3236ef7b5575886b17b6eb34720bae5"
+    },
+    {
+      "name": "orbit360TenantDomainConfig",
+      "region": "us-central1",
+      "path": "functions/tenant-domain-config.js",
+      "gitBlobSha": "517fcc95a886e512324c4cef507e99989a056a39",
+      "servedBeforeSha256": "d3de1a2a3af09dd369a4ba4c7c1372f9349a30de39454ecfe1cb041b3f2c1372",
+      "sha256": "0e29c7725bab66f49430bf03a018522d712d28c83abe63613d2e6dde26e57819"
+    },
+    {
+      "name": "orbit360ProductOperationalCommand",
+      "region": "us-central1",
+      "path": "functions/product-operational-domain.js",
+      "gitBlobSha": "6b50289f7a12f2364c0d1d6a223249ff4d595487",
+      "servedBeforeSha256": "fb8d4b0cc30905bf6b91f5e1cbfcf1d7f589c6635e7acd851b82613aadbe4939",
+      "sha256": "6fd136dac27270967eb7a3ec2530850d7362631e51be8a5e45a176bc551c956a"
+    },
+    {
+      "name": "orbit360ProductOperationalCommand",
+      "region": "us-central1",
+      "path": "functions/b4-003-scoped-bootstrap-reader.js",
+      "gitBlobSha": "23fa5af3be3e0c5e4e16169d94551144fb189210",
+      "servedBeforeSha256": "7dbf87b8d8c991111923f8d7ffdfb51e7547193faf11ced65f42d5fb6d04fc7c",
+      "sha256": "d2b866be68e3a2f5167a36b9cc74e7c601b2a40135dc228ec6a8d6f4da0067b6"
+    },
+    {
+      "name": "orbit360ProductOperationalCommand",
+      "region": "us-central1",
+      "path": "functions/commission-invoice-contract.js",
+      "gitBlobSha": "3c1dce4583617f1e7449f09ee93302f2d97b55f1",
+      "servedBeforeSha256": null,
+      "sha256": "d181c9f67e398ee851b54d5d9198f8074feb2a6bf93af94c716f4a2338d133ec"
+    },
+    {
+      "name": "orbit360ProductOperationalCommand",
+      "region": "us-central1",
+      "path": "functions/commission-invoice-command.js",
+      "gitBlobSha": "8a93d6844f5901b2a6605a3897ebc1fdec4c4d70",
+      "servedBeforeSha256": null,
+      "sha256": "926ef1db86de84883f199f43d77098324adb555e960f2055c848049352bdf4ad"
+    },
+    {
+      "name": "orbit360ProductOperationalCommand",
+      "region": "us-central1",
+      "path": "functions/gi-office-marker-boundary.js",
+      "gitBlobSha": "ce232e2a6d658bfa2f96bb6dd849a8660043ffdf",
+      "servedBeforeSha256": null,
+      "sha256": "963fd8a6e80108b45d5072d870e0d9d08f4fe88e1adc765999233f94200951bd"
+    },
+    {
+      "name": "orbit360ProductOperationalCommand",
+      "region": "us-central1",
+      "path": "functions/marketing-calendar-contract.js",
+      "gitBlobSha": "a9c1b27e7fe5fe9bbaa4d698015d9499e56756f6",
+      "servedBeforeSha256": null,
+      "sha256": "dd9e0998a93054155343fd1b3561dd755c3fa6beb00bd5c7293f4b2167db6bf5"
+    },
+    {
+      "name": "orbit360ProductOperationalCommand",
+      "region": "us-central1",
+      "path": "functions/marketing-calendar-domain.js",
+      "gitBlobSha": "e92ab78b07117947294ecafbb41a3cd2827ed701",
+      "servedBeforeSha256": null,
+      "sha256": "99168bbdff763dcc546c0706b2734f8f024f69abd07eef468ba22d452f4990fc"
+    },
+    {
+      "name": "orbit360ScopedPolicyRead",
+      "region": "us-east1",
+      "path": "functions/b4-003-scoped-related-reader.js",
+      "gitBlobSha": "439bea6d90ef9a6a03ca2539096cb626cc43695d",
+      "servedBeforeSha256": "26f09458f834d6464e9e858f1475b36ba61e7b626a884d0c158bae3bbc625a2e",
+      "sha256": "8b54711c1647a6075742b067ad1ee54ce772b3d31c6da7d3aea4abf56f2a7802"
+    }
+  ]
+}
