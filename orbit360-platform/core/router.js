@@ -13,6 +13,7 @@ Orbit.router = (function () {
   const REACTIVE_COLLECTIONS = {
     inicio: ['clientes', 'polizas', 'cobros', 'carteraPrimas', 'recibosEsperados', 'aseguradoras', 'asesores', 'metas', 'negocios', 'gestiones', 'comisiones'],
     ops: ['negocios', 'gestiones', 'tareas', 'clientes', 'polizas', 'aseguradoras', 'asesores'],
+    oficina: ['polizas', 'clientes', 'vehiculos', 'carteraPrimas', 'recibosEsperados', 'cobros', 'reclamos', 'negocios'],
     leads: ['negocios', 'gestiones', 'clientes', 'polizas', 'aseguradoras', 'asesores'],
     cliente360: ['clientes', 'asesores', 'polizas', 'cobros', 'carteraPrimas', 'recibosEsperados', 'comisiones', 'vehiculos'],
     // Insurer cards display policy counts; request that relation on this route,

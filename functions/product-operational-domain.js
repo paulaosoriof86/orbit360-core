@@ -267,10 +267,11 @@ function withinScope(actor,collection,moduleKey,row){
   if(['finmovs','facturas'].includes(collection))return false; // Reader requires finance + country + all-scope.
   const target=rowAdvisorId(collection,row); if(!target)return false; if(scope==='own')return target===text(actor.member.advisorId,180); if(scope==='team')return actor.teamAdvisorIds.has(target); return false;
 }
-async function authorizeRead(request, tenantId, collection) {
+// moduleOverride lets a read-only consumer (the agent office) require the module that owns its screen.
+async function authorizeRead(request, tenantId, collection, moduleOverride) {
   if (!request.auth || !request.auth.uid) throw new HttpsError('unauthenticated', 'Se requiere sesión activa.');
   collection=text(collection,80);
-  const moduleKey=COLLECTION_MODULE[collection];
+  const moduleKey=moduleOverride?text(moduleOverride,80):COLLECTION_MODULE[collection];
   if(!moduleKey)throw new HttpsError('permission-denied','Colección fuera del contrato operativo.');
   const [snap,accessSnap]=await Promise.all([memberRef(tenantId,request.auth.uid).get(),accessConfigRef(tenantId).get()]);
   const member=snap.exists?snap.data():null;
@@ -709,6 +710,8 @@ async function execute(request, metaPreviewContext = null) {
   if (input.commissionInvoice) return executeCommissionInvoice(request, false);
   // The marketing calendar has its own permissions and collections; it only shares this entry point.
   if (input.marketingCalendar) return require('./marketing-calendar-domain').ejecutar({ auth: request.auth, data: input.marketingCalendar });
+  // The agent office only prepares drafts; it never writes business records.
+  if (input.agentOffice) return require('./agent-office-domain').ejecutar({ auth: request.auth, data: input.agentOffice });
   const tenantId = cleanId(input.tenantId, 'tenantId');
   if(!metaPreviewContext&&(input.metaPreviewQa||[].concat(input.mutations||[]).some(m=>m?.payload?.__metasPreviewQa===true)))
     throw new HttpsError('permission-denied','El modo de prueba de metas está reservado al comando Preview.');
