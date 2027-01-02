@@ -165,25 +165,31 @@ Orbit.claimsImport = (function () {
     return { rows: c.length >= 4 ? pool.filter(p => core(p.numero) === c) : [], exact: false };
   }
   const sameName = (a, b) => { const A = norm(a).split(' ').filter(x => x.length > 2), B = norm(b).split(' ').filter(x => x.length > 2); const n = A.filter(x => B.includes(x)).length; return !!A.length && !!B.length && n >= Math.min(2, A.length, B.length); };
-  function link(rec, ctx) {
+  const covers = (p, date) => !!(date && start(p) && finish(p) && start(p) <= date && date <= finish(p));
+  // Every check is made on the edition that will be stored. A hand-picked one is
+  // checked from zero: what was true of another edition proves nothing about it.
+  function link(rec, ctx, policyId) {
     const found = policyCandidates(rec, ctx), notes = [];
     const candidates = found.rows.slice().sort((a, b) => start(b).localeCompare(start(a)));
     if (!candidates.length) return { candidates, policy: null, notes: ['No hay una póliza con ese número en esta aseguradora y país'] };
-    const covering = rec.fechaSiniestro ? candidates.filter(p => start(p) && finish(p) && start(p) <= rec.fechaSiniestro && rec.fechaSiniestro <= finish(p)) : [];
+    const covering = rec.fechaSiniestro ? candidates.filter(p => covers(p, rec.fechaSiniestro)) : [];
+    const chosen = policyId ? candidates.find(p => String(p.id) === String(policyId)) || null : null;
+    const outside = !!(chosen && rec.fechaSiniestro && !covers(chosen, rec.fechaSiniestro));
     if (!rec.fechaSiniestro) notes.push('Sin fecha del siniestro no se puede elegir la vigencia');
+    else if (outside) notes.push(start(chosen) && finish(chosen) ? 'La vigencia elegida no cubre la fecha del siniestro. Elige otra, o registra primero la que corresponde' : 'La vigencia elegida no tiene fechas de inicio y fin: complétalas en la póliza');
     else if (!covering.length) notes.push('Ninguna vigencia registrada cubre la fecha del siniestro');
-    else if (covering.length > 1) notes.push('Más de una vigencia cubre la fecha del siniestro');
-    const policy = covering.length === 1 ? covering[0] : null;
+    else if (covering.length > 1 && !chosen) notes.push('Más de una vigencia cubre la fecha del siniestro');
+    const policy = chosen || (covering.length === 1 ? covering[0] : null);
     const checked = policy || (new Set(candidates.map(p => String(p.clienteId))).size === 1 ? candidates[0] : null);
     if (checked) {
       const client = ctx.clients.find(c => String(c.id) === String(checked.clienteId));
-      const plates = ctx.vehicles.filter(v => candidates.some(p => String(p.id) === String(v.polizaId))).map(v => alnum(v.placa)).filter(Boolean);
+      const plates = ctx.vehicles.filter(v => policy && String(policy.id) === String(v.polizaId)).map(v => alnum(v.placa)).filter(Boolean);
       const nameOk = rec.cliente && client ? sameName(rec.cliente, client.nombre) : null, plateOk = rec.placa && plates.length ? plates.includes(alnum(rec.placa)) : null;
       if (nameOk === false) notes.push('El asegurado del reporte no coincide con el cliente de la póliza');
-      if (plateOk === false) notes.push('La placa del reporte no está en la póliza');
+      if (plateOk === false) notes.push('La placa del reporte no está en esta vigencia de la póliza');
       if (!found.exact && !nameOk && !plateOk) notes.push('El número de póliza coincide solo en parte');
     }
-    return { candidates, policy, notes };
+    return { candidates, policy, notes, outside };
   }
 
   /* ---------- revisión ---------- */
@@ -215,8 +221,8 @@ Orbit.claimsImport = (function () {
       const key = claimKey(rec, ctx); out.key = key;
       if (rec.numero && seen[key]) errors.push('Repetido en el archivo: ya está en la fila ' + seen[key]); else if (rec.numero) seen[key] = row.line;
       if (errors.length) { out.status = 'bloqueado'; return out; }
-      const l = link(rec, ctx); out.candidates = l.candidates; out.notes.push(...l.notes);
-      out.policy = (choice.policyId && l.candidates.find(p => String(p.id) === String(choice.policyId))) || l.policy;
+      const l = link(rec, ctx, choice.policyId); out.candidates = l.candidates; out.notes.push(...l.notes);
+      out.policy = l.policy;
       out.client = out.policy && ctx.clients.find(c => String(c.id) === String(out.policy.clienteId)) || null;
       if (out.policy && !out.client) out.notes.push('La póliza no tiene un cliente disponible');
       const familyIds = l.candidates.map(p => String(p.id));
@@ -231,7 +237,8 @@ Orbit.claimsImport = (function () {
         if (!externalNumber(out.claim)) out.diffs.unshift({ key: 'numeroAseguradora', label: 'Número de la aseguradora', before: '', after: rec.numero });
         if (out.policy && out.claim.polizaId && String(out.claim.polizaId) !== String(out.policy.id)) out.notes.push('El reclamo registrado está en otra vigencia; no se cambiará');
       }
-      const pendingChoice = !out.policy || !out.client || (near.length && !out.claim && choice.claimId !== 'nuevo');
+      // Outside its dates a claim is never created, not even with approval.
+      const pendingChoice = !out.policy || !out.client || (l.outside && !out.claim) || (near.length && !out.claim && choice.claimId !== 'nuevo');
       if (pendingChoice) out.status = 'revisar';
       else if (out.claim && !out.diffs.length) out.status = 'sin_cambios';
       else if (out.notes.length && !choice.approved) out.status = 'confirmar';

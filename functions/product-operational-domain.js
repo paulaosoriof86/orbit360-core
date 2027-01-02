@@ -356,6 +356,24 @@ function verifiedOperationalParentScope(collection,prospective,parents){
   const declaredClient=text(prospective.clienteId||prospective.clientId,180);
   if(declaredClient&&declaredClient!==parents.canonicalClientId)throw new HttpsError('failed-precondition','Cliente vinculado inconsistente.');
 }
+// Older receipts were stored without their own country or advisor. The signed
+// reader shows them with those of their policy, so the writer resolves them from
+// the same policy, read in this transaction. Only a missing value is filled: a
+// stored one, another tenant or an unknown policy is decided as before.
+const POLICY_SCOPED_RECEIPTS = new Set(['recibosEsperados','carteraPrimas','cobros']);
+async function receiptPolicyScope(tx,tenantId,mutation,before){
+  if(mutation.action!=='update'||!before||!POLICY_SCOPED_RECEIPTS.has(mutation.collection))return {};
+  const missingCountry=!text(before.pais||before.country),missingAdvisor=!rowAdvisorId(mutation.collection,before);
+  const policyId=text(before.polizaId,180);
+  if((!missingCountry&&!missingAdvisor)||!policyId)return {};
+  const snap=await tx.get(canonicalRef(tenantId,'polizas',cleanId(policyId,'policyId'))),policy=snap.exists?snap.data()||{}:null;
+  if(!policy||(policy.tenantId&&policy.tenantId!==tenantId)||(before.tenantId&&before.tenantId!==tenantId))return {};
+  if(text(before.clienteId)&&text(policy.clienteId)&&text(before.clienteId)!==text(policy.clienteId))return {};
+  const out={},country=text(policy.pais||policy.country,8).toUpperCase(),advisor=rowAdvisorId('polizas',policy);
+  if(missingCountry&&country)out.pais=country;
+  if(missingAdvisor&&advisor)out.asesorId=advisor;
+  return out;
+}
 // Only executePreview can construct this context. The existing production
 // command never gains a general right to delete goals or manufacture a QA run.
 const META_QA_SESSION_SCHEMA = 'gravicentra-metas-preview-session-v1';
@@ -764,13 +782,14 @@ async function execute(request, metaPreviewContext = null) {
           linkedMemberSnap = await tx.get(linkedMemberRef);
         }
       }
-      reads.push({ mutation, ref, snap, parents, linkedMemberRef, linkedMemberSnap });
+      const policyScope=await receiptPolicyScope(tx,tenantId,mutation,snap.exists?snap.data():null);
+      reads.push({ mutation, ref, snap, parents, policyScope, linkedMemberRef, linkedMemberSnap });
     }
 
     const insurerActivityEvents=[],insurerActivities=[];
     const metaProof=metaPreviewContext?validateMetaPreviewSession(metaPreviewContext,actor,metaSessionSnap?.exists?metaSessionSnap.data():null,reads,tenantId):null;
     for (const item of reads) {
-      const { mutation, ref, snap, parents, linkedMemberRef, linkedMemberSnap } = item;
+      const { mutation, ref, snap, parents, policyScope, linkedMemberRef, linkedMemberSnap } = item;
       const before = snap.exists ? snap.data() : null;
       if(mutation.collection==='finmovs'&&before?.schemaVersion===commissionInvoices.SCHEMA)
         throw new HttpsError('failed-precondition','El cobro de una factura no admite edición genérica.');
@@ -793,7 +812,7 @@ async function execute(request, metaPreviewContext = null) {
               'El asesor cambió desde la lectura anterior; recarga y revisa antes de guardar.');
         }
       }
-      if(before && !withinScope(actor,mutation.collection,COLLECTION_MODULE[mutation.collection],Object.assign({id:mutation.id,tenantId},before))) throw new HttpsError('permission-denied','No autorizado para modificar el registro original.');
+      if(before && !withinScope(actor,mutation.collection,COLLECTION_MODULE[mutation.collection],Object.assign({id:mutation.id,tenantId},before,policyScope))) throw new HttpsError('permission-denied','No autorizado para modificar el registro original.');
       let participationChange=null;
        if(mutation.collection==='asesores'&&mutation.action!=='remove'){
          try{participationChange=validarCambioParticipacion(before,mutation.payload,actor.activeRole);}
@@ -802,7 +821,7 @@ async function execute(request, metaPreviewContext = null) {
              'Cambio de vinculación o participación no autorizado: '+String(error?.code||'INVALIDO'));
          }
        }
-       const scopeRow=Object.assign({},before||{},mutation.payload||{},{id:mutation.id,tenantId});
+       const scopeRow=Object.assign({},before||{},policyScope,mutation.payload||{},{id:mutation.id,tenantId});
       verifiedOperationalParentScope(mutation.collection,scopeRow,parents);
       if(!withinScope(actor,mutation.collection,COLLECTION_MODULE[mutation.collection],scopeRow))throw new HttpsError('permission-denied',`El alcance activo no autoriza ${mutation.collection}/${mutation.id}.`);
       if (mutation.action === 'remove') {
