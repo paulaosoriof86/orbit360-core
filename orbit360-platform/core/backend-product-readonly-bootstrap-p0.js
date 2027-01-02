@@ -70,7 +70,8 @@
       }
     }
     var moduleKey = collection === 'negocios' ? 'leads' :
-      collection === 'gestiones' ? 'ops' : '';
+      collection === 'gestiones' ? 'ops' :
+      collection === 'reclamos' ? 'siniestros' : '';
     if(!moduleKey || String(selected||'').toLowerCase() !== 'operativo' ||
        !compiled || compiled.ok !== false) return compiled;
     var errors = Array.isArray(compiled.errors) ? compiled.errors : [];

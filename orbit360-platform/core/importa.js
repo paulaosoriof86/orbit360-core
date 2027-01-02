@@ -955,6 +955,8 @@ Orbit.importa = (function () {
   }
 
   function open(kind, opts) {
+    // Claims need a per-record link and review; the generic owner only guesses columns.
+    if (kind === 'bitacora-reclamos' && Orbit.claimsImport) return Orbit.claimsImport.open(opts);
     ensureDom();
     const meta = KINDS[kind] || KINDS['clientes'];
     // docs-aseguradora es documental (guarda archivos; no escribe registros estructurados a ciegas) — P0-06.
