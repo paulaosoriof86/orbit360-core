@@ -50,6 +50,12 @@ test('later releases also measure the windows',()=>{
   assert.equal(owner.focalRoleProof(qa.reportOf(target,'preview',null,rows(),S),'preview',target,null,S).result,'PASS');
   for(const k of ['windowsFitScreen','tabsComplete']){const r=rows();r[0].beforeReload[k]=false;assert.equal(qa.reportOf(target,'preview',null,r,S).result,'FAIL');}
 });
+test('the registered release and its parts have a role check; any other mixture is refused',()=>{
+  const A=owner.windowsUnits[1],B='I6_6_RECEIPT_AND_CLAIM_CHECKS_20270102';assert.equal(owner.focalUnitScope([A,B]),qa.WINDOWS_SCOPE);
+  for(const bad of [[B],[B,A],[A,B,B],[A,'OTHER'],[A,A]])assert.throws(()=>owner.focalUnitScope(bad),/FOCAL_UNSUPPORTED_PRODUCT_SCOPE/);
+  const transport=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'..',require('./gravicentra-i6-6-cloud-build-package.cjs').C.transport),'utf8'));
+  assert.ok(owner.focalUnitScope(transport.focalHostingRequest.changes));
+});
 test('only known reads pass through the browser',()=>{
   const yes=[['orbit360ScopedPolicyRead',{mode:'list'}],['orbit360TenantDomainConfig',{action:'get'}],['orbit360GetAdvisorOpsInbox',{}],['orbit360ProvisionTeamAccess',{operation:'sync_self_auth_state'}]];
   const no=[['orbit360ProductOperationalCommand',{mutations:[{}]}],['orbit360ProductOperationalCommandPreview',{}],['orbit360TenantDomainConfig',{action:'save'}],['orbit360TenantBranding',{}],['orbit360ScopedPolicyRead',{mutations:[]}],
