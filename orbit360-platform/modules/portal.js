@@ -160,11 +160,17 @@ Orbit.modules.portal = (function () {
       <span class="badge ${['Pagado', 'Aprobado'].includes(r.estado) ? 'ok' : r.estado === 'Rechazado' ? 'danger' : 'info'}">${r.estado}</span>
     </div>`).join('') : '<div class="pt-empty">No tienes siniestros reportados.</div>') + '<button class="pt-action" style="margin-top:12px" data-sol="Reclamo / Siniestro">🚨 Reportar un siniestro</button>';
   }
+  // El expediente guarda sus documentos en la ficha del cliente, igual que Clientes 360.
+  const docRef = d => String(d && (d.documentRef || d.fileId || d.driveUrl || d.externalUrl || d.url || d.id) || '');
+  function docsDe(cli) {
+    const ficha = Array.isArray(cli && cli.documentos) ? cli.documentos : [], vistos = new Set(ficha.map(docRef));
+    return ficha.concat((cli ? S().where('documentos', d => d.clienteId === cli.id) : []).filter(d => !vistos.has(docRef(d))));
+  }
   function vDocs(cli) {
-    const docs = S().where('documentos', d => d.clienteId === cli.id);
+    const docs = docsDe(cli);
     const faltan = !cli.identificacion || !cli.email;
     const rows = docs.length
-      ? docs.map(d => `<div class="pt-row pt-click" data-doc="${d.id}"><span class="pt-row-ic">📄</span><div style="flex:1"><b>${U.esc(d.nombre || d.tipo)}</b><div class="muted" style="font-size:11.5px">${U.esc(d.tipo || 'documento')} ›</div></div><span class="muted" style="font-size:11px">${U.fmtDate(d.fecha)}</span></div>`).join('')
+      ? docs.map(d => `<div class="pt-row pt-click" data-doc="${U.esc(docRef(d))}"><span class="pt-row-ic">📄</span><div style="flex:1"><b>${U.esc(d.nombre || d.tipo)}</b><div class="muted" style="font-size:11.5px">${U.esc(d.tipo || 'documento')} ›</div></div><span class="muted" style="font-size:11px">${(d.fecha || d.creado) ? U.fmtDate(d.fecha || d.creado) : ''}</span></div>`).join('')
       : `<div class="pt-empty">Aún no tienes documentos en tu expediente.</div>`;
     return `${faltan ? `<div class="pt-alert">📋 Completa tu expediente para agilizar tus trámites. <button class="pt-link" data-adddoc="1">Subir documento →</button></div>` : ''}
       ${rows}
@@ -254,16 +260,49 @@ Orbit.modules.portal = (function () {
   }
 
   function subirDoc() {
-    const cli = S().get('clientes', clienteId);
+    const cid = clienteId, guardados = new Set();
     const html = `<label class="ce-l">Tipo de documento<select id="sd-tipo" class="o-sel">${['DPI / Cédula', 'RTU / RUT', 'Licencia', 'Comprobante de domicilio', 'Otro'].map(t => `<option>${t}</option>`).join('')}</select></label>
-      <label class="ce-l" style="margin-top:10px">Archivo<input id="sd-file" type="file" class="o-sel"></label>
-      <div class="cfg-note" style="margin-top:10px">Tu documento queda registrado en el expediente para revisión del equipo. La carga real del archivo requiere Storage/backend conectado.</div>`;
-    const back = drawer('⬆ Añadir documento', html, () => {
-      const f = back.querySelector('#sd-file').files[0]; const tipo = back.querySelector('#sd-tipo').value;
-      S().insert('documentos', { id: 'doc' + Date.now(), clienteId, tipo, nombre: f ? f.name : tipo, fecha: Orbit.ui.today(), origen: 'Portal del cliente', archivoPendienteStorage: true });
-      S().insert('actividades', { id: 'act' + Date.now(), clienteId, asesorId: cli.asesorId, tipo: 'sistema', icon: '📁', fecha: Orbit.ui.today(), titulo: 'Documento registrado por el cliente', detalle: tipo + (f ? ' · ' + f.name : '') + ' · revisión pendiente / Storage pendiente' });
-      back.remove(); toast('✓ Documento registrado en expediente · revisión pendiente'); render(host);
-    }, 'Registrar');
+      <label class="ce-l" style="margin-top:10px">Archivos<input id="sd-file" type="file" multiple class="o-sel" accept="application/pdf,image/png,image/jpeg,image/webp,.doc,.docx,.xls,.xlsx,.txt,.csv"></label>
+      <div class="cfg-note" id="sd-estado" role="status" style="margin-top:10px">Hasta 15 MB por archivo. Quedan guardados en el expediente del cliente.</div>`;
+    const back = drawer('⬆ Añadir documento', html, async () => {
+      const btn = back.querySelector('#dr-ok'), estado = back.querySelector('#sd-estado');
+      if (btn.disabled) return;
+      const files = Array.from(back.querySelector('#sd-file').files || []), tipo = back.querySelector('#sd-tipo').value;
+      if (!files.length) { estado.textContent = 'Elige al menos un archivo.'; return; }
+      btn.disabled = true;
+      const fallas = [];
+      for (const [i, file] of files.entries()) {
+        // Un reintento no vuelve a subir lo que ya quedó guardado.
+        const huella = [file.name, file.size, file.lastModified].join('|');
+        if (guardados.has(huella)) continue;
+        estado.textContent = 'Guardando ' + (i + 1) + ' de ' + files.length + ': ' + file.name;
+        try { await guardarDoc(cid, tipo, file); guardados.add(huella); }
+        catch (error) { fallas.push(file.name + ': ' + (error && error.aviso || 'no se pudo guardar.')); }
+      }
+      if (clienteId === cid) render(host);
+      if (!fallas.length) { back.remove(); toast(files.length === 1 ? '✓ Documento guardado en el expediente' : '✓ ' + files.length + ' documentos guardados en el expediente'); return; }
+      btn.disabled = false; btn.textContent = 'Reintentar';
+      estado.textContent = (guardados.size ? 'Guardados: ' + guardados.size + '. ' : '') + 'Sin guardar: ' + fallas.join(' ');
+    }, 'Guardar');
+  }
+  async function guardarDoc(cid, tipo, file) {
+    const falla = aviso => Object.assign(new Error('PORTAL_DOCUMENT_NOT_SAVED'), { aviso });
+    const provider = Orbit.productDriveDocumentProviderP0;
+    if (!provider || typeof provider.upload !== 'function' || typeof S().updateDurable !== 'function') throw falla('el expediente no está conectado a Drive.');
+    const out = await provider.upload(file, { documentType: 'client_document', categoria: tipo, entidad: 'cliente', entidadId: cid, clienteId: cid, sourceModule: 'portal' });
+    if (!out || out.ok !== true || !(out.documentRef || out.driveUrl || out.externalUrl)) throw falla(out && out.message || 'Drive no confirmó el archivo.');
+    const doc = { id: out.documentRef || out.driveUrl || out.externalUrl, nombre: out.nombre || file.name, tipo, categoria: tipo,
+      documentRef: out.documentRef || '', driveUrl: out.driveUrl || out.externalUrl || '', externalUrl: out.externalUrl || out.driveUrl || '',
+      mimeType: out.mimeType || file.type || '', size: file.size, clienteId: cid, origen: 'Portal del cliente', creado: Orbit.ui.today() };
+    const ficha = S().get('clientes', cid);
+    if (!ficha) throw falla('no se encontró el expediente del cliente.');
+    const previos = (Array.isArray(ficha.documentos) ? ficha.documentos : []).filter(d => docRef(d) !== docRef(doc));
+    const cambio = { documentos: previos.concat(doc) };
+    if (out.clientFolderId) cambio.driveFolderId = out.clientFolderId;
+    if (out.clientFolderUrl) cambio.driveLink = out.clientFolderUrl;
+    await S().updateDurable('clientes', cid, cambio);
+    const leida = S().get('clientes', cid);
+    if (!leida || !(leida.documentos || []).some(d => docRef(d) === docRef(doc))) throw falla('el archivo llegó a Drive, pero la ficha no confirmó el vínculo.');
   }
 
   function chat(cli) {
@@ -412,7 +451,10 @@ Orbit.modules.portal = (function () {
     inp.addEventListener('input', () => { const v = inp.value.toLowerCase(); dr.querySelector('#gl-list').innerHTML = terms.filter(t => (t.t + t.d).toLowerCase().includes(v)).map(t => `<div class="pt-row" style="cursor:default"><div style="flex:1"><b>${U.esc(t.t)}</b><div class="muted" style="font-size:11.5px">${U.esc(t.d)}</div></div></div>`).join(''); });
   }
   function verDocPortal(docId) {
-    const d = S().get('documentos', docId); if (!d) return;
+    const d = docsDe(S().get('clientes', clienteId)).find(x => docRef(x) === docId); if (!d) return;
+    if ((d.documentRef || d.driveUrl || d.externalUrl) && Orbit.documentViewer && typeof Orbit.documentViewer.open === 'function') {
+      Orbit.documentViewer.open(d, { context: { entidad: 'cliente', entidadId: clienteId, clienteId } }); return;
+    }
     const src = d.src || d.url || d.iframeSrc || '';
     let visor;
     if (src && /^data:image|\.(png|jpe?g|webp|gif)/i.test(src)) visor = `<img src="${src}" style="max-width:100%;border-radius:8px">`;
