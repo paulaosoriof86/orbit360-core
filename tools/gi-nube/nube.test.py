@@ -19,6 +19,7 @@ class Nube(unittest.TestCase):
             if a[:2] == ('storage', 'cat'): return self.dep[a[2].split('#')[0]]
             if a[:3] == ('storage', 'objects', 'list'): return [{'name': u[len(n.uri('')):]} for u in self.dep if u.startswith(a[3][:-2])]
             if a[:2] == ('builds', 'list'): return self.filas
+            if a[:3] == ('storage', 'objects', 'describe'): return {'generation': '77'}
             raise AssertionError(a)
         n.B.gc = gc; self.filas = []
         def nodo(*a):
@@ -93,8 +94,21 @@ class Nube(unittest.TestCase):
         def con(*a):
             if 'preview' in a: Path(a[-1]).mkdir(); (Path(a[-1]) / 'cloudbuild.json').write_text('{}'); self.assertEqual(a[3:7], (PB, '12', n.hashlib.sha256(b'zip').hexdigest(), '3')); return ''
             nodo(*a); (Path(a[2]) / 'cloudbuild.json').write_text('{}')
-        n.nodo = con; ids = [PB, VB]; n.enviar = lambda c, r, v: ids.pop(0); m = [{'status': 'SUCCESS', 'results': {'artifactManifest': g + x + '#9'}} for x in ('m1', 'm2')]; n.esperar = lambda *a: m.pop(0)
+        n.nodo = con; ids = [PB, VB]; n.enviar = lambda c, r, v: ids.pop(0); m = [{'id': 'x', 'status': 'SUCCESS', 'results': {'artifactManifest': g + x + c}} for x, c in (('m1', '#9'), ('m2', ''))]; n.esperar = lambda *a: m.pop(0)
         n.previa({'head': H}); k, x = self.avisos[-1]; self.assertEqual(k, 'PREVIA'); self.assertEqual(set(x['hechos']), set(HECHOS)); self.assertEqual([x['hechos']['previewUrl'], x['hechos']['previewVersion']], ['https://x.web.app', '0123456789abcdef'])
+
+    def test_lecturas_se_repiten(self):
+        n = self.n; gc = n.B.gc; n.B.gc = lambda *a, **k: b't' if a[0] == 'auth' else gc(*a, **k); veces = []
+        def red(u, c=None, h=None, m=None):
+            veces.append(m)
+            if len(veces) == 1: raise OSError('corte')
+            return (503, b'') if len(veces) == 2 else (200, b'{"a": 1}')
+        n.B.http = red; self.assertEqual(n.http('GET', 'x'), {'a': 1}); self.assertEqual(len(veces), 3)
+        veces.clear(); self.assertRaises(OSError, n.http, 'POST', 'x', {}); self.assertEqual(len(veces), 1)
+
+    def test_manifiesto_ajeno(self):
+        n = self.n
+        for u in ('gs://otro/i66/x/m1', n.uri('i66/y/m1')): self.assertRaises(n.Alto, n.manifiesto, {'id': 'x', 'results': {'artifactManifest': u}})
 
     def test_salida_publica(self):
         n = self.n; sucio = 'GCLOUD_FAILED storage cat ERROR: PERMISSION_DENIED persona@correo.com Juan MARIA LOPEZ póliza AUTO_1234567890 Traceback /home/x'
